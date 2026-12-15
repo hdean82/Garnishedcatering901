@@ -49,6 +49,48 @@ with sync_playwright() as playwright:
                 response = page.goto("http://127.0.0.1:8765" + path)
                 assert response.ok, path
                 expect(page.locator(element)).to_be_visible()
+            # A new client reaches the short request form without an account.
+            page.goto("http://127.0.0.1:8765/")
+            hero = page.locator(".garnished-hero-actions")
+            expect(hero.get_by_role("link", name="Request a quote")).to_have_attribute("href", "/contact")
+            expect(hero.get_by_role("link", name="View my quote or invoice")).to_have_attribute("href", "/?client=1")
+            # The local file server lacks Cloudflare’s path fallback.
+            page.goto("http://127.0.0.1:8765/?contact=1")
+            form = page.locator("#garnishedInquiryForm")
+            submit = form.get_by_role("button", name="Send quote request")
+            optional = form.locator("details")
+            expect(optional).to_have_js_property("open", False)
+            expect(form.locator("#inqDietary")).not_to_be_visible()
+            for selector, value in (("#inqFirstName", "Avery"), ("#inqLastName", "Ellis"),
+                                    ("#inqEmail", "avery@example.invalid"), ("#inqGuests", "42")):
+                form.locator(selector).fill(value)
+            form.locator("#inqType").select_option("Corporate event")
+            submit.click()
+            expect(page.locator("#garnishedInquiryStatus")).to_contain_text("Choose an event date")
+            form.locator("#inqFlexible").check()
+            optional.locator("summary").click()
+            form.locator("#inqContact").select_option("phone")
+            optional.locator("summary").click()
+            submit.click()
+            expect(optional).to_have_js_property("open", True)
+            assert not form.locator("#inqPhone").evaluate("input => input.validity.valid")
+            form.locator("#inqPhone").fill("9015550100")
+            form.locator("#inqDietary").fill("Fictional dietary note")
+            payloads = []
+            def receive_inquiry(route):
+                payloads.append(route.request.post_data_json)
+                route.fulfill(json={"received": True})
+            page.route("**/functions/v1/submit-garnished-inquiry", receive_inquiry)
+            submit.click()
+            expect(page.locator("#garnishedInquiryStatus")).to_contain_text("Your event isn’t booked yet.")
+            assert len(payloads) == 1
+            payload = payloads[0]
+            assert (payload["contact_name"], payload["guest_count"], payload["date_flexible"]) == ("Avery Ellis", 42, True)
+            assert (payload["dietary_notes"], payload["preferred_contact"], payload["phone"]) == (
+                "Fictional dietary note", "phone", "9015550100")
+            expect(optional).to_have_js_property("open", False)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.goto("http://127.0.0.1:8765/?team=1")
             page.evaluate(fixture)
             search = page.locator("#invoiceSearch")
             search.fill("Quote 1042")
@@ -98,7 +140,7 @@ with sync_playwright() as playwright:
                 field = page.locator(selector)
                 field.fill("1.25")
                 assert field.evaluate("input => input.checkValidity()"), selector
-            page.goto("http://127.0.0.1:8765/?client=1&show=invoices")
+            page.goto("http://127.0.0.1:8765/?client=1")
             page.evaluate("""() => {
                 document.getElementById('app').style.display='grid';
                 document.getElementById('authBox').style.display='none';
@@ -106,17 +148,34 @@ with sync_playwright() as playwright:
                     business:{name:'Garnished Catering'}, customer:{name:'Avery Ellis'},
                     invoices:[{id:'quote', invoice_number:'1042', document_type:'quote', status:'sent',
                         client_order_details:'Please use the side entrance.\\nAsk for <the host>.',
-                        notes:'Private studio note'}]
+                        notes:'Private studio note',approval_terms:'Fictional review terms',
+                        review_messages:[{author_role:'team',body:'Here’s your quote.',created_at:'2026-12-01T18:00:00Z'}]}]
                 }];
                 window.print=()=>{};
                 renderClientPortal();
             }""")
+            expect(page.get_by_role("heading", name="My quotes & invoices")).to_be_visible()
+            approver = page.get_by_role("button", name="Approve quote", exact=True)
+            expect(approver).to_be_disabled()
+            expect(page.locator("form[data-client-message]")).not_to_be_visible()
+            page.get_by_text("Read the terms & conditions", exact=True).click()
+            expect(page.locator(".garnished-approval-terms")).to_have_text("Fictional review terms")
+            page.locator('[data-accept-terms="quote"]').check()
+            expect(approver).to_be_enabled()
+            page.locator(".garnished-client-message summary").click()
+            expect(page.locator("form[data-client-message]")).to_be_visible()
+            expect(page.locator(".garnished-review-history")).to_contain_text("Here’s your quote.")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             details = page.locator(".client-invoice-document .client-order-details")
             expect(details).to_contain_text("Please use the side entrance.")
             expect(details.locator("p")).to_contain_text("Ask for <the host>.")
             page.get_by_role("button", name="Print / Save PDF").click()
             expect(page.locator("#invoicePrint")).to_contain_text("Please use the side entrance.")
             expect(page.locator("#invoicePrint")).not_to_contain_text("Private studio note")
+            page.get_by_role("button", name="My account", exact=True).click()
+            expect(page.get_by_role("heading", name="My account", exact=True)).to_be_visible()
+            page.get_by_role("button", name="Quotes & invoices", exact=True).click()
+            expect(page.get_by_role("heading", name="My quotes & invoices")).to_be_visible()
             assert not errors, errors
         except Exception:
             artifacts = Path("qa-artifacts")
