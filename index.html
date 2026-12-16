@@ -959,7 +959,7 @@ function nav(){
  $('teamMenuToggle').onclick=()=>setTeamMenu(!$('app').classList.contains('team-menu-open'));
  $('teamMenuBackdrop').onclick=()=>setTeamMenu(false);
  $('nav').querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>navigateStudio(button.dataset.view));
- setTeamMenu(false);
+ setTeamMenu($('app').classList.contains('team-menu-open'));
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('app')?.classList.contains('team-menu-open'))setTeamMenu(false)});
 let garnishedScrollQueued=false;
