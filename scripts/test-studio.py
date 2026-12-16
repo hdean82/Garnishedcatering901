@@ -239,3 +239,8 @@ with sync_playwright() as playwright:
         finally:
             context.close()
     browser.close()
+
+# Run staged, network-isolated visitor and role journeys in the existing browser matrix.
+import subprocess
+import sys
+subprocess.run([sys.executable, str(Path(__file__).with_name("test-request-cycle.py")), args.browser], check=True)
