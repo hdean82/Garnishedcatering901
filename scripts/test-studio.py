@@ -35,7 +35,7 @@ fixture = """() => {
 
 with sync_playwright() as playwright:
     browser = getattr(playwright, args.browser).launch(executable_path=args.executable)
-    for viewport in [{"width": 1280, "height": 900}, {"width": 390, "height": 844}]:
+    for viewport in [{"width": 1280, "height": 900}, {"width": 390, "height": 844}, {"width": 320, "height": 740}]:
         context = browser.new_context(viewport=viewport, timezone_id="Asia/Tokyo", locale="en-US")
         context.route("**/*", lambda route: route.continue_()
                       if route.request.url.startswith("http://127.0.0.1:8765/") else route.abort())
@@ -61,6 +61,23 @@ with sync_playwright() as playwright:
             optional = form.locator("details")
             expect(optional).to_have_js_property("open", False)
             expect(form.locator("#inqDietary")).not_to_be_visible()
+            # Check visible field bounds, not just the page's overall scroll width.
+            assert form.locator("#inqDate").evaluate("(el) => getComputedStyle(el).padding") == "0px"
+            form.locator("#inqDate").fill("2027-02-13")
+            expect(form.locator("#inqDate")).to_have_value("2027-02-13")
+            form.locator("#inqDate").fill("")
+            optional.locator("summary").click()
+            overflow = form.evaluate("""form => {
+              const outer = form.getBoundingClientRect();
+              return [...form.querySelectorAll('.garnished-inquiry-formgrid input,.garnished-inquiry-formgrid select,.garnished-inquiry-formgrid textarea')]
+                .filter(field => field.getClientRects().length)
+                .filter(field => {
+                  const b = field.getBoundingClientRect();
+                  return b.left < Math.max(0, outer.left) - 1 || b.right > Math.min(innerWidth, outer.right) + 1;
+                }).map(field => field.id);
+            }""")
+            assert overflow == [], f"Quote inputs clipped at {viewport['width']}px: {overflow}"
+            optional.locator("summary").click()
             for selector, value in (("#inqFirstName", "Avery"), ("#inqLastName", "Ellis"),
                                     ("#inqEmail", "avery@example.invalid"), ("#inqGuests", "42")):
                 form.locator(selector).fill(value)
