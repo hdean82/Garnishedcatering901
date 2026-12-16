@@ -144,6 +144,7 @@ def run(browser, width):
                 p.get_by_role('button',name='Quote inquiries: 1 new',exact=True).click()
             expect(p.get_by_text(name,exact=True)).to_be_visible()
             expect(p.get_by_role('button',name='Quote inquiries: 1 new',exact=True)).to_be_visible()
+            assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'new inquiry indicator creates horizontal overflow'
             expect(p.get_by_text('Submitted',exact=False).first).to_be_visible()
             p.get_by_role('button',name='Open',exact=True).click()
             expect(p.locator('#modalTitle')).to_contain_text(name)
@@ -180,6 +181,7 @@ def run(browser, width):
         assert events[0]['event_at'] is None and events[0]['status'] == 'inquiry'
         client = sign_in('customer','/?client=1')
         expect(client.get_by_role('heading',name='My quotes & invoices')).to_be_visible()
+        expect(client.locator('#inquiryAlert')).to_be_hidden()
         expect(client.get_by_role('heading',name='Quote QA1042')).to_be_visible()
         expect(client.get_by_text('Fictional note: use the side entrance.',exact=True)).to_be_visible()
         expect(client.get_by_role('button',name='Approve quote',exact=True)).to_be_disabled()
