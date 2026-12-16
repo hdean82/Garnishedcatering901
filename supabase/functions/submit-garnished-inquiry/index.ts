@@ -14,19 +14,24 @@ Deno.serve(async req=>{
  let value:Record<string,unknown>;
  try{value=await req.json();if(!value||typeof value!=="object"||Array.isArray(value))throw Error()}catch{return send({error:"Invalid form data"},400)}
  if(value.website)return send({received:true}); // honeypot: do not reveal filtering
- const firstName=str(value.first_name,80),lastName=str(value.last_name,80);const name=str(value.contact_name,120)||[firstName,lastName].filter(Boolean).join(' '),email=str(value.email,254).toLowerCase(),phone=str(value.phone,40);
+ const firstName=str(value.first_name,80),lastName=str(value.last_name,80);const name=[firstName,lastName].filter(Boolean).join(' ').slice(0,120),email=str(value.email,254).toLowerCase(),phone=str(value.phone,40);
  const type=str(value.event_type,80),date=str(value.event_date,15),flex=value.date_flexible===true;
  const count=value.guest_count?Number(value.guest_count):null;
- if(name.length<2||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!type)return send({error:"Name, valid email and event type are required"},400);
+ if(!firstName||!lastName||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!type)return send({error:"First name, last name, valid email and event type are required"},400);
  if(!date&&!flex)return send({error:"Choose an event date or mark it flexible"},400);
  if(date&&flex)return send({error:"Choose a date or select that you don’t know it yet, not both"},400);
  if(date&&!/^\d{4}-\d{2}-\d{2}$/.test(date))return send({error:"Invalid date"},400);
  if(date&&(!Number.isFinite(Date.parse(date))||Date.parse(date)<Date.now()-86400000))return send({error:"Choose a current or future date"},400);
  if(!Number.isInteger(count)||count<1||count>100000)return send({error:"Guest count must be between 1 and 100,000"},400);
  const validTypes=new Set(["Wedding","Corporate event","Birthday / celebration","Holiday gathering","Graduation","Family event","Community event","Other"]);
- const validStyles=new Set(["","Drop-off delivery","Pickup","Buffet setup","Plated service","Staffed catering","Not sure yet"]);
+ const validStyles=new Set(["Drop-off delivery","Pickup","Buffet setup","Plated service","Staffed catering","Not sure yet"]);
  const validBudgets=new Set(["","Under $500","$500–$1,000","$1,000–$2,500","$2,500–$5,000","$5,000+","Not sure yet"]);
- const service=str(value.service_style,80),budget=str(value.budget_range,80);
+ const service=str(value.service_style,80),budget=str(value.budget_range,80),location=str(value.event_location,240);
+ const locationRequired=new Set(["Drop-off delivery","Buffet setup","Plated service","Staffed catering"]);
+ const prefersPhone=value.preferred_contact==="phone",digits=phone.replace(/\D/g,"").length;
+ if(!service)return send({error:"Choose a service option, or select Not sure yet"},400);
+ if(locationRequired.has(service)&&location.length<2)return send({error:"Enter the event city or ZIP for this service"},400);
+ if((prefersPhone||phone)&&(digits<10||digits>15))return send({error:"Enter a phone number with 10 to 15 digits"},400);
  if(!validTypes.has(type)||!validStyles.has(service)||!validBudgets.has(budget))return send({error:"Please choose a listed event option"},400);
  const api=Deno.env.get("SUPABASE_URL"),secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  if(!api||!secret)return send({error:"Inquiry service unavailable. Please call Garnished Catering."},503);
@@ -41,7 +46,7 @@ Deno.serve(async req=>{
  const record={
   business_id:BUSINESS_ID,contact_name:name,first_name:firstName||null,last_name:lastName||null,email,phone:phone||null,
   organization:str(value.organization,120)||null,event_type:type,event_date:date||null,date_flexible:flex,
-  service_time:str(value.service_time,60)||null,guest_count:count,event_location:str(value.event_location,240)||null,
+  service_time:str(value.service_time,60)||null,guest_count:count,event_location:location||null,
   service_style:service||null,menu_ideas:str(value.menu_ideas,1200)||null,
   dietary_notes:str(value.dietary_notes,700)||null,budget_range:budget||null,
   special_notes:str(value.special_notes,1500)||null,
