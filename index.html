@@ -205,7 +205,12 @@
 .garnished-inquiry-formgrid>div{min-width:0}.garnished-inquiry-formgrid>.full{grid-column:1/-1}
 .garnished-inquiry-formgrid label{margin:8px 0 5px;font-size:12px;color:#34573d}
 .garnished-inquiry-formgrid input,.garnished-inquiry-formgrid select,.garnished-inquiry-formgrid textarea{border:1px solid #d6e0d3;background:#fbfcfa;min-height:42px;font-size:14px;width:100%;padding:10px 11px}
-.garnished-inquiry-formgrid textarea{min-height:75px}
+/* Keep native date controls and optional fields inside their grid tracks on phones. */
+#garnishedInquiryForm,#garnishedInquiryForm .garnished-inquiry-optional{min-inline-size:0;max-inline-size:100%}
+.garnished-inquiry-formgrid input,.garnished-inquiry-formgrid select,.garnished-inquiry-formgrid textarea{display:block;min-inline-size:0;max-inline-size:100%}
+.garnished-inquiry-formgrid input[type="date"]{padding:0;min-height:44px}
+.garnished-inquiry-formgrid input[type="date"]::-webkit-date-and-time-value{margin-inline:10px;text-align:start}
+.garnished-inquiry-formgrid textarea{min-height:75px;resize:vertical}
 .garnished-inquiry-check{display:flex!important;align-items:center;gap:10px;min-height:30px}
 .garnished-inquiry-check input{width:18px;height:18px;min-height:0;flex:none}
 .garnished-inquiry-note{font-size:11px;line-height:1.5;margin:18px 0;color:#738575}
@@ -216,7 +221,7 @@
 .garnished-inquiry-status.error{background:#fff0e9;color:#893d30;padding:12px;border-radius:10px}
 .garnished-inquiry-hidden{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 @media(max-width:900px){.garnished-inquiry-hero{grid-template-columns:1fr;gap:0;padding:34px 20px 58px}.garnished-inquiry-intro{padding:12px 2px}.garnished-inquiry-intro h1{font-size:clamp(40px,9vw,58px)}.garnished-inquiry-emblem{display:none}}
-@media(max-width:600px){.garnished-inquiry-panel{padding:19px 15px;border-radius:17px}.garnished-inquiry-formgrid{grid-template-columns:1fr;gap:5px}.garnished-inquiry-formgrid>.full{grid-column:auto}.garnished-inquiry-formgrid input,.garnished-inquiry-formgrid select,.garnished-inquiry-formgrid textarea{font-size:16px}.garnished-inquiry-heading h2{font-size:26px}}
+@media(max-width:600px){.garnished-inquiry-panel{padding:19px 15px;border-radius:17px}.garnished-inquiry-formgrid{grid-template-columns:minmax(0,1fr);gap:5px}.garnished-inquiry-formgrid>.full{grid-column:auto}.garnished-inquiry-formgrid input,.garnished-inquiry-formgrid select,.garnished-inquiry-formgrid textarea{font-size:16px}.garnished-inquiry-heading h2{font-size:26px}}
 
 /* iPhone Safari: a single stable modal scroll container and no sideways form overflow. */
 html.garnished-modal-open,body.garnished-modal-open{overflow:hidden;overscroll-behavior:none}
