@@ -16,6 +16,7 @@ def run(browser, width):
     issues = []
     unknown = []
     clients, events, client_messages = [], [], []
+    invoices, invoice_items, saved_fulfillment = [], [], []
     failed_invoices, failed_inquiries = set(), set()
     row = {'id':'qa-business','owner_id':'owner','name':'Fictional Garnished Studio','timezone':'America/Chicago'}
     member = {'business_id':'qa-business','user_id':'manager','role':'manager'}
@@ -58,8 +59,21 @@ def run(browser, width):
                 return respond({'message':'Fictional invoice resource unavailable'},503)
             if u.path.endswith('/garnished_inquiries') and role in failed_inquiries:
                 return respond({'message':'Fictional inquiry resource unavailable'},503)
-            data = {'businesses':[row], 'business_members':[member], 'garnished_inquiries':requests}
+            data = {'businesses':[row], 'business_members':[member], 'garnished_inquiries':requests,
+                    'customers':clients,'events':events,'invoices':invoices,'invoice_items':invoice_items}
             return respond(data.get(u.path.rsplit('/',1)[-1], []))
+        if u.path.endswith('/create_garnished_invoice_with_items') and req.method=='POST' and role=='manager':
+            body = req.post_data_json
+            invoice = {'id':'qa-studio-draft','status':'draft',**body['p_invoice']}
+            invoices.append(invoice)
+            invoice_items.extend([{'id':'qa-item','invoice_id':invoice['id'],**i} for i in body['p_items']])
+            saved_fulfillment.append(invoice['fulfillment_method'])
+            return respond(invoice['id'],201)
+        if u.path == '/rest/v1/invoices' and req.method=='PATCH' and role=='manager':
+            assert parse_qs(u.query).get('id') == ['eq.qa-studio-draft']
+            invoices[0].update(req.post_data_json)
+            saved_fulfillment.append(invoices[0]['fulfillment_method'])
+            return respond(invoices)
         if u.path in ('/rest/v1/customers','/rest/v1/events') and req.method=='POST' and role=='manager':
             bag = clients if u.path.endswith('/customers') else events
             saved = {'id':'qa-client' if bag is clients else 'qa-event', **req.post_data_json}
@@ -197,6 +211,45 @@ def run(browser, width):
         assert len(clients) == 1 and len(events) == 1
         assert events[0]['requested_event_date'] == FIXED
         assert events[0]['event_at'] is None and events[0]['status'] == 'inquiry'
+        expect(manager.locator('#f_delivery_address')).to_have_value('')
+        expect(manager.locator('#f_delivery_address')).to_be_enabled()
+        manager.locator('#f_document_type').select_option('quote')
+        if not manager.locator('.inv-description').count():
+            manager.locator('#addInvoiceFood').click()
+        manager.locator('.inv-description').first.fill('Fictional dinner')
+        manager.locator('.inv-price').first.fill('75')
+        manager.locator('#saveRecordButton').click()
+        expect(manager.locator('#invoiceDeliveryError')).to_contain_text('Enter the street address')
+        assert not saved_fulfillment, 'Delivery without a street address must not save'
+        manager.locator('#f_fulfillment_method').select_option('pickup')
+        expect(manager.locator('#f_delivery_address')).to_be_disabled()
+        manager.locator('#saveRecordButton').click()
+        expect(manager.locator('#editInvoice')).to_be_visible()
+        assert saved_fulfillment == ['pickup']
+        assert invoices[0]['delivery_address'] is None
+        manager.locator('#editInvoice').click()
+        event_area = manager.locator('#editInvoiceForm details').filter(has_text='Event & delivery')
+        event_area.locator('summary').click()
+        manager.locator('#f_fulfillment_method').select_option('delivery')
+        manager.locator('#f_delivery_address_mode').select_option('custom')
+        manager.locator('#f_delivery_address').fill('100 Fictional Street')
+        manager.locator('#f_fulfillment_method').select_option('not_specified')
+        expect(manager.locator('#f_delivery_address')).to_be_disabled()
+        manager.locator('#f_fulfillment_method').select_option('delivery')
+        expect(manager.locator('#f_delivery_address')).to_have_value('100 Fictional Street')
+        manager.locator('#f_delivery_address').fill('')
+        event_area.locator('summary').click()
+        manager.get_by_role('button',name='Save changes',exact=True).click()
+        expect(event_area).to_have_js_property('open',True)
+        expect(manager.locator('#invoiceDeliveryError')).to_be_visible()
+        assert saved_fulfillment == ['pickup']
+        manager.locator('#f_fulfillment_method').select_option('not_specified')
+        expect(manager.locator('#f_delivery_address')).to_be_disabled()
+        event_area.locator('summary').click()
+        manager.get_by_role('button',name='Save changes',exact=True).click()
+        expect(manager.locator('#editInvoice')).to_be_visible()
+        assert saved_fulfillment == ['pickup','not_specified']
+        assert invoices[0]['delivery_address'] is None
         client = sign_in('customer','/?client=1')
         expect(client.get_by_role('heading',name='My quotes & invoices')).to_be_visible()
         expect(client.locator('#inquiryAlert')).to_be_hidden()
@@ -217,7 +270,7 @@ def run(browser, width):
         assert quote['approval']['terms_snapshot'] == 'Fictional terms.'
         assert not errors,errors
         assert not unknown,unknown
-        print(f'{width}px PASS: warm inquiry refresh, separate badge, read failures/retry, date consistency, draft, client reply and approval')
+        print(f'{width}px PASS: warm inquiry refresh, separate badge, read failures/retry, date consistency, city-only Delivery to Pickup/undecided save, client reply and approval')
         for issue in issues:
             print(f'{width}px FINDING: {issue}')
     except Exception:
