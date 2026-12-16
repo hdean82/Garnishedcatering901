@@ -122,6 +122,22 @@ def run(browser, width):
             p.locator(selector).fill(value)
         p.locator('#inqType').select_option('Corporate event')
         p.locator('#inqDate').fill(FIXED)
+        assert not p.locator('#inqService').evaluate("el => el.validity.valid")
+        submit.click()
+        assert not attempts, 'Missing service must not reach the request handler'
+        p.locator('#inqService').select_option('Drop-off delivery')
+        expect(p.locator('#inqLocationLabel')).to_have_text('Event city or ZIP *')
+        submit.click()
+        assert not attempts, 'Delivery must not be sent without a location'
+        p.locator('#inqLocation').fill('   ')
+        submit.click()
+        assert not attempts, 'Whitespace does not count as a service location'
+        p.locator('#inqService').select_option('Pickup')
+        assert not p.locator('#inqLocation').evaluate("el => el.required")
+        p.locator('#inqService').select_option('Not sure yet')
+        assert not p.locator('#inqLocation').evaluate("el => el.required")
+        p.locator('#inqService').select_option('Drop-off delivery')
+        p.locator('#inqLocation').fill('Fictional venue, 38671')
         p.locator('#inqFlexible').check()
         expect(p.locator('#inqDate')).to_be_disabled()
         submit.click()
@@ -134,6 +150,8 @@ def run(browser, width):
         expect(p.locator('#garnishedInquiryStatus')).to_contain_text('Request received')
         expect(p.locator('#inqEmail')).to_have_value('')
         assert len(requests) == 1 and requests[0]['event_date'] == FIXED
+        assert requests[0]['service_style'] == 'Drop-off delivery'
+        assert requests[0]['event_location'] == 'Fictional venue, 38671'
         for role in ('owner','manager'):
             p = pages[role]
             expect(p.locator('#clientBellCount')).to_be_hidden()
