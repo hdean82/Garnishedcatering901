@@ -96,8 +96,9 @@ def run(browser, width):
         def navigate(p, view):
             item = p.locator(f'#nav [data-view="{view}"]')
             expect(item).to_be_attached()
-            if not item.is_visible() and p.locator('#teamMenuToggle').is_visible():
-                p.locator('#teamMenuToggle').click()
+            toggle=p.locator('#teamMenuToggle')
+            if toggle.is_visible() and toggle.get_attribute('aria-expanded')!='true':
+                toggle.click()
             item.click()
 
         def inquiries(p):
