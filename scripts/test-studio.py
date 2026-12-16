@@ -92,6 +92,7 @@ with sync_playwright() as playwright:
                                     ("#inqEmail", "avery@example.invalid"), ("#inqGuests", "42")):
                 form.locator(selector).fill(value)
             form.locator("#inqType").select_option("Corporate event")
+            form.locator("#inqService").select_option("Not sure yet")
             submit.click()
             expect(page.locator("#garnishedInquiryStatus")).to_contain_text("Choose an event date")
             form.locator("#inqFlexible").check()
