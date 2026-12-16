@@ -68,15 +68,7 @@
 .garnished-photo-frame{margin:0;min-width:0;border:1px solid #dce5d8;border-radius:23px;overflow:hidden;background:#e6ecdf;color:#344e3b}
 .garnished-photo-frame img{width:100%;height:100%;display:block;object-fit:cover}
 .garnished-photo-placeholder{display:grid;place-items:center;padding:16px;aspect-ratio:4/3;text-align:center;font:italic clamp(15px,2vw,20px) Georgia,serif}
-.garnished-menu-look{max-width:1180px;margin:auto;padding:46px 28px 56px}
-.garnished-menu-look .garnished-section-heading{margin:0 0 23px;text-align:left}
-.garnished-food-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.garnished-food-row article{border:1px solid #dbe5d8;border-radius:16px;overflow:hidden}
-.garnished-food-row figure{margin:0;background:#e6ecdf;color:#344e3b}
-.garnished-food-row figure img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
-.garnished-food-row h3{font-size:23px;margin:14px 16px 4px}
-.garnished-food-row p{margin:0 16px 16px;line-height:1.5;font-size:14px}
-@media(max-width:760px){.garnished-hero.garnished-hero-food{grid-template-columns:minmax(0,1fr);padding-inline:18px}.garnished-hero-food .garnished-photo-frame{grid-row:1}.garnished-menu-look{padding:30px 18px 38px}.garnished-food-row{grid-template-columns:minmax(0,1fr);gap:12px}.garnished-food-row article{display:grid;grid-template-columns:minmax(90px,35%) minmax(0,1fr);align-items:center}.garnished-food-row h3{font-size:20px;margin:9px 12px 3px}.garnished-food-row p{margin:0 12px 9px}}
+@media(max-width:760px){.garnished-hero.garnished-hero-food{grid-template-columns:minmax(0,1fr);padding-inline:18px}.garnished-hero-food .garnished-photo-frame{grid-row:1}.garnished-hero-food .garnished-photo-placeholder{aspect-ratio:16/10}}
 .garnished-entrances,.garnished-occasions{max-width:1180px;padding:78px 28px 86px;margin:auto}
 .garnished-section-heading{text-align:center;max-width:700px;margin:0 auto 32px}.garnished-section-heading h2{font-size:clamp(30px,3.2vw,45px);line-height:1.17;margin:0 0 13px}
 .garnished-section-heading>p:last-child{font-size:15px;line-height:1.7;color:#69786a}
@@ -569,14 +561,6 @@ body.garnished-customer-page .garnished-global-nav a[href="/?team=1"]{display:no
    <figure class="garnished-photo-frame" data-food-photo="hero"><div class="garnished-photo-placeholder">Garnished lasagna photo</div></figure>
   </section>
  </div>
- <section class="garnished-menu-look" aria-labelledby="garnishedMenuLookTitle">
-  <div class="garnished-section-heading"><p class="garnished-eyebrow">A TASTE OF GARNISHED</p><h2 id="garnishedMenuLookTitle">What’s on the table</h2><p>A few ideas to start with. We’ll plan the menu around your gathering.</p></div>
-  <div class="garnished-food-row">
-   <article><figure data-food-photo="lasagna"><div class="garnished-photo-placeholder">Garnished food photo</div></figure><div><h3>Baked lasagna</h3><p>Layers of pasta, sauce, and golden melted cheese.</p></div></article>
-   <article><figure data-food-photo="soup"><div class="garnished-photo-placeholder">Garnished food photo</div></figure><div><h3>Chicken tortilla soup</h3><p>A warm, easy start to a shared meal.</p></div></article>
-   <article><figure data-food-photo="spread"><div class="garnished-photo-placeholder">Garnished food photo</div></figure><div><h3>A table made for sharing</h3><p>A spread planned around the occasion and your guests.</p></div></article>
-  </div>
- </section>
  <section id="garnishedAbout" class="garnished-about" aria-labelledby="garnishedAboutTitle">
   <div class="garnished-about-head"><p class="garnished-eyebrow">A LITTLE ABOUT US</p><h2 id="garnishedAboutTitle">Catering with <em>heart</em> and intention.</h2></div>
   <div class="garnished-about-body"><p>Garnished Catering is a Mid-South catering business built around bringing people together. From meaningful family celebrations to workplace gatherings, we believe good food should feel like part of the occasion—not another thing to worry about.</p><p>Every gathering is different. Tell us what you're planning, and we'll talk through the details together.</p><a href="/contact">Request a quote <span aria-hidden="true">↗</span></a></div>
