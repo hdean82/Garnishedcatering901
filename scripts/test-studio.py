@@ -144,8 +144,28 @@ with sync_playwright() as playwright:
             page.evaluate("closeModal();view='planner';calendarCursor=new Date(2026,10,1);render()")
             page.locator('[data-cal-date="2026-11-30"]').click()
             expect(page.locator(".studio-picked-day")).to_contain_text("9:30 PM")
+            def check_studio_editor(form_selector, footer_selector):
+                editor = page.locator(form_selector)
+                assert editor.locator("#f_issue_date").evaluate("(el) => getComputedStyle(el).padding") == "0px"
+                editor.locator("#f_issue_date").fill("2027-02-13")
+                expect(editor.locator("#f_issue_date")).to_have_value("2027-02-13")
+                clipped = editor.evaluate("""form => {
+                  const pane = form.closest('#modalBody').getBoundingClientRect();
+                  return [...form.querySelectorAll('input:not([type=hidden]),select,textarea')]
+                    .filter(el => el.getClientRects().length)
+                    .filter(el => {
+                      const bounds = el.getBoundingClientRect();
+                      return bounds.left < pane.left - 1 || bounds.right > pane.right + 1 ||
+                        bounds.left < -1 || bounds.right > innerWidth + 1;
+                    }).map(el => el.id || el.className);
+                }""")
+                assert not clipped, f"Studio fields clipped at {viewport['width']}px: {clipped}"
+                footer = editor.locator(footer_selector).last
+                footer.scroll_into_view_if_needed()
+                expect(footer).to_be_in_viewport()
             page.evaluate("closeModal();newRecord('invoices')")
             page.locator(".invoice-more summary").click()
+            check_studio_editor("#recordForm", "button[type=submit]")
             for selector, value in [("#f_deposit_required", "25.50"), ("#f_tax_amount", "13.13"),
                                     ("#f_discount_amount", "5.25")]:
                 field = page.locator(selector)
@@ -153,6 +173,8 @@ with sync_playwright() as playwright:
                 assert field.evaluate("input => input.checkValidity()"), selector
             page.evaluate("closeModal();editInvoice('quote')")
             page.get_by_text("Totals & payment terms", exact=True).click()
+            page.get_by_text("Event & delivery", exact=True).click()
+            check_studio_editor("#editInvoiceForm", "button[type=submit]")
             for selector in ("#f_deposit_required", "#f_tax_amount", "#f_discount_amount"):
                 field = page.locator(selector)
                 field.fill("1.25")
