@@ -15,10 +15,12 @@ def run(browser, width):
     attempts = []
     issues = []
     unknown = []
+    clients, events, client_messages = [], [], []
     row = {'id':'qa-business','owner_id':'owner','name':'Fictional Garnished Studio','timezone':'America/Chicago'}
     member = {'business_id':'qa-business','user_id':'manager','role':'manager'}
     quote = {'id':'qa-quote','invoice_number':'QA1042','document_type':'quote','status':'sent',
              'client_order_details':'Fictional note: use the side entrance.', 'approval_terms':'Fictional terms.',
+             'business_id':'qa-business','customer_id':'qa-client','review_messages':client_messages,
              'items':[{'description':'Fictional dinner','quantity':2,'unit_price':75}]}
     contexts = {}
     pages = {}
@@ -53,6 +55,18 @@ def run(browser, width):
         if u.path.startswith('/rest/v1/') and req.method == 'GET' and role in ('owner','manager'):
             data = {'businesses':[row], 'business_members':[member], 'garnished_inquiries':requests}
             return respond(data.get(u.path.rsplit('/',1)[-1], []))
+        if u.path in ('/rest/v1/customers','/rest/v1/events') and req.method=='POST' and role=='manager':
+            bag = clients if u.path.endswith('/customers') else events
+            saved = {'id':'qa-client' if bag is clients else 'qa-event', **req.post_data_json}
+            bag.append(saved)
+            return respond([saved],201)
+        if u.path == '/rest/v1/garnished_client_review_messages' and req.method=='POST' and role=='customer':
+            client_messages.append({'created_at':datetime.now(timezone.utc).isoformat(),**req.post_data_json})
+            return respond(client_messages,201)
+        if u.path == '/rest/v1/rpc/garnished_approve_invoice' and req.method=='POST' and role=='customer':
+            assert req.post_data_json == {'p_invoice_id':'qa-quote','p_accept':True}
+            quote['approval'] = {'approved_at':datetime.now(timezone.utc).isoformat(),'terms_snapshot':'Fictional terms.'}
+            return respond({'approved':True})
         if u.path.endswith('/garnished-client-portal-data') and role=='customer':
             return respond({'accounts':[{'business':{'name':'Fictional Garnished Studio'},
                            'customer':{'name':name},'invoices':[quote]}]})
@@ -75,7 +89,9 @@ def run(browser, width):
             p.locator('#login').click()
             return p
         def inquiries(p):
-            if p.locator('#teamMenuToggle').is_visible():
+            item = p.locator('#nav [data-view="inquiries"]')
+            expect(item).to_be_attached()
+            if not item.is_visible() and p.locator('#teamMenuToggle').is_visible():
                 p.locator('#teamMenuToggle').click()
             p.get_by_role('button',name='Inquiries',exact=True).click()
             expect(p.get_by_role('heading',name='Catering inquiries')).to_be_visible()
@@ -85,7 +101,7 @@ def run(browser, width):
             expect(p.get_by_text('No catering inquiries yet.')).to_be_visible()
         p = pages['public']
         assert p.goto(BASE+'/').ok
-        expect(p.get_by_text('Good food. Bring everyone.',exact=True)).to_be_visible()
+        expect(p.locator('#garnishedHeroTitle')).to_be_visible()
         p.locator('.garnished-hero-actions').get_by_role('link',name='Request a quote').click()
         expect(p.locator('#garnishedInquiryForm')).to_be_visible()
         submit = p.locator('#garnishedInquirySubmit')
@@ -119,6 +135,14 @@ def run(browser, width):
             expect(p.locator('#modalTitle')).to_contain_text(name)
             expect(p.locator('#modalBody')).to_contain_text('fictional@example.invalid')
             expect(p.locator('#createInquiryInvoice')).to_be_visible()
+        manager = pages['manager']
+        manager.locator('#createInquiryInvoice').click()
+        expect(manager.locator('#recordForm')).to_be_visible()
+        expect(manager.locator('#f_customer_id')).to_have_value('qa-client')
+        expect(manager.locator('#f_event_id')).to_have_value('qa-event')
+        assert len(clients) == 1 and len(events) == 1
+        assert events[0]['requested_event_date'] == FIXED
+        assert events[0]['event_at'] is None and events[0]['status'] == 'inquiry'
         client = sign_in('customer','/?client=1')
         expect(client.get_by_role('heading',name='My quotes & invoices')).to_be_visible()
         expect(client.get_by_role('heading',name='Quote QA1042')).to_be_visible()
@@ -126,11 +150,26 @@ def run(browser, width):
         expect(client.get_by_role('button',name='Approve quote',exact=True)).to_be_disabled()
         client.locator('[data-accept-terms]').check()
         expect(client.get_by_role('button',name='Approve quote',exact=True)).to_be_enabled()
+        client.locator('.garnished-client-message summary').click()
+        client.get_by_label('Your message',exact=True).fill('Fictional request to move the start time.')
+        client.get_by_role('button',name='Send to Garnished',exact=True).click()
+        expect(client.locator('.garnished-client-message summary')).to_contain_text('1 message')
+        assert len(client_messages) == 1 and client_messages[0]['author_role'] == 'client'
+        client.locator('[data-accept-terms]').check()
+        client.once('dialog', lambda dialog: dialog.accept())
+        client.get_by_role('button',name='Approve quote',exact=True).click()
+        expect(client.locator('.garnished-review-confirmed')).to_contain_text('Approved')
+        assert quote['approval']['terms_snapshot'] == 'Fictional terms.'
         assert not errors,errors
         assert not unknown,unknown
-        print(f'{width}px PASS: inquiry validation/retry, owner and manager retrieval, client quote/terms')
+        print(f'{width}px PASS: inquiry validation/retry, owner and manager retrieval, inquiry-to-draft, client quote, change request and approval')
         for issue in issues:
             print(f'{width}px FINDING: {issue}')
+    except Exception:
+        print(f'{width}px TEST DIAGNOSTIC: blocked={unknown} page_errors={errors}')
+        for role, page in pages.items():
+            print(role, page.url, page.locator('body').inner_text(timeout=1500)[-950:])
+        raise
     finally:
         for context in contexts.values():
             context.close()
