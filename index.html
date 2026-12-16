@@ -62,13 +62,19 @@
 .garnished-art-caption{position:absolute;bottom:10px;right:-8px;padding:16px 20px;background:#fcfbf6;box-shadow:0 8px 25px #233d2925;transform:rotate(4deg);display:flex;flex-direction:column;gap:3px}
 .garnished-art-caption span{font:18px Georgia,serif;letter-spacing:2px;color:#385741}.garnished-art-caption small{font-size:11px;color:#8c957f;font-style:italic}
 
-/* Public homepage only: photo slots are filled with approved Garnished photography before publishing. */
-.garnished-hero.garnished-hero-food{min-height:0;padding-block:clamp(28px,5vw,68px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(22px,5vw,64px)}
+/* Public homepage only: a printed-menu treatment, with no image dependency. */
+.garnished-hero.garnished-hero-food{min-height:0;padding-block:clamp(26px,5vw,68px);grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:clamp(20px,5vw,62px)}
 .garnished-hero-food .garnished-contact-strip{margin-top:24px}
-.garnished-photo-frame{margin:0;min-width:0;border:1px solid #dce5d8;border-radius:23px;overflow:hidden;background:#e6ecdf;color:#344e3b}
-.garnished-photo-frame img{width:100%;height:100%;display:block;object-fit:cover}
-.garnished-photo-placeholder{display:grid;place-items:center;padding:16px;aspect-ratio:4/3;text-align:center;font:italic clamp(15px,2vw,20px) Georgia,serif}
-@media(max-width:760px){.garnished-hero.garnished-hero-food{grid-template-columns:minmax(0,1fr);padding-inline:18px}.garnished-hero-food .garnished-photo-frame{grid-row:1}.garnished-hero-food .garnished-photo-placeholder{aspect-ratio:16/10}}
+.garnished-table-menu{position:relative;min-width:0;margin:0;padding:clamp(22px,4vw,40px);border-radius:20px;border:1px solid #dfd2b8;background:#fbf4e8;color:#2b4032;box-shadow:0 18px 42px #2b403213}
+.garnished-table-menu .garnished-eyebrow{color:#695531;letter-spacing:1.8px;margin-bottom:9px!important}
+.garnished-table-menu h2{font:clamp(27px,3vw,40px)/1.13 Georgia,serif;color:#2e4335;margin:0 0 14px}
+.garnished-table-menu ul{list-style:none;margin:0;padding:0}
+.garnished-table-menu li{padding:12px 0;border-top:1px solid #ded2b9;line-height:1.4}
+.garnished-table-menu strong{display:block;font-size:16px;color:#2b4032}
+.garnished-table-menu li span{display:block;font-size:14px;color:#526254}
+.garnished-table-menu .garnished-menu-note{font-size:13px;line-height:1.5;margin:6px 0 0;color:#526254}
+@media(max-width:760px){.garnished-hero.garnished-hero-food{grid-template-columns:minmax(0,1fr);padding-inline:18px}.garnished-table-menu{padding:20px}}
+@media(max-width:420px){.garnished-hero-food .garnished-hero-actions{gap:9px 18px}.garnished-hero-food .garnished-contact-strip{margin-top:17px}}
 .garnished-entrances,.garnished-occasions{max-width:1180px;padding:78px 28px 86px;margin:auto}
 .garnished-section-heading{text-align:center;max-width:700px;margin:0 auto 32px}.garnished-section-heading h2{font-size:clamp(30px,3.2vw,45px);line-height:1.17;margin:0 0 13px}
 .garnished-section-heading>p:last-child{font-size:15px;line-height:1.7;color:#69786a}
@@ -551,14 +557,22 @@ body.garnished-customer-page .garnished-global-nav a[href="/?team=1"]{display:no
    <div class="garnished-hero-copy">
     <p class="garnished-eyebrow"><span class="garnished-gold-dot"></span> GARNISHED CATERING · THE MID-SOUTH</p>
     <h1 id="garnishedHeroTitle">Good food.<br><em>Bring everyone.</em></h1>
-    <p class="garnished-lede">From bubbling pans of lasagna to a full buffet, we’ll help you put together a spread your guests will want seconds of.</p>
+    <p class="garnished-lede">From saucy layers of lasagna to a buffet worth going back for, let’s plan a meal your guests will want seconds of.</p>
     <div class="garnished-hero-actions">
      <a class="garnished-primary-link" href="/contact">Request a quote <span aria-hidden="true">↗</span></a>
      <a class="garnished-secondary-link" href="/?client=1">View my quote or invoice <span aria-hidden="true">↗</span></a>
     </div>
     <div class="garnished-contact-strip"><span>Memphis &amp; the Mid-South</span><span aria-hidden="true">✦</span><a href="tel:+19014823096">(901) 482-3096</a></div>
    </div>
-   <figure class="garnished-photo-frame" data-food-photo="hero"><div class="garnished-photo-placeholder">Garnished lasagna photo</div></figure>
+   <aside class="garnished-table-menu" aria-labelledby="garnishedTableMenuTitle">
+    <p class="garnished-eyebrow">A TASTE OF GARNISHED</p>
+    <h2 id="garnishedTableMenuTitle">What’s on the table?</h2>
+    <ul>
+     <li><strong>Traditional meat &amp; cheese lasagna</strong><span>Layers of pasta, meat sauce and cheese.</span></li>
+     <li><strong>Chicken tortilla soup</strong><span>A cozy bowl for a casual get-together.</span></li>
+    </ul>
+    <p class="garnished-menu-note">Menu inspiration only. Ask what’s available for your date.</p>
+   </aside>
   </section>
  </div>
  <section id="garnishedAbout" class="garnished-about" aria-labelledby="garnishedAboutTitle">
