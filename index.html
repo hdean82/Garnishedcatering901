@@ -1990,32 +1990,43 @@ function invoiceDeliveryFields(){
  '<label for="f_delivery_place_name">Delivery place / venue name (optional)</label><input id="f_delivery_place_name" maxlength="160" placeholder="e.g. Conference Hall, Building A">'+
  '<label for="f_delivery_address_mode">Delivery address</label><select id="f_delivery_address_mode"><option value="saved">Use saved order or customer address</option><option value="custom">Deliver to a different address</option></select>'+
  '<div id="invoiceSavedDestination" class="notice small" style="margin:8px 0"></div>'+
- '<div id="invoiceCustomAddress" hidden><label for="f_delivery_address">Different delivery address</label><textarea id="f_delivery_address" rows="2" maxlength="500" placeholder="Street address, unit, city, state, ZIP"></textarea></div>'+
- '<p class="small">Using the saved address does not change it. A different address applies only to this invoice.</p></div></div>';
+ '<div id="invoiceCustomAddress" hidden><label for="f_delivery_address">Different delivery address</label><textarea id="f_delivery_address" rows="2" maxlength="500" aria-describedby="invoiceDeliveryError" placeholder="Street address, unit, city, state, ZIP"></textarea></div>'+
+ '<p id="invoiceDeliveryError" class="small notice error" role="alert" hidden></p><p class="small">Using the saved address does not change it. A different address applies only to this invoice.</p></div></div>';
 }
 function wireInvoiceDeliveryFields(){
  const method=$('f_fulfillment_method'),mode=$('f_delivery_address_mode');
  if(!method||!mode)return;
  const draw=()=>{
   const delivery=method.value==='delivery',panel=$('invoiceDeliveryControls');
+  const custom=delivery&&mode.value==='custom',address=$('f_delivery_address');
   panel.hidden=!delivery;
+  $('invoiceCustomAddress').hidden=!custom;
+  address.required=custom;address.disabled=!custom;
+  $('invoiceDeliveryError').hidden=true;
   if(!delivery)return;
   const saved=invoiceSavedDestination(val('customer_id'),val('event_id'));
   $('invoiceSavedDestination').textContent=saved.address?saved.source+': '+saved.address:'No order or customer address is saved. Choose a different address.';
   $('invoiceSavedDestination').hidden=mode.value==='custom';
-  $('invoiceCustomAddress').hidden=mode.value!=='custom';
-  $('f_delivery_address').required=mode.value==='custom';
  };
  for(const id of ['f_customer_id','f_event_id','f_fulfillment_method','f_delivery_address_mode'])$(id)?.addEventListener('change',draw);
+ $('f_delivery_address').addEventListener('input',()=>{$('invoiceDeliveryError').hidden=true});
+ $('f_delivery_address').addEventListener('invalid',()=>showInvoiceDeliveryError('Enter the street address for this delivery.',false));
  draw();
  return draw;
+}
+function showInvoiceDeliveryError(message,focus=true){
+ const hint=$('invoiceDeliveryError'),panel=$('invoiceDeliveryControls');
+ const section=panel?.closest('details');
+ if(section)section.open=true;
+ if(hint){hint.textContent=message;hint.hidden=false}
+ if(focus)($('f_delivery_address_mode').value==='custom'?$('f_delivery_address'):$('f_delivery_address_mode'))?.focus();
 }
 function collectInvoiceDeliveryFields(){
  const method=val('fulfillment_method');
  if(method!=='delivery')return {fulfillment_method:method||'not_specified',delivery_address_mode:'saved',delivery_address:null,delivery_place_name:null};
  const mode=val('delivery_address_mode')||'saved',address=val('delivery_address').trim();
- if(mode==='custom'&&!address)throw Error('Enter the new delivery address');
- if(mode==='saved'&&!invoiceSavedDestination(val('customer_id'),val('event_id')).address)throw Error('No saved address found. Choose a different delivery address.');
+ if(mode==='custom'&&!address){const message='Enter the street address for this delivery.';showInvoiceDeliveryError(message);throw Error(message)}
+ if(mode==='saved'&&!invoiceSavedDestination(val('customer_id'),val('event_id')).address){const message='No saved address found. Choose a different delivery address.';showInvoiceDeliveryError(message);throw Error(message)}
  return {fulfillment_method:'delivery',delivery_address_mode:mode,delivery_address:mode==='custom'?address:null,delivery_place_name:val('delivery_place_name').trim()||null};
 }
 
