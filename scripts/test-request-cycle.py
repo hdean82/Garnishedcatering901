@@ -1,0 +1,218 @@
+"""Isolated release smoke tests. Every non-local request is handled in memory or blocked."""
+from datetime import datetime, timezone
+import sys
+from urllib.parse import urlparse, parse_qs
+from playwright.sync_api import expect, sync_playwright
+
+BASE = 'http://127.0.0.1:8765'
+API = 'vufrlkxftvpouhsqlmpb.supabase.co'
+FIXED = '2027-02-13'
+
+def run(browser, width):
+    name = f'Fictional Guest {width}'
+    roles = ('owner', 'manager', 'customer')
+    requests = []
+    attempts = []
+    issues = []
+    unknown = []
+    clients, events, client_messages = [], [], []
+    failed_invoices, failed_inquiries = set(), set()
+    row = {'id':'qa-business','owner_id':'owner','name':'Fictional Garnished Studio','timezone':'America/Chicago'}
+    member = {'business_id':'qa-business','user_id':'manager','role':'manager'}
+    quote = {'id':'qa-quote','invoice_number':'QA1042','document_type':'quote','status':'sent',
+             'client_order_details':'Fictional note: use the side entrance.', 'approval_terms':'Fictional terms.',
+             'business_id':'qa-business','customer_id':'qa-client','review_messages':client_messages,
+             'items':[{'description':'Fictional dinner','quantity':2,'unit_price':75}]}
+    contexts = {}
+    pages = {}
+    errors = []
+    def mock(route):
+        req = route.request
+        u = urlparse(req.url)
+        if req.url.startswith(BASE + '/'):
+            if u.path == '/contact':
+                return route.fulfill(path='index.html', content_type='text/html')
+            return route.continue_()
+        if u.netloc != API:
+            return route.abort()
+        headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'}
+        def respond(data, status=200):
+            route.fulfill(json=data,status=status,headers=headers)
+        if req.method == 'OPTIONS':
+            return respond({})
+        role = req.headers.get('authorization','').removeprefix('Bearer qa-')
+        if u.path == '/auth/v1/token':
+            email = req.post_data_json['email']
+            role = email.split('@')[0] if email.endswith('@example.invalid') else ''
+            return respond({'access_token':f'qa-{role}','user':{'id':role,'email':email}}) if role in roles else respond({'message':'Invalid login credentials'},400)
+        if u.path.endswith('/submit-garnished-inquiry') and req.method=='POST':
+            payload = req.post_data_json
+            attempts.append(payload)
+            if len(attempts) == 1:
+                return respond({'error':'Fictional temporary failure'},503)
+            requests.append({**payload,'business_id':row['id'],'id':'qa-request',
+                             'status':'new','created_at':datetime.now(timezone.utc).isoformat()})
+            return respond({'received':True})
+        if u.path.startswith('/rest/v1/') and req.method == 'GET' and role in ('owner','manager'):
+            if u.path.endswith('/invoices') and role in failed_invoices:
+                return respond({'message':'Fictional invoice resource unavailable'},503)
+            if u.path.endswith('/garnished_inquiries') and role in failed_inquiries:
+                return respond({'message':'Fictional inquiry resource unavailable'},503)
+            data = {'businesses':[row], 'business_members':[member], 'garnished_inquiries':requests}
+            return respond(data.get(u.path.rsplit('/',1)[-1], []))
+        if u.path in ('/rest/v1/customers','/rest/v1/events') and req.method=='POST' and role=='manager':
+            bag = clients if u.path.endswith('/customers') else events
+            saved = {'id':'qa-client' if bag is clients else 'qa-event', **req.post_data_json}
+            bag.append(saved)
+            return respond([saved],201)
+        if u.path == '/rest/v1/garnished_client_review_messages' and req.method=='POST' and role=='customer':
+            client_messages.append({'created_at':datetime.now(timezone.utc).isoformat(),**req.post_data_json})
+            return respond(client_messages,201)
+        if u.path == '/rest/v1/rpc/garnished_approve_invoice' and req.method=='POST' and role=='customer':
+            assert req.post_data_json == {'p_invoice_id':'qa-quote','p_accept':True}
+            quote['approval'] = {'approved_at':datetime.now(timezone.utc).isoformat(),'terms_snapshot':'Fictional terms.'}
+            return respond({'approved':True})
+        if u.path.endswith('/garnished-client-portal-data') and role=='customer':
+            return respond({'accounts':[{'business':{'name':'Fictional Garnished Studio'},
+                           'customer':{'name':name},'invoices':[quote]}]})
+        unknown.append((req.method,u.path))
+        return respond({'error':'Unexpected call blocked by test'},400)
+
+    try:
+        for role in (*roles, 'public'):
+            context = contexts[role] = browser.new_context(viewport={'width':width,'height':844},
+                                     is_mobile=False, service_workers='block',timezone_id='America/Chicago')
+            context.route('**/*',mock)
+            page = pages[role] = context.new_page()
+            page.set_default_timeout(5500)
+            page.on('pageerror',lambda error: errors.append(str(error)))
+        def sign_in(role, path):
+            p = pages[role]
+            assert p.goto(BASE+path).ok
+            p.locator('#email').fill(f'{role}@example.invalid')
+            p.locator('#password').fill('test-password')
+            p.locator('#login').click()
+            return p
+        def navigate(p, view):
+            item = p.locator(f'#nav [data-view="{view}"]')
+            expect(item).to_be_attached()
+            toggle=p.locator('#teamMenuToggle')
+            if toggle.is_visible() and toggle.get_attribute('aria-expanded')!='true':
+                toggle.click()
+            item.click()
+
+        def inquiries(p):
+            navigate(p,'inquiries')
+            expect(p.get_by_role('heading',name='Catering inquiries')).to_be_visible()
+        for role in ('owner','manager'):
+            p = sign_in(role,'/?team=1')
+            inquiries(p)
+            expect(p.get_by_text('No catering inquiries yet.')).to_be_visible()
+            navigate(p,'dashboard')
+        p = pages['public']
+        assert p.goto(BASE+'/').ok
+        expect(p.locator('#garnishedHeroTitle')).to_be_visible()
+        p.locator('.garnished-hero-actions').get_by_role('link',name='Request a quote').click()
+        expect(p.locator('#garnishedInquiryForm')).to_be_visible()
+        submit = p.locator('#garnishedInquirySubmit')
+        submit.click()
+        assert not attempts
+        for selector,value in [('#inqFirstName','Fictional'),('#inqLastName',f'Guest {width}'),
+                          ('#inqEmail','fictional@example.invalid'),('#inqGuests','24')]:
+            p.locator(selector).fill(value)
+        p.locator('#inqType').select_option('Corporate event')
+        p.locator('#inqDate').fill(FIXED)
+        p.locator('#inqFlexible').check()
+        expect(p.locator('#inqDate')).to_be_disabled()
+        submit.click()
+        expect(p.locator('#garnishedInquiryStatus')).to_contain_text('Your request was not submitted')
+        expect(p.locator('#inqEmail')).to_have_value('fictional@example.invalid')
+        assert attempts[0]['date_flexible'] is True and not attempts[0].get('event_date')
+        p.locator('#inqFlexible').uncheck()
+        expect(p.locator('#inqDate')).to_have_value(FIXED)
+        submit.click()
+        expect(p.locator('#garnishedInquiryStatus')).to_contain_text('Request received')
+        expect(p.locator('#inqEmail')).to_have_value('')
+        assert len(requests) == 1 and requests[0]['event_date'] == FIXED
+        for role in ('owner','manager'):
+            p = pages[role]
+            expect(p.locator('#clientBellCount')).to_be_hidden()
+            if role=='owner':
+                inquiries(p)
+            else:
+                p.evaluate("window.dispatchEvent(new Event('focus'))")
+                p.get_by_role('button',name='Quote inquiries: 1 new',exact=True).click()
+            expect(p.get_by_text(name,exact=True)).to_be_visible()
+            expect(p.get_by_role('button',name='Quote inquiries: 1 new',exact=True)).to_be_visible()
+            assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'new inquiry indicator creates horizontal overflow'
+            expect(p.get_by_text('Submitted',exact=False).first).to_be_visible()
+            p.get_by_role('button',name='Open',exact=True).click()
+            expect(p.locator('#modalTitle')).to_contain_text(name)
+            expect(p.locator('#modalBody')).to_contain_text('fictional@example.invalid')
+            expect(p.locator('#createInquiryInvoice')).to_be_visible()
+        owner = pages['owner']
+        owner.locator('#closeInquiry').click()
+        failed_inquiries.add('owner')
+        owner.get_by_role('button',name='Refresh inquiries').click()
+        expect(owner.get_by_text('Showing the last loaded list.',exact=False)).to_be_visible()
+        expect(owner.get_by_text(name,exact=True)).to_be_visible()
+        failed_inquiries.remove('owner')
+        owner.get_by_role('button',name='Refresh inquiries').click()
+        expect(owner.get_by_text('Showing the last loaded list.',exact=False)).to_be_hidden()
+        failed_invoices.add('owner')
+        assert owner.reload().ok
+        inquiries(owner)
+        expect(owner.get_by_text(name,exact=True)).to_be_visible()
+        owner.get_by_role('button',name='Open',exact=True).click()
+        expect(owner.locator('#createInquiryInvoice')).to_be_disabled()
+        owner.locator('#closeInquiry').click()
+        navigate(owner,'dashboard')
+        expect(owner.get_by_text('Some Studio records couldn’t load.',exact=False)).to_be_visible()
+        failed_invoices.remove('owner')
+        owner.get_by_role('button',name='Try again').click()
+        expect(owner.get_by_text('Some Studio records couldn’t load.',exact=False)).to_be_hidden()
+        manager = pages['manager']
+        manager.locator('#createInquiryInvoice').click()
+        expect(manager.locator('#recordForm')).to_be_visible()
+        expect(manager.locator('#f_customer_id')).to_have_value('qa-client')
+        expect(manager.locator('#f_event_id')).to_have_value('qa-event')
+        assert len(clients) == 1 and len(events) == 1
+        assert events[0]['requested_event_date'] == FIXED
+        assert events[0]['event_at'] is None and events[0]['status'] == 'inquiry'
+        client = sign_in('customer','/?client=1')
+        expect(client.get_by_role('heading',name='My quotes & invoices')).to_be_visible()
+        expect(client.locator('#inquiryAlert')).to_be_hidden()
+        expect(client.get_by_role('heading',name='Quote QA1042')).to_be_visible()
+        expect(client.get_by_text('Fictional note: use the side entrance.',exact=True)).to_be_visible()
+        expect(client.get_by_role('button',name='Approve quote',exact=True)).to_be_disabled()
+        client.locator('[data-accept-terms]').check()
+        expect(client.get_by_role('button',name='Approve quote',exact=True)).to_be_enabled()
+        client.locator('.garnished-client-message summary').click()
+        client.get_by_label('Your message',exact=True).fill('Fictional request to move the start time.')
+        client.get_by_role('button',name='Send to Garnished',exact=True).click()
+        expect(client.locator('.garnished-client-message summary')).to_contain_text('1 message')
+        assert len(client_messages) == 1 and client_messages[0]['author_role'] == 'client'
+        client.locator('[data-accept-terms]').check()
+        client.once('dialog', lambda dialog: dialog.accept())
+        client.get_by_role('button',name='Approve quote',exact=True).click()
+        expect(client.locator('.garnished-review-confirmed')).to_contain_text('Approved')
+        assert quote['approval']['terms_snapshot'] == 'Fictional terms.'
+        assert not errors,errors
+        assert not unknown,unknown
+        print(f'{width}px PASS: warm inquiry refresh, separate badge, read failures/retry, date consistency, draft, client reply and approval')
+        for issue in issues:
+            print(f'{width}px FINDING: {issue}')
+    except Exception:
+        print(f'{width}px TEST DIAGNOSTIC: blocked={unknown} page_errors={errors}')
+        for role, page in pages.items():
+            print(role, page.url, page.locator('body').inner_text(timeout=1500)[-950:])
+        raise
+    finally:
+        for context in contexts.values():
+            context.close()
+
+with sync_playwright() as pw:
+    b = getattr(pw,sys.argv[1]).launch()
+    for w in (390, 1280):
+        run(b,w)
+    b.close()
