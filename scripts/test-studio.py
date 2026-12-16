@@ -63,6 +63,16 @@ with sync_playwright() as playwright:
             expect(form.locator("#inqDietary")).not_to_be_visible()
             # Check visible field bounds, not just the page's overall scroll width.
             assert form.locator("#inqDate").evaluate("(el) => getComputedStyle(el).padding") == "0px"
+            date_frame = form.locator(".garnished-inquiry-date-frame")
+            expect(date_frame).to_be_visible()
+            assert date_frame.evaluate("""frame => {
+              const field=frame.querySelector('input');
+              const outer=frame.getBoundingClientRect(), inner=field.getBoundingClientRect();
+              return inner.left >= outer.left && inner.right <= outer.right + 1 &&
+                Math.abs(outer.right-frame.parentElement.getBoundingClientRect().right)<1;
+            }""")
+            page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+            expect(page.locator("#garnishedBackToTop")).not_to_be_visible()
             form.locator("#inqDate").fill("2027-02-13")
             expect(form.locator("#inqDate")).to_have_value("2027-02-13")
             form.locator("#inqDate").fill("")
