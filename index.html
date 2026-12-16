@@ -611,7 +611,7 @@ body.garnished-customer-page .garnished-global-nav a[href="/?team=1"]{display:no
     <div class="garnished-inquiry-contact"><a href="tel:+19014823096">Questions? Call (901) 482-3096</a></div>
    </div>
    <div class="garnished-inquiry-panel">
-    <div class="garnished-inquiry-heading"><h2>Tell us about your event</h2><p>Fields marked * are required.</p></div>
+    <div class="garnished-inquiry-heading"><h2>Tell us about your event</h2><p>Fields marked * are required. Not sure about your date or service yet? You can say so.</p></div>
     <form id="garnishedInquiryForm" novalidate>
      <div class="garnished-inquiry-formgrid">
       <div><label for="inqFirstName">First name *</label><input id="inqFirstName" name="first_name" autocomplete="given-name" maxlength="80" required placeholder="First name"></div>
@@ -619,17 +619,17 @@ body.garnished-customer-page .garnished-global-nav a[href="/?team=1"]{display:no
       <div><label for="inqEmail">Email address *</label><input id="inqEmail" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"></div>
       <div><label for="inqType">What's the occasion? *</label><select id="inqType" name="event_type" required><option value="">Select an event type</option><option>Wedding</option><option>Corporate event</option><option>Birthday / celebration</option><option>Holiday gathering</option><option>Graduation</option><option>Family event</option><option>Community event</option><option>Other</option></select></div>
       <div><label for="inqGuests">Estimated guest count *</label><input id="inqGuests" name="guest_count" type="number" inputmode="numeric" min="1" max="100000" required placeholder="e.g. 60"></div>
-      <div><label for="inqDate">Preferred date</label><div class="garnished-inquiry-date-frame"><input id="inqDate" name="event_date" type="date"></div></div>
+      <div><label for="inqDate">Preferred date (or choose unknown)</label><div class="garnished-inquiry-date-frame"><input id="inqDate" name="event_date" type="date"></div></div>
       <div class="full"><label class="garnished-inquiry-check" for="inqFlexible"><input id="inqFlexible" name="date_flexible" type="checkbox"> I don’t know my date yet</label></div>
-      <div class="full"><label for="inqLocation">Event city or venue (if known)</label><input id="inqLocation" name="event_location" maxlength="240" placeholder="Where will the gathering take place?"></div>
+      <div><label for="inqService">How should we serve the food? *</label><select id="inqService" name="service_style" required><option value="">Choose a service option</option><option>Drop-off delivery</option><option>Pickup</option><option>Buffet setup</option><option>Plated service</option><option>Staffed catering</option><option>Not sure yet</option></select></div>
+      <div class="full"><label id="inqLocationLabel" for="inqLocation">Event city or ZIP (if known)</label><input id="inqLocation" name="event_location" maxlength="240" placeholder="e.g. Southaven or 38671"></div>
      </div>
      <details class="garnished-inquiry-optional"><summary>Add more details (optional)</summary>
       <div class="garnished-inquiry-formgrid">
-      <div><label for="inqPhone">Phone number</label><input id="inqPhone" name="phone" type="tel" autocomplete="tel" maxlength="40" placeholder="(901) 555-0123"></div>
+      <div><label id="inqPhoneLabel" for="inqPhone">Phone number</label><input id="inqPhone" name="phone" type="tel" autocomplete="tel" maxlength="40" placeholder="(901) 555-0123"></div>
       <div class="full"><label for="inqContact">Preferred way to reach you</label><select id="inqContact" name="preferred_contact"><option value="email">Email</option><option value="phone">Phone</option></select></div>
       <div><label for="inqOrg">Company or organization</label><input id="inqOrg" name="organization" maxlength="120" placeholder="Optional"></div>
       <div><label for="inqTime">Serving time (if known)</label><input id="inqTime" name="service_time" maxlength="60" placeholder="e.g. 5:30 PM"></div>
-      <div><label for="inqService">How should food be served?</label><select id="inqService" name="service_style"><option value="">Select a style</option><option>Drop-off delivery</option><option>Pickup</option><option>Buffet setup</option><option>Plated service</option><option>Staffed catering</option><option>Not sure yet</option></select></div>
       <div><label for="inqBudget">Estimated budget (optional)</label><select id="inqBudget" name="budget_range"><option value="">Select a range</option><option>Under $500</option><option>$500–$1,000</option><option>$1,000–$2,500</option><option>$2,500–$5,000</option><option>$5,000+</option><option>Not sure yet</option></select></div>
       <div class="full"><label for="inqMenu">Menu ideas or favorite dishes</label><textarea id="inqMenu" name="menu_ideas" rows="3" maxlength="1200" placeholder="Tell us what you have in mind — entrées, sides, desserts, packages..."></textarea></div>
       <div class="full"><label for="inqDietary">Dietary needs or known food allergies (optional)</label><textarea id="inqDietary" name="dietary_notes" rows="2" maxlength="700" placeholder="Only share details relevant to planning food for your guests."></textarea></div>
@@ -2745,8 +2745,7 @@ function openGarnishedInquiry(id){
 }
 async function submitGarnishedInquiry(e){
  e.preventDefault();const form=e.currentTarget,button=$('garnishedInquirySubmit'),status=$('garnishedInquiryStatus');
- const phone=$('inqPhone');
- phone.required=$('inqContact').value==='phone';
+ syncInquiryRequirements();
  status.className='garnished-inquiry-status';status.textContent='';
  if(!form.checkValidity()){
   const invalid=form.querySelector(':invalid');
@@ -2768,7 +2767,7 @@ async function submitGarnishedInquiry(e){
   });
   const result=await response.json().catch(()=>({}));
   if(!response.ok||!result.received)throw Error(result.error||'Unable to send inquiry');
-  form.reset();syncInquiryDate();phone.required=false;form.querySelector('details').open=false;
+  form.reset();syncInquiryDate();syncInquiryRequirements();form.querySelector('details').open=false;
   status.className='garnished-inquiry-status success';
   status.textContent='Request received. We’ll get back to you about availability and pricing. Your event isn’t booked yet.';
   status.scrollIntoView({behavior:'smooth',block:'center'});
@@ -2788,10 +2787,29 @@ function clientReturnUrl(){
  return location.origin+(CLIENT_MODE?'/?client=1'+(code?'&invite='+encodeURIComponent(code):''):'/?team=1'+(code?'&invite='+encodeURIComponent(code):''));
 }
 async function auth(kind){try{const email=$('email').value.trim(),password=$('password').value;if(!email||password.length<8)throw Error('Use an email and password of at least 8 characters.');const response=await fetch(SUPABASE_API_URL+(kind==='signup'?'/auth/v1/signup?redirect_to='+encodeURIComponent(clientReturnUrl()):'/auth/v1/token?grant_type=password'),{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});const data=await response.json();if(!response.ok)throw Error(data.msg||data.error_description||data.message||'Authentication failed');if(!data.access_token){$('authError').innerHTML='<div class="notice">Account created. Check your email to verify your account, then sign in. If you do not see the email, check Spam or Junk and mark Garnished Catering as Not Spam.</div>';return}session=data;safeStore.setItem('garnished_session',JSON.stringify(session));showAuth();toast('Signed in successfully')}catch(e){$('authError').innerHTML='<div class="notice error">'+esc(e.message)+'</div>'}}
-function syncInquiryDate(){$('inqDate').disabled=$('inqFlexible').checked}
+function syncInquiryDate(){const date=$('inqDate'),unknown=$('inqFlexible').checked;date.disabled=unknown;date.setAttribute('aria-required',String(!unknown))}
 $('inqFlexible').onchange=syncInquiryDate;syncInquiryDate();
 $('garnishedInquiryForm').onsubmit=submitGarnishedInquiry;
-$('inqContact').onchange=()=>{$('inqPhone').required=$('inqContact').value==='phone'};
+const inquiryLocationRequired=new Set(['Drop-off delivery','Buffet setup','Plated service','Staffed catering']);
+function syncInquiryRequirements(){
+ const location=$('inqLocation'),phone=$('inqPhone');
+ location.required=inquiryLocationRequired.has($('inqService').value);
+ $('inqLocationLabel').textContent=location.required?'Event city or ZIP *':'Event city or ZIP (if known)';
+ location.setCustomValidity(location.required&&location.value&&location.value.trim().length<2?'Enter the event city or ZIP so we can quote service.':'');
+ phone.required=$('inqContact').value==='phone';
+ $('inqPhoneLabel').textContent=phone.required?'Phone number *':'Phone number';
+ const digits=phone.value.replace(/\D/g,'').length;
+ phone.setCustomValidity(phone.value&&(digits<10||digits>15)?'Enter a phone number with 10 to 15 digits.':'');
+ for(const id of ['inqFirstName','inqLastName']){
+  const field=$(id);
+  field.setCustomValidity(field.value&&!field.value.trim()?'Enter your name.':'');
+ }
+}
+for(const id of ['inqService','inqContact','inqLocation','inqPhone','inqFirstName','inqLastName']){
+ $(id).addEventListener('input',syncInquiryRequirements);
+ $(id).addEventListener('change',syncInquiryRequirements);
+}
+syncInquiryRequirements();
 $('togglePassword').onclick=()=>{const field=$('password'),btn=$('togglePassword');const visible=field.type==='password';field.type=visible?'text':'password';btn.textContent=visible?'Hide':'Show';btn.setAttribute('aria-label',visible?'Hide password':'Show password');btn.setAttribute('aria-pressed',String(visible))};$('forgotPassword').onclick=requestPasswordReset;$('login').onclick=()=>auth('signin');$('signup').onclick=()=>auth('signup');$('signout').onclick=()=>{Object.assign(invoiceSearchState,{text:'',status:'all',userId:null,workspaceId:null});session=null;studioLoadVersion++;businessId=null;activeBusiness=null;state=emptyState();inquiryInbox=newInquiryInbox();studioCoreStatus='ready';safeStore.removeItem('garnished_session');showAuth();toast('Signed out')};try{session=JSON.parse(safeStore.getItem('garnished_session'))}catch{session=null}
 if(CLIENT_MODE){const pendingClient=new URLSearchParams(location.search).get('invite');if(pendingClient)safeStore.setItem('garnished_client_pending_invite',pendingClient)}
 const inviteCode=new URLSearchParams(location.search).get('invite');
