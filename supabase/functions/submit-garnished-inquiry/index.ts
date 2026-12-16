@@ -19,6 +19,7 @@ Deno.serve(async req=>{
  const count=value.guest_count?Number(value.guest_count):null;
  if(name.length<2||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!type)return send({error:"Name, valid email and event type are required"},400);
  if(!date&&!flex)return send({error:"Choose an event date or mark it flexible"},400);
+ if(date&&flex)return send({error:"Choose a date or select that you don’t know it yet, not both"},400);
  if(date&&!/^\d{4}-\d{2}-\d{2}$/.test(date))return send({error:"Invalid date"},400);
  if(date&&(!Number.isFinite(Date.parse(date))||Date.parse(date)<Date.now()-86400000))return send({error:"Choose a current or future date"},400);
  if(!Number.isInteger(count)||count<1||count>100000)return send({error:"Guest count must be between 1 and 100,000"},400);
