@@ -676,17 +676,28 @@ async function req(path,method='GET',body){
  if(!r.ok)throw Error(out?.msg||out?.message||out?.error_description||out?.error||('HTTP '+r.status));return out
 }
 let studioLoadVersion=0,studioCoreStatus='ready';
-function newInquiryInbox(){return {pending:null,status:'idle',lastGood:false,membershipReady:false}}
+function newInquiryInbox(){return {pending:null,status:'idle',lastGood:false,membershipReady:false,invoicedIds:null}}
 let inquiryInbox=newInquiryInbox();
 function canReadGarnishedInquiries(){
  const userId=session?.user?.id;
  return Boolean(userId&&businessId&&(activeBusiness?.owner_id===userId||
    (state.business_members||[]).some(m=>m.business_id===businessId&&m.user_id===userId&&m.role==='manager')));
 }
+// Use saved invoice links, not a shared customer name/email or an event draft.
+function invoiceSourceInquiry(invoice,eventInquiryId){
+ return invoice.source_inquiry_id||eventInquiryId||null;
+}
+function invoicedInquiryIds(){
+ if(inquiryInbox.invoicedIds!==null)return inquiryInbox.invoicedIds;
+ const eventSources=new Map((state.events||[]).map(e=>[e.id,e.source_inquiry_id]));
+ return new Set((state.invoices||[]).filter(i=>i.document_type==='invoice')
+   .map(i=>invoiceSourceInquiry(i,eventSources.get(i.event_id))).filter(Boolean));
+}
 function updateInquiryAlert(){
  const alert=$('inquiryAlert'),badge=$('inquiryAlertCount');
  const allowed=TEAM_MODE&&canReadGarnishedInquiries();
- const count=allowed?(state.garnished_inquiries||[]).filter(x=>x.status==='new').length:0;
+ const handled=allowed?invoicedInquiryIds():null;
+ const count=allowed?(state.garnished_inquiries||[]).filter(x=>x.status==='new'&&!handled.has(x.id)).length:0;
  alert.hidden=!allowed;badge.hidden=!count;
  const spoken=count>99?'99+':String(count);
  if(badge.textContent!==spoken)badge.textContent=spoken;
@@ -715,10 +726,19 @@ function refreshGarnishedInquiries(){
     state.business_members=members;box.membershipReady=true;
    }
    if(!canReadGarnishedInquiries()){box.status='not_allowed';if(before!==box.status)paintInquiryInbox();return}
-   const rows=await req('/rest/v1/garnished_inquiries?select=*&'+filter+'&order=created_at.desc');
+   const [rows,links]=await Promise.all([
+    req('/rest/v1/garnished_inquiries?select=*&'+filter+'&order=created_at.desc'),
+    req('/rest/v1/invoices?select=source_inquiry_id,events!invoices_event_id_business_id_fkey(source_inquiry_id)&'+filter+'&document_type=eq.invoice').catch(()=>null)
+   ]);
    if(!current())return;
    if(!Array.isArray(rows))throw Error('Inquiry response was invalid');
-   const changed=JSON.stringify(state.garnished_inquiries)!==JSON.stringify(rows);
+   let linksChanged=false;
+   if(Array.isArray(links)){
+    const ids=new Set(links.map(i=>invoiceSourceInquiry(i,i.events?.source_inquiry_id)).filter(Boolean));
+    linksChanged=!box.invoicedIds||ids.size!==box.invoicedIds.size||[...ids].some(id=>!box.invoicedIds.has(id));
+    box.invoicedIds=ids;
+   }
+   const changed=linksChanged||JSON.stringify(state.garnished_inquiries)!==JSON.stringify(rows);
    state.garnished_inquiries=rows;box.status='ready';box.lastGood=true;
    if(changed||before!=='ready')paintInquiryInbox();
   }catch(err){if(current()){box.status='failed';if(before!=='failed')paintInquiryInbox()}}
@@ -2693,12 +2713,13 @@ function inquiryList(){
  const title=header('Catering inquiries','New requests from the Plan Your Event page');
  if(!allowed&&inbox.status==='not_allowed')return title+'<div class="panel">Only the owner or a manager can view customer inquiries.</div>';
  const list=[...(state.garnished_inquiries||[])].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+ const handled=invoicedInquiryIds();
  const ready=inbox.lastGood||list.length>0;
  const message=inbox.status==='failed'?(ready?'Couldn’t refresh inquiries. Showing the last loaded list.':'Couldn’t load inquiries. Try Refresh.'):
    ready?'Review inquiries before making a quote or booking.':'Loading inquiries…';
  return title+'<div class="panel"><div class="inquiry-inbox-tools"><span class="small" role="status">'+message+'</span>'+
  '<button type="button" class="btn alt" id="refreshGarnishedInquiries">Refresh inquiries</button></div>'+
- (list.length?list.map(x=>'<div class="item"><div><strong>'+esc(x.contact_name)+'</strong><div class="muted">'+esc(x.event_type)+' · '+(x.event_date?fmt(x.event_date):'Date flexible')+' · '+esc(x.guest_count||'—')+' guests</div><div class="muted">'+esc(x.email)+' · '+esc(String(x.status||'new').toUpperCase())+' · Submitted '+esc(new Date(x.created_at).toLocaleString())+'</div></div><button type="button" class="btn alt" data-open-inquiry="'+esc(x.id)+'">Open</button></div>').join(''):
+ (list.length?list.map(x=>'<div class="item"><div><strong>'+esc(x.contact_name)+'</strong><div class="muted">'+esc(x.event_type)+' · '+(x.event_date?fmt(x.event_date):'Date flexible')+' · '+esc(x.guest_count||'—')+' guests</div><div class="muted">'+esc(x.email)+' · '+esc(x.status==='new'&&handled.has(x.id)?'INVOICE CREATED':String(x.status||'new').toUpperCase())+' · Submitted '+esc(new Date(x.created_at).toLocaleString())+'</div></div><button type="button" class="btn alt" data-open-inquiry="'+esc(x.id)+'">Open</button></div>').join(''):
  ready?'<div class="empty">No catering inquiries yet.</div>':'')+'</div>';
 }
 function inquiryOrderDetails(q){
@@ -2778,8 +2799,8 @@ async function createInvoiceFromInquiry(id){
 
 function openGarnishedInquiry(id){
  const x=(state.garnished_inquiries||[]).find(x=>x.id===id);if(!x)return toast('Inquiry not found');
- const eventIds=new Set(state.events.filter(event=>event.source_inquiry_id===id).map(event=>event.id));
- const documents=state.invoices.filter(invoice=>eventIds.has(invoice.event_id));
+ const eventSources=new Map(state.events.map(event=>[event.id,event.source_inquiry_id]));
+ const documents=state.invoices.filter(invoice=>invoiceSourceInquiry(invoice,eventSources.get(invoice.event_id))===id);
  const row=(label,v)=>'<div class="item"><strong>'+esc(label)+'</strong><span style="overflow-wrap:anywhere">'+esc(v||'Not specified')+'</span></div>';
  openModal('Catering inquiry · '+x.contact_name,
   row('Submitted',new Date(x.created_at).toLocaleString())+
