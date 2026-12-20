@@ -13,6 +13,7 @@ def run(browser, width):
     roles = ('owner', 'manager', 'customer')
     requests = []
     attempts = []
+    seen_updates = []
     issues = []
     unknown = []
     clients, events, client_messages = [], [], []
@@ -62,6 +63,14 @@ def run(browser, width):
             data = {'businesses':[row], 'business_members':[member], 'garnished_inquiries':requests,
                     'customers':clients,'events':events,'invoices':invoices,'invoice_items':invoice_items}
             return respond(data.get(u.path.rsplit('/',1)[-1], []))
+        if u.path == '/rest/v1/garnished_inquiries' and req.method == 'PATCH' and role in ('owner','manager'):
+            assert parse_qs(u.query) == {'id':['eq.qa-request'],'business_id':['eq.qa-business'],'status':['eq.new']}
+            assert req.post_data_json == {'status':'seen'}
+            if requests[0]['status'] != 'new':
+                return respond([])
+            requests[0]['status'] = 'seen'
+            seen_updates.append(role)
+            return respond(requests)
         if u.path.endswith('/create_garnished_invoice_with_items') and req.method=='POST' and role=='manager':
             body = req.post_data_json
             invoice = {'id':'qa-studio-draft','status':'draft',**body['p_invoice']}
@@ -178,6 +187,23 @@ def run(browser, width):
             expect(p.get_by_role('button',name='Quote inquiries: 1 new',exact=True)).to_be_visible()
             assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'new inquiry indicator creates horizontal overflow'
             expect(p.get_by_text('Submitted',exact=False).first).to_be_visible()
+            expect(p.locator('.inquiry-status')).to_have_text('New')
+        owner = pages['owner']
+        manager = pages['manager']
+        owner.get_by_label('Status',exact=True).select_option('new')
+        expect(owner.locator('.inquiry-status')).to_have_text('New')
+        owner.get_by_role('button',name='Open',exact=True).click()
+        expect(owner.locator('#inquiryStatusSelect')).to_have_value('seen')
+        expect(owner.locator('#inquiryAlertCount')).to_be_hidden()
+        assert seen_updates == ['owner']
+        owner.locator('#closeInquiry').click()
+        expect(owner.get_by_text('No inquiries with this status.')).to_be_visible()
+        owner.get_by_label('Status',exact=True).select_option('all')
+        expect(owner.locator('.inquiry-status')).to_have_text('Seen')
+        manager.get_by_role('button',name='Refresh inquiries').click()
+        expect(manager.locator('.inquiry-status')).to_have_text('Seen')
+        expect(manager.locator('#inquiryAlertCount')).to_be_hidden()
+        for p in (owner,manager):
             p.get_by_role('button',name='Open',exact=True).click()
             expect(p.locator('#modalTitle')).to_contain_text(name)
             expect(p.locator('#modalBody')).to_contain_text('fictional@example.invalid')
@@ -268,6 +294,7 @@ def run(browser, width):
         client.get_by_role('button',name='Approve quote',exact=True).click()
         expect(client.locator('.garnished-review-confirmed')).to_contain_text('Approved')
         assert quote['approval']['terms_snapshot'] == 'Fictional terms.'
+        assert seen_updates == ['owner'],seen_updates
         assert not errors,errors
         assert not unknown,unknown
         print(f'{width}px PASS: warm inquiry refresh, separate badge, read failures/retry, date consistency, city-only Delivery to Pickup/undecided save, client reply and approval')
