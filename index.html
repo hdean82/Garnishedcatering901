@@ -553,6 +553,10 @@ body.garnished-customer-page .garnished-global-nav a[href="/?team=1"]{display:no
 #inquiryAlert[hidden],#inquiryAlertCount[hidden]{display:none!important}
 #inquiryAlert{display:inline-flex;align-items:center;gap:6px;min-height:40px;white-space:nowrap;padding:7px 10px;border:1px solid #a8bba2;border-radius:9px;background:transparent;color:inherit;font-size:12px;font-weight:700;cursor:pointer}
 #inquiryAlertCount{display:inline-grid;place-items:center;min-width:20px;min-height:20px;padding:0 4px;border-radius:20px;background:#365740;color:#fff;font-size:11px}
+.inquiry-filter{display:flex;align-items:center;gap:8px;margin:0 0 12px}.inquiry-filter label{margin:0;font-weight:650}.inquiry-filter select{width:auto;max-width:100%;min-height:42px;margin:0}
+.inquiry-row{gap:10px;min-width:0}.inquiry-row-content{min-width:0;overflow-wrap:anywhere}.inquiry-row-heading{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:3px}.inquiry-row [data-open-inquiry]{flex-shrink:0}.inquiry-status{display:inline-block;background:#e9ede5;color:#283e32;border-radius:999px;padding:3px 9px;font-size:.79rem;font-weight:700;line-height:1.35}
+.inquiry-row[data-inquiry-stage="new"]{background:#edf5e8;border-inline-start:3px solid #39634b;padding-inline-start:10px}.inquiry-row[data-inquiry-stage="new"] .inquiry-status{background:#284b39;color:#fff}
+.inquiry-row:is([data-inquiry-stage="quoted"],[data-inquiry-stage="quote_draft"]) .inquiry-status{background:#f4e8cd;color:#5a3d12}.inquiry-row[data-inquiry-stage="invoiced"] .inquiry-status{background:#e1ebf4;color:#23415a}
 .inquiry-inbox-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 </style></head><body><header><div class="brand" style="display:flex;align-items:center;gap:9px"><img src="data:image/jpeg;base64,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" alt="Garnished Catering 901 logo" style="width:50px;height:50px;object-fit:contain;border-radius:50%" onerror="this.replaceWith(document.createTextNode('GARNISH.ED'))"><div>GARNISH<span class="leaf">.</span>ED<small>catering & events</small></div></div><div class="actions"><nav class="garnished-global-nav" aria-label="Garnished destinations"><a href="/">Home</a><a href="/contact">Request a quote</a><a href="/?client=1">Client login</a><a href="/?team=1">Team</a></nav><div class="garnished-social-links garnished-header-social" aria-label="Follow Garnished Catering"><a class="garnished-social-link" href="https://www.instagram.com/garnishedcatering901/" target="_blank" rel="noopener noreferrer" aria-label="Garnished Catering on Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="2.6" width="18.8" height="18.8" rx="5.2"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.5" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg></a><a class="garnished-social-link" href="https://www.facebook.com/garnishedcatering901" target="_blank" rel="noopener noreferrer" aria-label="Garnished Catering on Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path d="M14.2 21v-8.2h2.8l.45-3.3h-3.25V7.4c0-.96.27-1.62 1.64-1.62h1.74V2.82c-.3-.04-1.33-.13-2.53-.13-2.5 0-4.2 1.52-4.2 4.32V9.5H8v3.3h2.85V21z"/></svg></a></div><button id="inquiryAlert" type="button" aria-label="Quote inquiries" title="Open catering inquiries" hidden>Inquiries <span id="inquiryAlertCount" role="status" aria-live="polite" hidden></span></button><button id="clientMessageBell" type="button" aria-label="Client messages" title="Client messages" hidden><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="clientBellCount" hidden></span></button><span id="modeBadge">Garnished Catering</span><button class="btn alt hide" id="signout">Sign out</button></div></header>
 <div id="publicLanding" class="garnished-public" style="display:none">
@@ -676,7 +680,7 @@ async function req(path,method='GET',body){
  if(!r.ok)throw Error(out?.msg||out?.message||out?.error_description||out?.error||('HTTP '+r.status));return out
 }
 let studioLoadVersion=0,studioCoreStatus='ready';
-function newInquiryInbox(){return {pending:null,status:'idle',lastGood:false,membershipReady:false,invoicedIds:null}}
+function newInquiryInbox(){return {pending:null,status:'idle',lastGood:false,membershipReady:false,documentStages:null,filter:'all'}}
 let inquiryInbox=newInquiryInbox();
 function canReadGarnishedInquiries(){
  const userId=session?.user?.id;
@@ -687,17 +691,35 @@ function canReadGarnishedInquiries(){
 function invoiceSourceInquiry(invoice,eventInquiryId){
  return invoice.source_inquiry_id||eventInquiryId||null;
 }
-function invoicedInquiryIds(){
- if(inquiryInbox.invoicedIds!==null)return inquiryInbox.invoicedIds;
+const inquiryStages={new:'New',seen:'Seen',contacted:'Contacted',quote_draft:'Quote draft',quoted:'Quoted',invoiced:'Invoice created',booked:'Booked',closed:'Closed'};
+function linkedInquiryStages(documents){
+ const stages=new Map(),rank={quote_draft:1,quoted:2,invoiced:3};
+ for(const doc of documents){
+  const id=invoiceSourceInquiry(doc,doc.events?.source_inquiry_id);
+  if(!id||doc.status==='void')continue;
+  const next=doc.document_type==='invoice'?'invoiced':doc.document_type==='quote'?(doc.status==='draft'?'quote_draft':'quoted'):null;
+  if(next&&rank[next]>(rank[stages.get(id)]||0))stages.set(id,next);
+ }
+ return stages;
+}
+function inquiryDocumentStages(){
+ if(inquiryInbox.documentStages!==null)return inquiryInbox.documentStages;
  const eventSources=new Map((state.events||[]).map(e=>[e.id,e.source_inquiry_id]));
- return new Set((state.invoices||[]).filter(i=>i.document_type==='invoice')
-   .map(i=>invoiceSourceInquiry(i,eventSources.get(i.event_id))).filter(Boolean));
+ return linkedInquiryStages((state.invoices||[]).map(doc=>({...doc,events:{source_inquiry_id:eventSources.get(doc.event_id)}})));
+}
+function inquiryStage(inquiry,documents){
+ const status=inquiry.status||'new',linked=documents.get(inquiry.id);
+ if(status==='closed'||status==='booked')return status;
+ if(linked==='invoiced'||linked==='quoted')return linked;
+ if(status==='quoted')return status;
+ if(linked==='quote_draft')return linked;
+ return Object.hasOwn(inquiryStages,status)?status:'seen';
 }
 function updateInquiryAlert(){
  const alert=$('inquiryAlert'),badge=$('inquiryAlertCount');
  const allowed=TEAM_MODE&&canReadGarnishedInquiries();
- const handled=allowed?invoicedInquiryIds():null;
- const count=allowed?(state.garnished_inquiries||[]).filter(x=>x.status==='new'&&!handled.has(x.id)).length:0;
+ const stages=allowed?inquiryDocumentStages():null;
+ const count=allowed?(state.garnished_inquiries||[]).filter(x=>inquiryStage(x,stages)==='new').length:0;
  alert.hidden=!allowed;badge.hidden=!count;
  const spoken=count>99?'99+':String(count);
  if(badge.textContent!==spoken)badge.textContent=spoken;
@@ -707,9 +729,10 @@ function paintInquiryInbox(){
  updateInquiryAlert();
  if(view!=='inquiries'||!TEAM_MODE||!session?.access_token||!businessId)return;
  // Refresh only the inbox, never the surrounding workspace or an open dialog.
- const main=$('content'),refreshFocused=document.activeElement?.id==='refreshGarnishedInquiries';
+ const main=$('content'),focusId=document.activeElement?.id;
+ const keepFocus=['refreshGarnishedInquiries','inquiryStageFilter'].includes(focusId);
  main.innerHTML=inquiryList();wireInquiryControls();
- if(refreshFocused)$('refreshGarnishedInquiries')?.focus({preventScroll:true});
+ if(keepFocus)$(focusId)?.focus({preventScroll:true});
 }
 function refreshGarnishedInquiries(){
  const box=inquiryInbox,workspace=businessId,user=session?.user?.id;
@@ -728,15 +751,15 @@ function refreshGarnishedInquiries(){
    if(!canReadGarnishedInquiries()){box.status='not_allowed';if(before!==box.status)paintInquiryInbox();return}
    const [rows,links]=await Promise.all([
     req('/rest/v1/garnished_inquiries?select=*&'+filter+'&order=created_at.desc'),
-    req('/rest/v1/invoices?select=source_inquiry_id,events!invoices_event_id_business_id_fkey(source_inquiry_id)&'+filter+'&document_type=eq.invoice').catch(()=>null)
+    req('/rest/v1/invoices?select=source_inquiry_id,document_type,status,events!invoices_event_id_business_id_fkey(source_inquiry_id)&'+filter+'&document_type=in.(invoice,quote)').catch(()=>null)
    ]);
    if(!current())return;
    if(!Array.isArray(rows))throw Error('Inquiry response was invalid');
    let linksChanged=false;
    if(Array.isArray(links)){
-    const ids=new Set(links.map(i=>invoiceSourceInquiry(i,i.events?.source_inquiry_id)).filter(Boolean));
-    linksChanged=!box.invoicedIds||ids.size!==box.invoicedIds.size||[...ids].some(id=>!box.invoicedIds.has(id));
-    box.invoicedIds=ids;
+    const stages=linkedInquiryStages(links);
+    linksChanged=!box.documentStages||stages.size!==box.documentStages.size||[...stages].some(([id,stage])=>box.documentStages.get(id)!==stage);
+    box.documentStages=stages;
    }
    const changed=linksChanged||JSON.stringify(state.garnished_inquiries)!==JSON.stringify(rows);
    state.garnished_inquiries=rows;box.status='ready';box.lastGood=true;
@@ -2706,21 +2729,28 @@ function wireInquiryControls(){
   await refreshGarnishedInquiries();
   if(refresh.isConnected)refresh.removeAttribute('aria-busy');
  };
+ const statusFilter=$('inquiryStageFilter');
+ if(statusFilter)statusFilter.onchange=()=>{inquiryInbox.filter=statusFilter.value;paintInquiryInbox()};
  document.querySelectorAll('[data-open-inquiry]').forEach(b=>b.onclick=()=>openGarnishedInquiry(b.dataset.openInquiry));
 }
 function inquiryList(){
  const inbox=inquiryInbox,allowed=canReadGarnishedInquiries();
  const title=header('Catering inquiries','New requests from the Plan Your Event page');
  if(!allowed&&inbox.status==='not_allowed')return title+'<div class="panel">Only the owner or a manager can view customer inquiries.</div>';
- const list=[...(state.garnished_inquiries||[])].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
- const handled=invoicedInquiryIds();
+ const stages=inquiryDocumentStages();
+ const list=(state.garnished_inquiries||[]).map(inquiry=>({inquiry,stage:inquiryStage(inquiry,stages)}))
+  .sort((a,b)=>Number(b.stage==='new')-Number(a.stage==='new')||String(b.inquiry.created_at).localeCompare(String(a.inquiry.created_at)));
+ const selected=inbox.filter||'all',visible=selected==='all'?list:list.filter(row=>row.stage===selected);
+ const newCount=list.filter(row=>row.stage==='new').length;
  const ready=inbox.lastGood||list.length>0;
  const message=inbox.status==='failed'?(ready?'Couldn’t refresh inquiries. Showing the last loaded list.':'Couldn’t load inquiries. Try Refresh.'):
-   ready?'Review inquiries before making a quote or booking.':'Loading inquiries…';
+   ready?(newCount?newCount+' new '+(newCount===1?'request':'requests')+' at the top.':'No new requests.'):'Loading inquiries…';
  return title+'<div class="panel"><div class="inquiry-inbox-tools"><span class="small" role="status">'+message+'</span>'+
  '<button type="button" class="btn alt" id="refreshGarnishedInquiries">Refresh inquiries</button></div>'+
- (list.length?list.map(x=>'<div class="item"><div><strong>'+esc(x.contact_name)+'</strong><div class="muted">'+esc(x.event_type)+' · '+(x.event_date?fmt(x.event_date):'Date flexible')+' · '+esc(x.guest_count||'—')+' guests</div><div class="muted">'+esc(x.email)+' · '+esc(x.status==='new'&&handled.has(x.id)?'INVOICE CREATED':String(x.status||'new').toUpperCase())+' · Submitted '+esc(new Date(x.created_at).toLocaleString())+'</div></div><button type="button" class="btn alt" data-open-inquiry="'+esc(x.id)+'">Open</button></div>').join(''):
- ready?'<div class="empty">No catering inquiries yet.</div>':'')+'</div>';
+ (ready&&list.length?'<div class="inquiry-filter"><label for="inquiryStageFilter">Status</label><select id="inquiryStageFilter">'+
+ Object.entries({all:'All statuses',...inquiryStages}).map(([key,label])=>'<option value="'+key+'"'+(key===selected?' selected':'')+'>'+label+'</option>').join('')+'</select></div>':'')+
+ (visible.length?visible.map(({inquiry:x,stage})=>'<div class="item inquiry-row" data-inquiry-stage="'+stage+'"><div class="inquiry-row-content"><div class="inquiry-row-heading"><strong>'+esc(x.contact_name)+'</strong><span class="inquiry-status">'+inquiryStages[stage]+'</span></div><div class="muted">'+esc(x.event_type)+' · '+(x.event_date?fmt(x.event_date):'Date flexible')+' · '+esc(x.guest_count||'—')+' guests</div><div class="muted">'+esc(x.email)+'</div><div class="small">Submitted '+esc(new Date(x.created_at).toLocaleString())+'</div></div><button type="button" class="btn alt" data-open-inquiry="'+esc(x.id)+'">Open</button></div>').join(''):
+ ready?'<div class="empty">'+(list.length?'No inquiries with this status.':'No catering inquiries yet.')+'</div>':'')+'</div>';
 }
 function inquiryOrderDetails(q){
  return [
@@ -2797,6 +2827,26 @@ async function createInvoiceFromInquiry(id){
  }catch(err){if(button)button.disabled=false;toast('Could not prepare invoice: '+err.message)}
 }
 
+function inquiryStatusPath(id,workspace){
+ return '/rest/v1/garnished_inquiries?id=eq.'+encodeURIComponent(id)+'&business_id=eq.'+encodeURIComponent(workspace);
+}
+async function markInquirySeen(x){
+ const workspace=businessId,box=inquiryInbox;
+ if(!canReadGarnishedInquiries()||inquiryStage(x,inquiryDocumentStages())!=='new')return;
+ // Conditional update never demotes a request handled by another team member.
+ try{
+  const rows=await req(inquiryStatusPath(x.id,workspace)+'&status=eq.new','PATCH',{status:'seen'});
+  if(inquiryInbox!==box||businessId!==workspace)return;
+  if(rows?.some(row=>row.id===x.id&&row.status==='seen')){
+   const current=(state.garnished_inquiries||[]).find(row=>row.id===x.id);
+   if(current?.status==='new')current.status='seen';
+   if($('inquiryStatusSelect')?.dataset.inquiryId===x.id&&$('inquiryStatusSelect').value==='new')$('inquiryStatusSelect').value='seen';
+   paintInquiryInbox();
+  }
+  await box.pending;
+  if(inquiryInbox===box)await refreshGarnishedInquiries();
+ }catch{if(inquiryInbox===box)toast('Couldn’t mark this request as seen. It is still marked New.')}
+}
 function openGarnishedInquiry(id){
  const x=(state.garnished_inquiries||[]).find(x=>x.id===id);if(!x)return toast('Inquiry not found');
  const eventSources=new Map(state.events.map(event=>[event.id,event.source_inquiry_id]));
@@ -2813,8 +2863,8 @@ function openGarnishedInquiry(id){
   (studioCoreStatus!=='ready'?'<p class="small" role="status">Quote tools aren’t available until the other Studio records finish loading.</p>':'')+
   (documents.length?'<h3>Linked quotes and invoices</h3>'+documents.map(invoice=>
    '<div class="item"><div><strong>'+(invoice.document_type==='quote'?'Quote ':'Invoice ')+esc(invoice.invoice_number)+'</strong><div class="muted">'+esc(displayStatus(invoice.status))+'</div></div><button type="button" class="btn alt" data-inquiry-invoice="'+esc(invoice.id)+'">Open</button></div>').join(''):'')+
-  '<label for="inquiryStatusSelect">Inquiry status</label><select id="inquiryStatusSelect">'+
-  ['new','contacted','quoted','booked','closed'].map(s=>'<option value="'+s+'"'+(s===x.status?' selected':'')+'>'+s.toUpperCase()+'</option>').join('')+'</select>'+
+  '<label for="inquiryStatusSelect">Inquiry status</label><select id="inquiryStatusSelect" data-inquiry-id="'+esc(x.id)+'">'+
+  ['new','seen','contacted','quoted','booked','closed'].map(s=>'<option value="'+s+'"'+(s===x.status?' selected':'')+'>'+inquiryStages[s]+'</option>').join('')+'</select>'+
   '<div class="actions"><button class="btn" type="button" id="createInquiryInvoice"'+(studioCoreStatus==='ready'?'':' disabled')+'>'+(documents.length?'Create another quote or invoice':'Create invoice with these details')+'</button><button class="btn alt" type="button" id="saveInquiryStatus">Save status</button><button class="btn alt" type="button" id="closeInquiry">Close</button></div>');
  $('closeInquiry').onclick=closeModal;
  $('modalBody').querySelectorAll('[data-inquiry-invoice]').forEach(button=>{
@@ -2823,9 +2873,10 @@ function openGarnishedInquiry(id){
  $('createInquiryInvoice').onclick=()=>createInvoiceFromInquiry(id);
  $('saveInquiryStatus').onclick=async()=>{
   const btn=$('saveInquiryStatus');btn.disabled=true;
-  try{await req('/rest/v1/garnished_inquiries?id=eq.'+encodeURIComponent(x.id)+'&business_id=eq.'+encodeURIComponent(businessId),'PATCH',{status:$('inquiryStatusSelect').value});closeModal();await inquiryInbox.pending;await refreshGarnishedInquiries();toast('Inquiry updated')}
+  try{await req(inquiryStatusPath(x.id,businessId),'PATCH',{status:$('inquiryStatusSelect').value});closeModal();await inquiryInbox.pending;await refreshGarnishedInquiries();toast('Inquiry updated')}
   catch(err){toast('Could not update inquiry: '+err.message);btn.disabled=false}
  };
+ void markInquirySeen(x);
 }
 async function submitGarnishedInquiry(e){
  e.preventDefault();const form=e.currentTarget,button=$('garnishedInquirySubmit'),status=$('garnishedInquiryStatus');
