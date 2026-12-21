@@ -1,4 +1,4 @@
-name: Garnished internal daily reminder check
+name: Garnished database health and daily reminder check
 on:
   schedule:
     - cron: '10 * * * *'
@@ -11,18 +11,27 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     env:
       GARNISHED_REMINDER_JOB_SECRET: ${{ secrets.GARNISHED_REMINDER_JOB_SECRET }}
     steps:
-      - name: Check reminder credential
+      - name: Check live Supabase database connectivity
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 45 \
+            --retry 3 --retry-all-errors --retry-delay 5 \
+            --request GET \
+            "https://vufrlkxftvpouhsqlmpb.supabase.co/functions/v1/garnished-health-check"
+
+      - name: Check optional reminder credential
         id: credential
         run: |
           if [ -z "$GARNISHED_REMINDER_JOB_SECRET" ]; then
-            echo "Reminder schedule is disabled: private job secret has not been configured."
+            echo "::warning::Daily reminder email is disabled because GARNISHED_REMINDER_JOB_SECRET is not configured. Database health monitoring is still active."
             echo "configured=false" >> "$GITHUB_OUTPUT"
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
+
       - name: Run opt-in reminder check
         if: steps.credential.outputs.configured == 'true'
         run: |
