@@ -1,6 +1,11 @@
 name: Garnished QA
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/**
+      - scripts/**
   pull_request:
   workflow_dispatch:
   schedule:
@@ -45,7 +50,7 @@ jobs:
           path: qa-artifacts/
 
   live-smoke:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    if: github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
