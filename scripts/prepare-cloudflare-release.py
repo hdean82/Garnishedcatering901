@@ -18,6 +18,13 @@ required = [
     "assets/garnished-invoice-pdf.mjs",
     "assets/garnished-home-icon.jpg",
     "assets/garnished-favicon.ico",
+    "assets/food-smoked-ribs.jpg",
+    "assets/food-pulled-pork.jpg",
+    "assets/food-smoked-wings.jpg",
+    "assets/food-seafood-tray.jpg",
+    "assets/food-hot-buffet.jpg",
+    "assets/food-party-board.jpg",
+    "assets/food-grazing-table.jpg",
 ]
 if dist.exists():
     shutil.rmtree(dist)
