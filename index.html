@@ -565,6 +565,64 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
 }
 :root[data-mode=client] .nav{display:none}:root[data-mode=client] #app{grid-template-columns:minmax(0,1fr)}
 #invoiceNewCustomer{margin-top:10px}
+/* Team area: compact layout and the order path on Home. Only applies when signed in as the team. */
+:root[data-mode=team] #app:not(.client-portal)>main{max-width:1180px;padding:20px clamp(14px,2.4vw,32px) 48px}
+:root[data-mode=team] #app:not(.client-portal) .page-head{gap:10px;margin-bottom:14px;align-items:center}
+:root[data-mode=team] #app:not(.client-portal) .page-head h1{font-size:clamp(21px,2vw,26px)}
+:root[data-mode=team] #app:not(.client-portal) .page-head p{margin-top:3px;font-size:13px}
+:root[data-mode=team] #app:not(.client-portal) .tabs{gap:20px;margin:-4px 0 14px}
+:root[data-mode=team] #app:not(.client-portal) .tabs button{min-height:38px;padding:7px 1px;font-size:13px}
+:root[data-mode=team] #app:not(.client-portal) .panel{padding:14px 16px;margin-bottom:12px;border-radius:3px}
+:root[data-mode=team] #app:not(.client-portal) .panel>h2,:root[data-mode=team] #app:not(.client-portal) .panel-head h2{font-size:16px}
+:root[data-mode=team] #app:not(.client-portal) .panel>h2{margin-bottom:8px}
+:root[data-mode=team] #app:not(.client-portal) .panel-head{margin-bottom:4px}
+:root[data-mode=team] #app:not(.client-portal) .item{gap:12px;padding:9px 0}
+:root[data-mode=team] #app:not(.client-portal) .item strong{font-size:14px}
+:root[data-mode=team] #app:not(.client-portal) .item .muted{margin-top:1px}
+:root[data-mode=team] #app:not(.client-portal) .item .btn{min-height:34px;padding:6px 12px}
+:root[data-mode=team] #app:not(.client-portal) .btn{min-height:40px;padding:8px 16px}
+:root[data-mode=team] #app:not(.client-portal) .cols{gap:12px}
+:root[data-mode=team] #app:not(.client-portal) .empty{padding:16px 0}
+:root[data-mode=team] #app:not(.client-portal) label{margin:10px 0 4px}
+:root[data-mode=team] #app:not(.client-portal) .link-button{padding:6px 0}
+:root[data-mode=team] #app:not(.client-portal) .menu-pop button{min-height:38px;padding:8px 12px}
+@media(min-width:1081px){.cols.home-cols{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+.order-path{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px;background:var(--paper);border:1px solid var(--line);border-radius:3px;counter-reset:step}
+.order-step{position:relative;display:grid;gap:2px;align-content:start;padding:12px 14px 12px 16px;border:0;border-left:1px solid var(--line);background:none;text-align:left;color:var(--muted);font-size:12.5px}
+.order-step:first-child{border-left:0}
+.order-step:not(:last-child)::after{content:"";position:absolute;top:50%;right:-6px;z-index:1;width:10px;height:10px;border-top:1px solid var(--line);border-right:1px solid var(--line);background:var(--paper);transform:translateY(-50%) rotate(45deg)}
+.order-step:hover{background:var(--wash)}
+.order-step:hover::after{background:var(--wash)}
+.order-step-top{display:flex;align-items:center;gap:7px;color:var(--ink);font-size:13px;font-weight:600}
+.order-step-num{display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid var(--leaf);border-radius:50%;color:var(--rosemary);font-size:11px;font-weight:700}
+.order-step.has-work .order-step-num{background:var(--rosemary);border-color:var(--rosemary);color:#fff}
+.order-step-count{font:400 24px/1.15 var(--serif);color:var(--ink);font-variant-numeric:lining-nums tabular-nums;margin-top:2px}
+.order-step-hint{margin-top:3px;padding-top:5px;border-top:1px dashed var(--line);color:var(--leaf);font-size:12px}
+.inquiry-next{margin-top:2px;color:var(--rosemary);font-size:13px;font-weight:600}
+.home-cols .panel{margin-bottom:0}.home-cols{margin-bottom:12px}
+:root[data-mode=team] #app:not(.client-portal) .inquiry-inbox-tools .btn{min-height:34px;padding:6px 12px}
+:root[data-mode=team] #app:not(.client-portal) .inquiry-filter{margin:6px 0 4px}
+:root[data-mode=team] #app:not(.client-portal) :is(.inquiry-filter,.invoice-list-controls) :is(select,input){min-height:38px;padding:6px 10px}
+@media(min-width:861px){
+ :root[data-mode=team] #app:not(.client-portal){grid-template-columns:212px minmax(0,1fr)}
+ :root[data-mode=team] #app:not(.client-portal) .nav{gap:1px;padding:14px 10px}
+ :root[data-mode=team] #app:not(.client-portal) .nav button,:root[data-mode=team] #app:not(.client-portal) .nav a{min-height:38px;gap:10px;padding:7px 10px;font-size:13.5px}
+ :root[data-mode=team] #app:not(.client-portal) .nav svg{width:18px;height:18px}
+}
+@media(max-width:860px){
+ :root[data-mode=team] #app:not(.client-portal)>main{padding:14px 12px calc(28px + var(--bar) + env(safe-area-inset-bottom))}
+ :root[data-mode=team] #app:not(.client-portal) .tabs{margin-inline:-12px;padding-inline:12px}
+ :root[data-mode=team] #app:not(.client-portal) .panel{padding:12px}
+ :root[data-mode=team] #app:not(.client-portal) .invoice-list-controls{grid-template-columns:minmax(0,1fr) 120px;gap:8px}
+ :root[data-mode=team] .team-mobile-bar button{min-height:58px;gap:4px}
+ .order-path{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .order-step{padding:10px 12px}
+ .order-step:nth-child(3){border-left:0}
+ .order-step:nth-child(n+3){border-top:1px solid var(--line)}
+ .order-step::after{display:none}
+ .order-step-count{font-size:21px}
+}
+@media(max-width:340px){.order-step-hint{display:none}}
 </style></head><body>
 <header class="site-header"><div class="site-header-in">
  <a class="brand" href="/" aria-label="Garnished Catering Home"><img src="/assets/garnished-circle-transparent.png" alt="" width="62" height="63"><span class="brand-name">GARNISH.ED<small>CATERING • 901</small></span></a>
@@ -725,6 +783,7 @@ function invoiceSourceInquiry(invoice,eventInquiryId){
  return invoice.source_inquiry_id||eventInquiryId||null;
 }
 const inquiryStages={new:'New',seen:'Seen',contacted:'Contacted',quote_draft:'Quote Draft',quoted:'Quoted',invoiced:'Invoice Created',booked:'Booked',closed:'Closed'};
+const inquiryNextSteps={new:'Next: read it and reach out',seen:'Next: reach out to them',contacted:'Next: make a quote',quote_draft:'Next: finish and send the quote',quoted:'Next: wait for their yes',invoiced:'Next: collect payment',booked:'Booked, see Calendar',closed:''};
 function linkedInquiryStages(documents){
  const stages=new Map(),rank={quote_draft:1,quoted:2,invoiced:3};
  for(const doc of documents){
@@ -1107,7 +1166,7 @@ function invoiceNeedsPayment(invoice){
   ['sent','partial','overdue'].includes(invoice.status) &&
   invoiceTotal(invoice.id)>invoicePaid(invoice.id);
 }
-function reminderCenter(){
+function reminderCenter(later=[]){
  const nowMs=Date.now(),dayMs=86400000,soonMs=nowMs+dayMs;
  const active=(state.tasks||[]).filter(t=>t.status!=='done');
  const alerts=[];
@@ -1138,8 +1197,9 @@ function reminderCenter(){
  if(unscheduled)rows.push(row(unscheduled+(unscheduled===1?' Order Needs':' Orders Need')+' a Date','Not on the calendar yet','<button class="btn alt" type="button" data-studio-tab="planner:calendar">Set Date</button>'));
  for(const a of alerts.slice(0,10))rows.push(row(a.title,'<span'+(a.at<nowMs?' style="color:var(--alert);font-weight:600"':'')+'>'+a.kind+'</span> · '+esc(a.date?fmt(a.date):new Date(a.at).toLocaleString('en-US',{timeZone:activeBusiness?.timezone||'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+(a.detail?' · '+esc(a.detail):''),
   a.type==='task'?'<button class="btn alt" data-reminder-done="'+esc(a.id)+'">Done</button>':'<button class="btn alt" data-reminder-invoice="'+esc(a.id)+'">Open</button>'));
- return '<section class="panel first" data-home-requests="'+requests+'" aria-labelledby="reminderCenterHeading"><div class="panel-head"><h2 id="reminderCenterHeading">Needs Attention</h2></div>'+
-  (rows.join('')||'<p class="empty">You’re all caught up.</p>')+
+ return '<section class="panel first" data-home-requests="'+requests+'" aria-labelledby="reminderCenterHeading"><div class="panel-head"><h2 id="reminderCenterHeading">Do Next</h2><span class="small">Most urgent first</span></div>'+
+  (rows.concat(later.slice(0,4).map(t=>row(t.title,t.due_at?'Due '+esc(fmt(t.due_at)):'No due date','<button class="btn alt" type="button" data-done="tasks" data-id="'+esc(t.id)+'">Done</button>'))).join('')||'<p class="empty">You’re all caught up.</p>')+
+  (later.length>4?'<button class="link-button" type="button" data-studio-tab="tasks">See All '+later.length+' To-Dos</button>':'')+
   (alerts.length>10?'<p class="small">'+(alerts.length-10)+' more in To-Do and Invoices.</p>':'')+'</section>';
 }
 
@@ -1149,6 +1209,22 @@ function eventRow(e){
  const progress=[tasks.length?done+' of '+tasks.length+' tasks done':'',shop.length?bought+' of '+shop.length+' items bought':''].filter(Boolean).join(' · ');
  return '<div class="studio-event-row"><div class="studio-event-date">'+formatCalendarDate(e.event_at,{month:'short'})+'<b>'+formatCalendarDate(e.event_at,{day:'numeric'})+'</b></div><div class="studio-event-info"><strong>'+esc(e.title)+'</strong><span>'+esc(calendarCustomerName(e))+' · '+esc(cateringEventTime(e))+(e.guest_count?' · '+esc(e.guest_count)+' guests':'')+'</span><span>'+esc(e.venue||'Venue to confirm')+(progress?' · '+progress:'')+'</span></div><button class="btn alt" type="button" data-cal-event="'+esc(e.id)+'">Prep</button></div>';
 }
+// The four steps every order moves through, with how many are at each step right now.
+function orderPath(upcoming,due,remaining){
+ const stages=canReadGarnishedInquiries()?inquiryDocumentStages():null;
+ const requests=stages?(state.garnished_inquiries||[]).filter(x=>['new','seen','contacted'].includes(inquiryStage(x,stages))).length:null;
+ const fresh=stages?studioNavCount('inquiries'):0;
+ const quotes=(state.invoices||[]).filter(i=>i.document_type==='quote'&&['draft','sent'].includes(i.status));
+ const drafts=quotes.filter(i=>i.status==='draft').length;
+ const week=Date.now()+7*86400000,thisWeek=upcoming.filter(e=>Date.parse(e.event_at)<=week).length;
+ const step=(n,tab,title,count,detail,hint)=>'<button type="button" class="order-step'+(count?' has-work':'')+'" data-studio-tab="'+tab+'"><span class="order-step-top"><span class="order-step-num" aria-hidden="true">'+n+'</span>'+title+'</span><span class="order-step-count">'+(count===null?'—':count)+'</span><span class="order-step-detail">'+detail+'</span><span class="order-step-hint">'+hint+'</span></button>';
+ return '<nav class="order-path" aria-label="Order Steps">'+
+  step(1,'inquiries','Requests',requests,requests===null?'Owner or manager only':fresh?fresh+' new':'Waiting on a reply','Reply and set a date')+
+  step(2,'invoices','Quotes',quotes.length,drafts?drafts+' to finish':'Waiting on a yes','Send it and get a yes')+
+  step(3,'planner:calendar','Upcoming Events',upcoming.length,thisWeek?thisWeek+' this week':'None this week','Prep, shop and serve')+
+  step(4,'invoices','Payments Due',due.length,due.length?money(remaining)+' owed':'Nothing owed','Collect and mark paid')+
+ '</nav>';
+}
 function dashboard(){
  const upcoming=state.events.filter(e=>e.event_at&&new Date(e.event_at)>new Date()&&e.status!=='cancelled').sort((a,b)=>new Date(a.event_at)-new Date(b.event_at));
  const soon=Date.now()+86400000;
@@ -1157,16 +1233,13 @@ function dashboard(){
  const due=state.invoices.filter(invoiceNeedsPayment);
  const remaining=due.reduce((sum,i)=>sum+Math.max(0,invoiceTotal(i.id)-invoicePaid(i.id)),0);
  const latestDraft=[...state.invoices].filter(i=>i.status==='draft').sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')))[0];
- const figure=(tab,value,label)=>'<button type="button" data-studio-tab="'+tab+'"><span class="metric">'+value+'</span>'+label+'</button>';
  return '<div class="page-head"><div><h1>'+formatCalendarDate(new Date(),{weekday:'long',month:'long',day:'numeric'})+'</h1></div><div class="actions">'+
   (latestDraft?'<button class="btn alt" data-quick-draft="'+esc(latestDraft.id)+'">Continue Draft '+esc(latestDraft.invoice_number)+'</button>':'')+
   '<details class="add-menu"><summary class="btn">+ Add New</summary><div class="menu-pop"><button type="button" data-quick-new="invoices">Quote or Invoice</button><button type="button" data-quick-new="events">Event</button><button type="button" data-quick-new="customers">Customer</button><button type="button" data-quick-new="tasks">Task</button><button type="button" data-quick-shopping="1">Shopping Items</button></div></details></div></div>'+
-  '<div class="cards">'+figure('planner:calendar',upcoming.length,'Upcoming Events')+figure('tasks',open.length,'Open Tasks')+figure('invoices',due.length,'Unpaid Invoices')+figure('invoices',money(remaining),'Total Owed')+'</div>'+
-  '<div class="cols"><section class="panel"><div class="panel-head"><h2>Coming Up</h2><button class="link-button" type="button" data-studio-tab="planner:calendar">Full Calendar</button></div>'+miniCalendar()+
-  (upcoming.slice(0,4).map(eventRow).join('')||'<p class="empty">No upcoming events yet.</p>')+'</section>'+
-  '<div class="first">'+reminderCenter()+
-  (later.length?'<section class="panel"><div class="panel-head"><h2>Next To-Dos</h2><button class="link-button" type="button" data-studio-tab="tasks">All Tasks</button></div>'+later.slice(0,4).map(t=>'<div class="item"><div><strong>'+esc(t.title)+'</strong><div class="muted">'+(t.due_at?fmt(t.due_at):'No due date')+'</div></div><button class="btn alt" data-done="tasks" data-id="'+esc(t.id)+'">Done</button></div>').join('')+'</section>':'')+
-  '</div></div>';
+  orderPath(upcoming,due,remaining)+
+  '<div class="cols home-cols"><div class="first">'+reminderCenter(later)+'</div>'+
+  '<section class="panel"><div class="panel-head"><h2>Coming Up</h2><button class="link-button" type="button" data-studio-tab="planner:calendar">Full Calendar</button></div>'+miniCalendar()+
+  (upcoming.slice(0,4).map(eventRow).join('')||'<p class="empty">No upcoming events yet.</p>')+'</section></div>';
 }
 const teamReplyDrafts=new Map(),sendingReplies=new Set();
 let messagePollInFlight=false;
@@ -2853,7 +2926,7 @@ function inquiryList(){
  '<button type="button" class="btn alt" id="refreshGarnishedInquiries">Refresh</button></div>'+
  (ready&&list.length?'<div class="inquiry-filter"><label for="inquiryStageFilter">Status</label><select id="inquiryStageFilter">'+
  Object.entries({all:'All',...inquiryStages}).map(([key,label])=>'<option value="'+key+'"'+(key===selected?' selected':'')+'>'+label+'</option>').join('')+'</select></div>':'')+
- (visible.length?visible.map(({inquiry:x,stage})=>'<div class="item inquiry-row" data-inquiry-stage="'+stage+'"><div class="inquiry-row-content"><div class="inquiry-row-heading"><strong>'+esc(x.contact_name)+'</strong><span class="inquiry-status">'+inquiryStages[stage]+'</span></div><div class="muted">'+esc(displayStatus(x.event_type))+' · '+(x.event_date?fmt(x.event_date):'Date flexible')+' · '+esc(x.guest_count||'—')+' guests</div><div class="muted">'+esc(x.email)+'</div><div class="small">Submitted '+esc(new Date(x.created_at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))+'</div></div><button type="button" class="btn alt" data-open-inquiry="'+esc(x.id)+'">Open</button></div>').join(''):
+ (visible.length?visible.map(({inquiry:x,stage})=>'<div class="item inquiry-row" data-inquiry-stage="'+stage+'"><div class="inquiry-row-content"><div class="inquiry-row-heading"><strong>'+esc(x.contact_name)+'</strong><span class="inquiry-status">'+inquiryStages[stage]+'</span></div><div class="muted">'+esc(displayStatus(x.event_type))+' · '+(x.event_date?fmt(x.event_date):'Date flexible')+' · '+esc(x.guest_count||'—')+' guests</div><div class="muted">'+esc(x.email)+'</div>'+(inquiryNextSteps[stage]?'<div class="inquiry-next">'+inquiryNextSteps[stage]+'</div>':'')+'<div class="small">Submitted '+esc(new Date(x.created_at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))+'</div></div><button type="button" class="btn alt" data-open-inquiry="'+esc(x.id)+'">Open</button></div>').join(''):
  ready?'<div class="empty">'+(list.length?'No inquiries with this status.':'No catering inquiries yet.')+'</div>':'')+'</div>';
 }
 function inquiryOrderDetails(q){

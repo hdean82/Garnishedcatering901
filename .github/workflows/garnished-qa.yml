@@ -44,10 +44,11 @@ jobs:
           done
           python scripts/test-studio.py ${{ matrix.browser }}
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always()
         with:
-          name: browser-failure-${{ matrix.browser }}
+          name: browser-${{ matrix.browser }}
           path: qa-artifacts/
+          if-no-files-found: ignore
 
   live-smoke:
     if: github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
