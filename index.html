@@ -596,8 +596,12 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
 .order-step-count{font:400 24px/1.15 var(--serif);color:var(--ink);font-variant-numeric:lining-nums tabular-nums;margin-top:2px}
 .order-step-hint{margin-top:3px;padding-top:5px;border-top:1px dashed var(--line);color:var(--leaf);font-size:12px}
 .inquiry-next{margin-top:2px;color:var(--rosemary);font-size:13px;font-weight:600}
+.home-cols .panel{margin-bottom:0}.home-cols{margin-bottom:12px}
+:root[data-mode=team] #app:not(.client-portal) .inquiry-inbox-tools .btn{min-height:34px;padding:6px 12px}
+:root[data-mode=team] #app:not(.client-portal) .inquiry-filter{margin:6px 0 4px}
+:root[data-mode=team] #app:not(.client-portal) :is(.inquiry-filter,.invoice-list-controls) :is(select,input){min-height:38px;padding:6px 10px}
 @media(min-width:861px){
- :root[data-mode=team] #app:not(.client-portal){grid-template-columns:196px minmax(0,1fr)}
+ :root[data-mode=team] #app:not(.client-portal){grid-template-columns:212px minmax(0,1fr)}
  :root[data-mode=team] #app:not(.client-portal) .nav{gap:1px;padding:14px 10px}
  :root[data-mode=team] #app:not(.client-portal) .nav button,:root[data-mode=team] #app:not(.client-portal) .nav a{min-height:38px;gap:10px;padding:7px 10px;font-size:13.5px}
  :root[data-mode=team] #app:not(.client-portal) .nav svg{width:18px;height:18px}
@@ -614,7 +618,7 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
  .order-step::after{display:none}
  .order-step-count{font-size:21px}
 }
-@media(max-width:400px){.order-step-hint{display:none}}
+@media(max-width:340px){.order-step-hint{display:none}}
 </style></head><body>
 <header class="site-header"><div class="site-header-in">
  <a class="brand" href="/" aria-label="Garnished Catering Home"><img src="/assets/garnished-circle-transparent.png" alt="" width="62" height="63"><span class="brand-name">GARNISH.ED<small>CATERING • 901</small></span></a>
