@@ -21,5 +21,7 @@ create table public.garnished_email_log(id uuid primary key default gen_random_u
 create table public.garnished_email_templates(business_id uuid,kind text check (kind in ('receipt')));
 create function app_private.is_manager(bid uuid) returns boolean language sql stable security definer set search_path to '' as
  $$select auth.uid() is not null and exists(select 1 from public.businesses b where b.id=bid and (b.owner_id=auth.uid() or exists(select 1 from public.business_members m where m.business_id=bid and m.user_id=auth.uid() and m.role='manager')))$$;
+alter table public.events add constraint events_status_check check (status in ('inquiry','quoted','confirmed','in_prep','completed','cancelled'));
 grant all on all tables in schema public to authenticated;
 \ir ../supabase/migrations/20261222190000_garnished_deposit_payment_details.sql
+\ir ../supabase/migrations/20261122_approved_order_to_calendar.sql

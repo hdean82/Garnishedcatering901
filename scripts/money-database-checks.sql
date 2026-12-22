@@ -30,6 +30,12 @@ update invoices set expires_on=(now() at time zone 'America/Chicago')::date wher
 select garnished_approve_invoice((pg_temp.i('Q3')).id,true);
 select garnished_approve_invoice((pg_temp.i('Q1')).id,true);
 select pg_temp.want((select count(*)=2 from garnished_client_approvals),'approved');
+select pg_temp.want((select status='quoted' from events where id=:party),'approval alone does not hold the date');
+-- Approving a quote with no event makes one to schedule.
+insert into invoices(business_id,customer_id,invoice_number,document_type,status) values(:biz,:cust,'Q4','quote','sent');
+insert into invoice_items(business_id,invoice_id,description,unit_price) values(:biz,(pg_temp.i('Q4')).id,'BBQ',10);
+select garnished_approve_invoice((pg_temp.i('Q4')).id,true);
+select pg_temp.want((select count(*)=1 and min(status)='quoted' from events where id=(pg_temp.i('Q4')).event_id),'one event made on approval');
 -- Only a manager can turn a quote into an invoice.
 select pg_temp.refused(format('select garnished_turn_into_invoice(%L)',(pg_temp.i('Q1')).id),'not found');
 set test.uid=:helper; select pg_temp.refused(format('select garnished_turn_into_invoice(%L)',(pg_temp.i('Q1')).id),'not found');

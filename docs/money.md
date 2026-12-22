@@ -13,3 +13,11 @@ Migration: `supabase/migrations/20261222220000_garnished_money.sql`.
 Tests: `scripts/test-money-database.sh` (throwaway local Postgres), `scripts/test-request-emails.mjs`, and `check_money` in `scripts/test-studio.py`. All use made-up records and send nothing.
 
 Release order: migration, then the `send-garnished-email` and `garnished-client-portal-data` functions, then the website.
+
+## Fixed Dec 22, 2026: client approval
+
+An older trigger (`garnished_approved_order_calendar`) set events to a status the database does not allow, so every client approval was undone. `supabase/migrations/20261222230000_garnished_fix_client_approval.sql` removed it. Approving marks the event Quoted; 50% paid makes it Confirmed.
+
+## Live test account
+
+The live database has a pretend business, "TEST Garnished (not real)", with one owner and one client sign-in. They can't see the real business, and their emails go to Resend's test inbox. The password is not stored anywhere in this repo; set a new random one when a test needs it. Never test with the real business or real customers, and never add the test sign-ins to it. The network must allow the Supabase project host (the Garnished Catering cloud environment does).
