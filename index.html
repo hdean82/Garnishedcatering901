@@ -830,8 +830,8 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
 .brand-save{display:flex;gap:8px;margin-top:14px}.brand-save .btn:first-child{flex:1}
 .brand-view{position:sticky;top:14px}
 :root[data-mode=team] #app .brand-view.panel{padding:14px;border-color:transparent;background:var(--tint)}
-.brand-view-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:12px;padding:4px;border-radius:12px;background:#fff9}
-.brand-view-tabs button{min-height:44px;padding:4px;border:0;border-radius:9px;background:none;color:var(--muted);font-size:13.5px;font-weight:600}
+.brand-view-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:12px;padding:4px;border-radius:12px;background:#fff9}
+.brand-view-tabs button{min-width:0;min-height:44px;padding:4px;border:0;border-radius:9px;background:none;color:var(--muted);font-size:13.5px;font-weight:600}
 .brand-view-tabs [aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px #2c3b2f26}
 .brand-paper,.email-paper{overflow:hidden;border-radius:12px;background:#fff}.brand-doc{padding:22px}
 .email-paper{border:1px solid var(--line)}
@@ -849,7 +849,7 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
  .brand-save{position:sticky;bottom:calc(var(--bar) + env(safe-area-inset-bottom));z-index:2;margin:14px -14px -16px;padding:10px 14px;border-top:1px solid var(--line);border-radius:0 0 18px 18px;background:var(--paper)}
  .email-bar .btn{flex:1 1 auto;padding-inline:10px}
 }
-@media(max-width:360px){.brand-save .btn{padding-inline:8px;font-size:13.5px;white-space:nowrap}.brand-shows{grid-template-columns:minmax(0,1fr)}.brand-swatches{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:360px){.brand-save .btn{min-width:0;padding-inline:8px;font-size:13.5px}.brand-view-tabs button{padding:2px;font-size:12.5px}.brand-shows{grid-template-columns:minmax(0,1fr)}.brand-swatches{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* Garden layout for quotes and invoices */
 .doc-garden,.doc-simple{--b:#3e552d;--h:"Libre Baskerville",Baskerville,Georgia,serif;position:relative;max-width:780px;margin:auto;background:#fff;color:#364238;font:400 13px/1.5 var(--sans);overflow-wrap:anywhere}

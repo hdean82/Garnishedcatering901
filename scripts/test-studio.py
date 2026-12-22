@@ -67,6 +67,10 @@ def check_branding(page, viewport):
     page.evaluate("activeBusiness.cancellation_policy='Fictional <b>policy</b>.';printInvoice('quote',false)")
     expect(paper).to_contain_text("Fictional <b>policy</b>.")
     page.evaluate("view='branding';render()")
+    # It must also fit in the wider backup lettering shown until the fonts load.
+    backup = page.add_style_tag(content='*{font-family:"DejaVu Sans",Verdana,sans-serif!important}')
+    fits("Branding in backup lettering")
+    backup.evaluate("tag => tag.remove()")
     fits("Branding")
     expect(page.locator("[data-brand-pick=layout][data-value=classic]")).to_have_attribute("aria-pressed", "true")
     page.locator("[data-value=simple]").click()
