@@ -25,10 +25,6 @@ required = [
     "assets/food-hot-buffet.jpg",
     "assets/food-party-board.jpg",
     "assets/food-grazing-table.jpg",
-    "assets/food-shrimp-tostada.jpg",
-    "assets/food-shrimp-chowder.jpg",
-    "assets/food-watermelon-salad.jpg",
-    "assets/food-grilled-corn.jpg",
     "assets/justin-buffet.jpg",
 ]
 if dist.exists():

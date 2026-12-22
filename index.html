@@ -556,7 +556,6 @@ body.garnished-customer-page .garnished-global-nav a[href="/?team=1"]{display:no
 .garnished-food ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 22px}
 .garnished-food img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:14px}
 .garnished-food strong{display:block;margin-top:10px;font-size:15px;line-height:1.4;color:#2b4032}
-@media(min-width:761px){.garnished-meals ul{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .garnished-menu{background:#eef1e8;padding:clamp(34px,5vw,64px) max(28px,calc((100vw - 1144px)/2))}
 .garnished-menu h2,.garnished-story h2{font-size:clamp(28px,3.2vw,42px);margin:0 0 12px;color:#283c31}
 .garnished-menu>p{margin:0 0 30px;font-size:16px;line-height:1.6;color:#495b4e}
@@ -564,7 +563,7 @@ body.garnished-customer-page .garnished-global-nav a[href="/?team=1"]{display:no
 .garnished-menu-list h3{font-size:22px;margin:0 0 10px;color:#34533e}
 .garnished-menu-list ul{list-style:none;margin:0;padding:0}
 .garnished-menu-list li{padding:7px 0;font-size:15px;line-height:1.45;color:#33463a}
-.garnished-story{max-width:1200px;margin:auto;padding:0 28px clamp(40px,6vw,76px);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,68px);align-items:center}
+.garnished-story{max-width:1200px;margin:auto;padding:clamp(40px,6vw,76px) 28px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,68px);align-items:center}
 .garnished-story img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:20px}
 .garnished-story p{font-size:17px;line-height:1.7;color:#495b4e;margin:0 0 16px;max-width:52ch}
 .garnished-story .garnished-story-sign{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:22px;color:#5c7a61;margin-bottom:22px}
@@ -603,21 +602,12 @@ body.garnished-customer-page .garnished-global-nav a[href="/?team=1"]{display:no
   <h2 id="garnishedMenuTitle">The menu</h2>
   <p>Everything is made to order. Choose from these favorites, or tell Justin what you have in mind.</p>
   <div class="garnished-menu-list">
-   <div><h3>Starters</h3><ul><li>Charcuterie board</li><li>Fruit or vegetable platter</li><li>Turkey melt sliders</li><li>Cranberry turkey sliders</li><li>Swedish meatballs</li><li>Sausage balls</li><li>Artichoke &amp; spinach dip</li><li>Candied bacon</li></ul></div>
+   <div><h3>Starters</h3><ul><li>Charcuterie board</li><li>Fruit or vegetable platter</li><li>Cranberry turkey sliders</li><li>Swedish meatballs</li><li>Sausage balls</li><li>Artichoke &amp; spinach dip</li><li>Candied bacon</li></ul></div>
    <div><h3>Mains</h3><ul><li>Smoked turkey: classic, citrus or Cajun</li><li>Smoked ribs</li><li>Smoked wings</li><li>Pulled pork sandwiches</li><li>Honey ham</li><li>Roast beef</li><li>Baked chicken</li><li>Lasagna</li></ul></div>
    <div><h3>Sides</h3><ul><li>4-cheese baked macaroni</li><li>Southern cornbread dressing</li><li>Smoked green beans</li><li>Smoked collard greens</li><li>Smoked cabbage</li><li>Candied yams</li><li>Honey &amp; herb carrots</li><li>Butter &amp; herb rolls</li></ul></div>
    <div><h3>Desserts</h3><ul><li>Banana pudding</li><li>Apple or peach cobbler</li><li>Sweet potato pie</li><li>Pecan pie</li><li>Cheesecake flight</li><li>German chocolate cake</li></ul></div>
   </div>
   <a class="garnished-primary-link" href="/contact">Request a quote <span aria-hidden="true">↗</span></a>
- </section>
- <section class="garnished-food garnished-meals" aria-labelledby="garnishedMealsTitle">
-  <h2 id="garnishedMealsTitle">Prepared meals</h2>
-  <ul>
-   <li><img src="/assets/food-shrimp-tostada.jpg" width="960" height="720" loading="lazy" alt=""><strong>Shrimp tostada bites</strong></li>
-   <li><img src="/assets/food-shrimp-chowder.jpg" width="960" height="720" loading="lazy" alt=""><strong>Shrimp chowder</strong></li>
-   <li><img src="/assets/food-watermelon-salad.jpg" width="960" height="720" loading="lazy" alt=""><strong>Watermelon feta salad</strong></li>
-   <li><img src="/assets/food-grilled-corn.jpg" width="960" height="720" loading="lazy" alt=""><strong>Grilled corn</strong></li>
-  </ul>
  </section>
  <section class="garnished-story" id="about" aria-labelledby="garnishedStoryTitle">
   <img src="/assets/justin-buffet.jpg" width="960" height="1200" loading="lazy" alt="Justin Dean setting out sliders on a buffet">
