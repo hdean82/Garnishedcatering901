@@ -130,6 +130,12 @@ input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(
 .garnished-story-sub{margin:10px 0 24px;color:var(--rosemary);font-weight:600}
 .garnished-story p:is(:not([class]),.garnished-story-close){margin-bottom:18px;font-size:16.5px;line-height:1.75}
 .garnished-story-sign{margin:26px 0 14px;font:400 19px/1.5 var(--serif);color:var(--ink)}
+.garnished-reviews h2{text-align:center}
+.garnished-reviews ul{list-style:none;margin:clamp(26px,3.4vw,44px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.garnished-reviews li{margin:0;padding:22px 22px 20px;border:1px solid var(--line);border-top:3px solid var(--olive);background:var(--paper)}
+.garnished-reviews figure{margin:0}
+.garnished-reviews blockquote{margin:0;font:400 15.5px/1.7 var(--serif);color:var(--text)}
+.garnished-reviews figcaption{margin-top:14px;font-size:13.5px;font-weight:600;color:var(--rosemary)}
 .garnished-cta{background:var(--deep);color:#e9ebdc;text-align:center}
 .garnished-cta h2{color:#fff}
 .garnished-cta p,.garnished-menu-head p{text-wrap:balance}
@@ -168,6 +174,7 @@ input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(
  .garnished-steps li::before{grid-row:1/3;margin:0}.garnished-steps li p{grid-column:2}
  .garnished-story img{margin-top:4px;margin-bottom:10px}
  .garnished-story-close{clear:left}
+ .garnished-reviews ul{grid-template-columns:minmax(0,1fr);gap:14px}.garnished-reviews li{padding:18px}
  .garnished-footer-links{margin-left:0}
 }
 @media(max-width:430px){.garnished-menu-list{grid-template-columns:minmax(0,1fr);gap:28px}.garnished-menu-card{padding-inline:28px}.garnished-story p:is(:not([class]),.garnished-story-close){font-size:15.5px;line-height:1.65}}
@@ -608,6 +615,14 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
     <p>He’s a University of Memphis graduate, married since 2010, with a love for photography.</p>
     <p class="garnished-story-close">Good food isn’t just meant to be served. It’s meant to be shared.</p>
     <p class="garnished-story-sign">Beautifully Prepared. Thoughtfully Served.</p>
+ </div></section>
+ <section class="garnished-reviews" aria-labelledby="garnishedReviewsTitle"><div class="garnished-wrap">
+  <h2 id="garnishedReviewsTitle">What People Are Saying</h2>
+  <ul>
+   <li><figure><blockquote>“The food from Garnished Catering 901 is top tier. Every single bite was flavorful… order all your catering needs from them. You will not be disappointed.”</blockquote><figcaption>Jennifer C.</figcaption></figure></li>
+   <li><figure><blockquote>“Resurrection Dinner by Garnished Catering was awesome!!! …the steak was sooo tender &amp; seasoned! The chef did not disappoint. Hats off to Chef Dean.”</blockquote><figcaption>LaKeisha B.</figcaption></figure></li>
+   <li><figure><blockquote>“All the food we’ve had from Chef Dean has been amazing! The best chicken wings in Memphis… One of the best Boston butts I’ve ever had.”</blockquote><figcaption>Eddie D.</figcaption></figure></li>
+  </ul>
  </div></section>
  <section class="garnished-cta" aria-labelledby="garnishedCtaTitle"><div class="garnished-wrap">
   <h2 id="garnishedCtaTitle">Planning Something?</h2>
