@@ -90,106 +90,140 @@ input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(
  .header-tools button{padding:8px 10px}
 }
 
-/* Public home */
-.garnished-public{background:var(--paper);overflow-x:clip}
-.garnished-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);min-height:min(690px,calc(100dvh - 84px))}
-.garnished-hero-copy{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:64px clamp(80px,8vw,130px) 64px max(clamp(18px,4vw,48px),calc((100vw - 1184px)/2))}
-.garnished-hero h1{font-size:clamp(38px,4.3vw,62px);line-height:1.14;letter-spacing:-.02em}
-.garnished-lede{margin:26px 0 34px;max-width:33em;font-size:17px;line-height:1.7}
-.garnished-hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px}
-.garnished-hero-actions .garnished-primary-link{min-height:52px;padding-inline:28px;font-size:15px}
-.garnished-hero-photo{position:relative;min-width:0}
-.garnished-hero-photo>img:first-child{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.garnished-seal{position:absolute;left:0;bottom:64px;width:clamp(128px,13vw,188px);height:auto;padding:7px;border-radius:50%;background:#fff;transform:translateX(-50%)}
+/* Public home and quote pages: watercolor greenery, light Cormorant headings, arched photos with a fine gold line.
+   Everything here is scoped to the public pages; team and client areas keep the base look. */
+@font-face{font-family:Cormorant;src:url(/assets/fonts/cormorant-300.woff2) format("woff2");font-weight:300;font-display:swap}
+@font-face{font-family:Cormorant;src:url(/assets/fonts/cormorant-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Cormorant;src:url(/assets/fonts/cormorant-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+:root:is([data-mode=home],[data-mode=contact]){--display:Cormorant,"Libre Baskerville",Georgia,serif;--ivory:#fcfcf8;--stone:#eef1e8;--sage:#5c7257;--sage-btn:#566d52;--pine:#2c3b2f;--gold:#c09a58;--gold-text:#8b6828;--arch:999px 999px 0 0;background:var(--ivory)}
+:root:is([data-mode=home],[data-mode=contact]) .site-header{background:var(--ivory);border-bottom-color:transparent}
+:root:is([data-mode=home],[data-mode=contact]) .site-menu-toggle{border-radius:14px}
+:root:is([data-mode=home],[data-mode=contact]) .garnished-back-to-top{border-color:var(--sage-btn);border-radius:14px;color:var(--pine)}
+.garnished-global-nav .nav-cta,.garnished-public .garnished-primary-link{border-radius:14px;padding-inline:28px;border-color:var(--sage-btn);background:var(--sage-btn);font-weight:500}
+.garnished-global-nav .nav-cta:hover,.garnished-public .garnished-primary-link:hover{border-color:var(--pine);background:var(--pine)}
+.garnished-public{background:var(--ivory);color:#4b584c;overflow-x:clip}
+.garnished-public :is(h1,h2,h3){font-family:var(--display);font-weight:300;color:var(--pine);font-variant-numeric:lining-nums}
+.garnished-public h2{font-size:clamp(42px,5.2vw,78px);line-height:1.02;letter-spacing:-.02em}
+.garnished-public section:not(.garnished-hero){padding-block:clamp(64px,8vw,112px)}
+.garnished-public .garnished-secondary-link{color:var(--pine);font-weight:500;text-decoration-color:var(--gold);text-decoration-thickness:1px}
 .garnished-wrap{max-width:1280px;margin:auto;padding-inline:clamp(18px,4vw,48px)}
-.garnished-public section:not(.garnished-hero){padding-block:clamp(60px,8vw,112px)}
-.garnished-public h2{font-size:clamp(28px,3.1vw,42px);letter-spacing:-.012em}
-.garnished-food ul{list-style:none;margin:clamp(26px,3.4vw,44px) 0 0;padding:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:34px 22px}
-.garnished-food li{grid-column:span 3}
-.garnished-food li:nth-child(-n+2){grid-column:span 6}
-.garnished-food img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
-.garnished-food li:nth-child(-n+2) img{aspect-ratio:3/2}
-.garnished-food strong{display:block;margin-top:13px;font:400 16px/1.4 var(--serif)}
-.garnished-menu{background:var(--wash)}
-.garnished-menu-card{position:relative;background:var(--paper);border:3px solid var(--ink);padding:clamp(42px,5.4vw,76px) clamp(22px,5vw,72px)}
-.garnished-menu-card::before{content:"";position:absolute;inset:6px;border:1px solid var(--ink);pointer-events:none}
-.garnished-menu-head{text-align:center;max-width:620px;margin:0 auto clamp(34px,4vw,54px)}
-.garnished-menu-head p{margin-top:16px;font-size:16px}
-.garnished-menu-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:38px clamp(22px,3vw,46px)}
-.garnished-menu-list h3{font-size:21px;color:var(--rosemary);padding-bottom:13px;border-bottom:1px solid var(--olive);margin-bottom:10px}
-.garnished-menu-list ul{list-style:none;margin:0;padding:0}
-.garnished-menu-list li{padding:7px 0;font-size:14.5px;line-height:1.5}
-.menu-note{display:block;font-size:12.5px;font-weight:600;color:var(--rosemary)}
-.garnished-steps ol{list-style:none;counter-reset:s;margin:clamp(28px,3.6vw,46px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px clamp(28px,5vw,72px)}
+.garnished-public picture{display:contents}
+.garnished-hero,.garnished-food,.garnished-story,.garnished-inquiry-section{position:relative;isolation:isolate}
+.garnished-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;max-width:1440px;min-height:min(820px,calc(100svh - 84px));margin:auto}
+.garnished-hero::before{content:"";position:absolute;z-index:-1;right:calc(-1*max(9vw,(100vw - 1440px)/2));top:-70px;width:min(58vw,820px);aspect-ratio:1000/1100;background:url(/assets/public/greens-right.webp) center/contain no-repeat}
+.garnished-hero-copy{display:flex;flex-direction:column;align-items:flex-start;padding:40px 10px 60px clamp(20px,7vw,110px)}
+.garnished-hero h1{font-size:clamp(56px,7.7vw,111px);line-height:.94;letter-spacing:-.035em}
+.garnished-lede{margin:32px 0 36px;max-width:33em;font-size:17.5px;line-height:1.7}
+.garnished-hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px}
+.garnished-hero-actions .garnished-primary-link{min-height:52px;font-size:15px}
+.garnished-hero-photo{position:relative;justify-self:center;width:min(78%,480px);aspect-ratio:4/5.5;margin-block:40px}
+.garnished-hero-photo::before{content:"";position:absolute;inset:-16px;border:1px solid var(--gold);border-radius:var(--arch)}
+.garnished-hero-photo .hero-main{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:var(--arch)}
+.garnished-hero-photo .hero-round{position:absolute;left:-29%;bottom:-6%;width:52%;height:auto;aspect-ratio:1;object-fit:cover;border:9px solid var(--ivory);border-radius:50%}
+.garnished-food::before{content:"";position:absolute;z-index:-1;left:0;top:-180px;width:min(46vw,640px);aspect-ratio:1000/1300;background:url(/assets/public/greens-left.webp) 0 100%/contain no-repeat;opacity:.9;pointer-events:none;-webkit-mask:linear-gradient(#000 72%,#0000 98%);mask:linear-gradient(#000 72%,#0000 98%)}
+.garnished-food h2,.garnished-steps h2,.garnished-reviews h2{text-align:center}
+.garnished-food .garnished-wrap{max-width:1180px}
+.garnished-food ul{list-style:none;margin:clamp(40px,5vw,70px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:56px clamp(18px,3.4vw,48px)}
+.garnished-food li{text-align:center}
+.garnished-food li:nth-child(3n+2){transform:translateY(46px)}
+.garnished-food img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:var(--arch)}
+.garnished-food strong{display:block;margin-top:18px;font:400 clamp(20px,1.9vw,27px)/1.15 var(--display);color:var(--pine)}
+.garnished-menu{margin-top:46px;background:var(--stone)}
+.garnished-menu-card{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(40px,8vw,130px)}
+.garnished-menu-head p{margin-top:16px;max-width:26em;font-size:16.5px}
+.garnished-menu-head img{width:calc(100% - 28px);max-width:400px;height:auto;aspect-ratio:4/5;object-fit:cover;margin:46px 14px 0;border-radius:var(--arch);outline:1px solid var(--gold);outline-offset:13px}
+.garnished-menu-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:54px 40px;align-content:center}
+.garnished-menu-list h3{margin-bottom:16px;font-size:38px;font-style:italic;font-weight:400;line-height:1.1;color:#4d6848}
+.garnished-menu-list ul{list-style:none;margin:0;padding:0 0 0 24px;border-left:1px solid var(--gold)}
+.garnished-menu-list li{position:relative;padding:8px 0;font:400 20px/1.25 var(--display);font-variant-numeric:lining-nums;color:var(--pine)}
+.garnished-menu-list li::before{content:"";position:absolute;left:-28px;top:17px;width:7px;height:7px;border-radius:50%;background:var(--gold)}
+.menu-note{display:block;font:500 13px/1.6 var(--sans);color:var(--gold-text)}
+.garnished-public section.garnished-steps{padding-top:clamp(170px,17vw,230px);background:url(/assets/public/greens-sprig.webp) 50% 52px/clamp(260px,30vw,420px) auto no-repeat}
+.garnished-steps ol{list-style:none;counter-reset:s;margin:clamp(28px,3.6vw,46px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px clamp(28px,5vw,72px);text-align:center}
 .garnished-steps li{counter-increment:s}
-.garnished-steps li::before{content:counter(s);display:grid;place-items:center;width:54px;height:54px;border-radius:50%;border:2px solid var(--ink);box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 4px var(--ink);font:400 19px/1 var(--serif);color:var(--ink);margin-bottom:20px}
-.garnished-steps h3{font-size:19px;margin-bottom:9px}
-.garnished-story{background:var(--wash)}
-.garnished-story .garnished-wrap{max-width:1040px;display:flow-root}
-.garnished-story img{float:left;width:min(46%,400px);height:auto;aspect-ratio:4/5;object-fit:cover;margin:0 clamp(20px,4.6vw,60px) 18px 0}
-.garnished-story-sub{margin:10px 0 24px;color:var(--rosemary);font-weight:600}
+.garnished-steps li::before{content:counter(s);display:block;margin-bottom:14px;font:italic 400 62px/1 var(--display);font-variant-numeric:lining-nums;color:#a07a38}
+.garnished-steps h3{margin-bottom:9px;font-size:30px;font-weight:400;line-height:1.1}
+.garnished-steps p{max-width:24em;margin-inline:auto}
+.garnished-public section.garnished-story{padding-top:20px}
+.garnished-story::before{content:"";position:absolute;z-index:-1;right:0;bottom:0;width:min(21vw,300px);aspect-ratio:1000/1300;background:url(/assets/public/greens-left.webp) 0 100%/contain no-repeat;transform:scaleX(-1);opacity:.55}
+.garnished-story .garnished-wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:clamp(40px,7vw,110px);max-width:1160px;align-content:center}
+.garnished-story .garnished-wrap>*{grid-column:2}
+.garnished-story .garnished-wrap>img{grid-column:1;grid-row:1/9;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:34px}
+.garnished-story h2{margin-top:50px}
+.garnished-story-sub{margin:10px 0 24px;font:italic 400 25px/1.3 var(--display);color:var(--gold-text)}
 .garnished-story p:is(:not([class]),.garnished-story-close){margin-bottom:18px;font-size:16.5px;line-height:1.75}
-.garnished-story-sign{margin:26px 0 14px;font:400 19px/1.5 var(--serif);color:var(--ink)}
-.garnished-reviews h2{text-align:center}
+.garnished-story-sign{margin:26px 0 14px;font:italic 400 30px/1.25 var(--display);color:#4d6848}
+.garnished-reviews{background:var(--stone)}
 .garnished-reviews ul{list-style:none;margin:clamp(26px,3.4vw,44px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-.garnished-reviews li{margin:0;padding:22px 22px 20px;border:1px solid var(--line);border-top:3px solid var(--olive);background:var(--paper)}
-.garnished-reviews figure{margin:0}
-.garnished-reviews blockquote{margin:0;font:400 15.5px/1.7 var(--serif);color:var(--text)}
-.garnished-reviews figcaption{margin-top:14px;font-size:13.5px;font-weight:600;color:var(--rosemary)}
-.garnished-cta{background:var(--deep);color:#e9ebdc;text-align:center}
-.garnished-cta h2{color:#fff}
-.garnished-cta p,.garnished-menu-head p{text-wrap:balance}
-.garnished-cta p{margin:16px auto 30px;max-width:36em;font-size:16px}
-.garnished-cta .garnished-primary-link{background:var(--pale);border-color:var(--pale);color:var(--ink);min-height:52px;padding-inline:28px}
-.garnished-cta .garnished-primary-link:hover{background:#fff;border-color:#fff}
-.garnished-cta .garnished-secondary-link{color:#fff}
-.garnished-cta .actions{justify-content:center;gap:10px 28px}
-.garnished-cta :focus-visible,.garnished-public-footer :focus-visible{outline-color:var(--pale)}
-.garnished-public-footer{background:var(--ink);color:#d3d6c8;font-size:14px}
+.garnished-reviews li{padding:40px 34px;border-radius:26px;background:var(--ivory)}
+.garnished-reviews :is(figure,blockquote){margin:0}
+.garnished-reviews blockquote{font:italic 400 22px/1.42 var(--display);font-variant-numeric:lining-nums;color:var(--pine)}
+.garnished-reviews figcaption{margin-top:14px;font-size:13.5px;font-weight:500;color:var(--gold-text)}
+.garnished-cta{background:var(--sage);color:#fff}
+.garnished-cta .garnished-wrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);column-gap:clamp(40px,7vw,110px);max-width:1120px;align-content:center}
+.garnished-cta .garnished-wrap>*{grid-column:2}
+.garnished-cta .garnished-wrap>img{grid-column:1;grid-row:1/4;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:var(--arch);outline:1px solid #ffffffb3;outline-offset:13px}
+.garnished-public .garnished-cta h2{color:#fff;align-self:end}
+.garnished-cta p{margin:20px 0 28px;max-width:36em;font-size:17px}
+.garnished-cta .actions{gap:10px 28px;align-self:start}
+.garnished-public .garnished-cta .garnished-primary-link{min-height:52px;border-color:#fff;background:#fff;color:var(--pine)}
+.garnished-public .garnished-cta .garnished-primary-link:hover{border-color:var(--stone);background:var(--stone)}
+.garnished-public .garnished-cta .garnished-secondary-link{color:#fff;text-decoration-color:#fff}
+.garnished-cta :focus-visible,.garnished-public-footer :focus-visible{outline-color:#fff}
+.garnished-public-footer{background:var(--pine);color:#d3d9cd;font-size:14px}
 .garnished-public-footer .garnished-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:26px 48px;padding-block:44px}
 .garnished-public-footer img{width:104px;height:auto;padding:5px;border-radius:50%;background:#fff}
-.garnished-public-footer strong{display:block;color:#fff;font:400 18px/1.4 var(--serif);margin-bottom:5px}
+.garnished-public-footer strong{display:block;margin-bottom:5px;font:400 25px/1.2 var(--display);color:#fff}
 .garnished-footer-links{display:flex;flex-wrap:wrap;align-items:center;gap:4px 26px;margin-left:auto}
 .garnished-footer-links a{color:#fff;font-weight:500;text-decoration:none;padding:10px 0}
 .garnished-footer-links a:hover{text-decoration:underline}
 .garnished-social-links{display:flex;gap:8px}
-.garnished-footer-links .garnished-social-link{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid #5d6455;border-radius:50%}
+.garnished-footer-links .garnished-social-link{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid #71826f;border-radius:50%}
 .garnished-social-link svg{width:19px;height:19px}
-@media(max-width:980px){
- .garnished-menu-list{grid-template-columns:repeat(2,minmax(0,1fr))}
- .garnished-hero-copy{padding-block:52px;padding-right:86px}
- .garnished-food li{grid-column:span 6}
-}
 @media(max-width:760px){
+ .garnished-public h2{font-size:clamp(38px,11.4vw,48px)}
  .garnished-hero{grid-template-columns:minmax(0,1fr);min-height:0}
- .garnished-hero-copy{padding:44px 18px 92px}
- .garnished-hero h1{font-size:clamp(33px,10vw,46px)}
- .garnished-lede{font-size:16px;margin:20px 0 28px}
- .garnished-hero-photo>img:first-child{position:static;height:auto;aspect-ratio:4/3}
- .garnished-seal{left:auto;right:18px;top:-64px;bottom:auto;width:128px;transform:none}
- .garnished-hero-actions{flex-direction:column;align-items:flex-start}
- .garnished-food ul{gap:26px 14px}.garnished-food li:nth-child(-n+2) img{aspect-ratio:4/3}.garnished-food strong{font-size:14.5px}
+ .garnished-hero::before{right:-30vw;top:430px;width:120vw;background-image:url(/assets/public/greens-right-s.webp)}
+ .garnished-hero-copy{padding:44px 22px 8px}
+ .garnished-hero h1{font-size:clamp(50px,16.4vw,72px)}
+ .garnished-lede{margin:22px 0 24px;font-size:16.5px}
+ .garnished-hero-actions{flex-direction:column;align-items:flex-start;gap:8px}
+ .garnished-hero-photo{width:66%;margin:44px 24px 60px auto}
+ .garnished-hero-photo::before{inset:-11px}
+ .garnished-food::before{top:-60px;width:80vw;background-image:url(/assets/public/greens-left-s.webp);opacity:.45}
+ .garnished-food ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 16px}
+ .garnished-food li:nth-child(n){transform:none}.garnished-food li:nth-child(even){transform:translateY(30px)}
+ .garnished-menu-card{grid-template-columns:minmax(0,1fr)}
+ .garnished-menu-head img{width:calc(100% - 92px);max-width:none;margin:40px 46px 0}
+ .garnished-menu-list{gap:38px 16px}
+ .garnished-menu-list h3{font-size:32px}
+ .garnished-menu-list ul{padding-left:15px}
+ .garnished-menu-list li{padding:6px 0;font-size:18.5px}
+ .garnished-menu-list li::before{left:-19px;top:14px}
  .garnished-steps ol{grid-template-columns:minmax(0,1fr)}
- .garnished-steps li{display:grid;grid-template-columns:54px minmax(0,1fr);column-gap:18px}
- .garnished-steps li::before{grid-row:1/3;margin:0}.garnished-steps li p{grid-column:2}
- .garnished-story img{margin-top:4px;margin-bottom:10px}
- .garnished-story-close{clear:left}
- .garnished-reviews ul{grid-template-columns:minmax(0,1fr);gap:14px}.garnished-reviews li{padding:18px}
+ .garnished-story::before{display:none}
+ .garnished-story .garnished-wrap,.garnished-cta .garnished-wrap{display:block}
+ .garnished-story h2{margin-top:34px}
+ .garnished-reviews ul{grid-template-columns:minmax(0,1fr);gap:14px}.garnished-reviews li{padding:28px 24px}
+ .garnished-cta{text-align:center}
+ .garnished-cta .garnished-wrap>img{width:calc(100% - 92px);margin:14px 46px 50px}
+ .garnished-cta .actions{justify-content:center}
  .garnished-footer-links{margin-left:0}
 }
-@media(max-width:430px){.garnished-menu-list{grid-template-columns:minmax(0,1fr);gap:28px}.garnished-menu-card{padding-inline:28px}.garnished-story p:is(:not([class]),.garnished-story-close){font-size:15.5px;line-height:1.65}}
 
 /* Quote request */
-.garnished-inquiry-page{background:var(--wash)}
-.garnished-inquiry-hero{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:clamp(32px,5.5vw,84px);align-items:start}
-.garnished-inquiry-intro h1{font-size:clamp(32px,3.8vw,50px);line-height:1.16;letter-spacing:-.015em}
+.garnished-inquiry-section::before{content:"";position:absolute;z-index:-1;left:0;bottom:0;width:min(27vw,390px);aspect-ratio:1000/1300;background:url(/assets/public/greens-left.webp) 0 100%/contain no-repeat}
+.garnished-inquiry-section::after{content:"";position:absolute;z-index:-1;right:0;top:0;width:min(40vw,560px);aspect-ratio:1000/1100;background:url(/assets/public/greens-right.webp) 100% 0/contain no-repeat}
+.garnished-inquiry-hero{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:clamp(32px,5.5vw,84px);align-items:start;min-height:860px}
+.garnished-inquiry-intro h1{font-size:clamp(48px,6vw,88px);line-height:.98;letter-spacing:-.03em}
 .garnished-inquiry-intro>p{margin-top:20px;font-size:16px;line-height:1.7}
-.garnished-inquiry-contact{margin-top:30px;padding-top:22px;border-top:1px solid #c5cab7;display:grid;gap:2px;justify-items:start}
-.garnished-inquiry-contact a{font:400 19px/1.5 var(--serif);color:var(--ink);text-decoration-color:var(--olive);padding:6px 0;overflow-wrap:anywhere}
+.garnished-inquiry-contact{margin-top:30px;padding-top:22px;border-top:1px solid var(--gold);display:grid;gap:2px;justify-items:start}
+.garnished-inquiry-contact a{font:400 26px/1.3 var(--display);font-variant-numeric:lining-nums;color:var(--pine);text-decoration-color:var(--gold);padding:6px 0;overflow-wrap:anywhere}
 .garnished-inquiry-contact a+a{font:500 14px/1.5 var(--sans)}
-.garnished-inquiry-panel{background:var(--paper);border:1px solid var(--line);border-top:3px solid var(--ink);padding:clamp(22px,3.4vw,44px)}
-.garnished-inquiry-panel h2{font-size:21px;margin-top:34px}
-.garnished-inquiry-panel h2:first-of-type{margin-top:0}
+.garnished-inquiry-panel{background:var(--paper);border-radius:28px;box-shadow:0 30px 80px -40px #2c3b2f80;padding:clamp(22px,3.4vw,44px)}
+.garnished-inquiry-panel :is(input:not([type=checkbox]),select,textarea,.garnished-inquiry-date-frame,.garnished-inquiry-status,#inqDeliveryPricing){border-radius:12px}
+.garnished-public .garnished-inquiry-panel h2{margin-top:34px;font-size:38px;font-weight:400}
+.garnished-public .garnished-inquiry-panel h2:first-of-type{margin-top:0}
 .garnished-inquiry-panel>p{margin-bottom:24px}
 .garnished-inquiry-date-frame{border:1px solid var(--field);border-radius:3px;overflow:hidden;padding-inline:12px;background:var(--paper)}
 .garnished-inquiry-date-frame:focus-within{outline:2px solid var(--rosemary)}
@@ -210,8 +244,12 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
 .garnished-inquiry-status.success,.garnished-inquiry-status.error{padding:14px 16px;background:var(--tint);color:var(--ink)}
 .garnished-inquiry-status.error{background:var(--alert-bg);color:var(--alert)}
 .garnished-inquiry-hidden{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
-@media(max-width:900px){.garnished-inquiry-hero{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:900px){.garnished-public .garnished-inquiry-section{padding-top:36px}}
+@media(max-width:900px){
+ .garnished-inquiry-hero{grid-template-columns:minmax(0,1fr);min-height:0}
+ .garnished-public section.garnished-inquiry-section{padding-top:70px}
+ .garnished-inquiry-section::before{display:none}
+ .garnished-inquiry-section::after{width:36vw;max-width:210px;background-image:url(/assets/public/greens-right-s.webp);opacity:.55}
+}
 @media(max-width:600px){.garnished-inquiry-formgrid,.formgrid,.profile-edit-grid{grid-template-columns:minmax(0,1fr)}}
 
 /* Sign in */
@@ -638,21 +676,21 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
    <p class="garnished-lede">Catering for family celebrations, work events and holidays across Memphis and the Mid-South. Tell us what you’re planning and we’ll take it from there.</p>
    <div class="garnished-hero-actions"><a class="garnished-primary-link" href="/contact">Request a Quote</a><a class="garnished-secondary-link" href="/?client=1">View My Quote or Invoice</a></div>
   </div>
-  <div class="garnished-hero-photo"><img src="/assets/food-smoked-ribs.jpg" width="1280" height="960" alt="Smoked ribs on the grill"><img class="garnished-seal" src="/assets/garnished-circle-transparent.png" width="188" height="191" alt=""></div>
+  <div class="garnished-hero-photo"><img src="/assets/public/hero-board-524.webp" srcset="/assets/public/hero-board-360.webp 360w, /assets/public/hero-board-524.webp 524w" sizes="(max-width:760px) 66vw, 480px" width="524" height="720" class="hero-main" fetchpriority="high" alt="Meat and cheese board with olives, tomatoes and rosemary"><img class="hero-round" src="/assets/public/hero-sliders-300.webp" width="300" height="300" alt="Pulled pork sandwiches"></div>
  </section>
  <section class="garnished-food" id="food" aria-labelledby="garnishedFoodTitle"><div class="garnished-wrap">
   <h2 id="garnishedFoodTitle">What’s on the Table?</h2>
   <ul>
-   <li><img src="/assets/food-pulled-pork.jpg" width="960" height="720" loading="lazy" alt=""><strong>Pulled Pork Sandwiches</strong></li>
-   <li><img src="/assets/food-smoked-wings.jpg" width="960" height="720" loading="lazy" alt=""><strong>Smoked Wings</strong></li>
-   <li><img src="/assets/food-seafood-tray.jpg" width="960" height="720" loading="lazy" alt=""><strong>Seafood, Corn &amp; Potato Trays</strong></li>
-   <li><img src="/assets/food-hot-buffet.jpg" width="960" height="720" loading="lazy" alt=""><strong>Hot Buffets</strong></li>
-   <li><img src="/assets/food-party-board.jpg" width="960" height="720" loading="lazy" alt=""><strong>Meat &amp; Cheese Boards</strong></li>
-   <li><img src="/assets/food-grazing-table.jpg" width="960" height="720" loading="lazy" alt=""><strong>Grazing Tables</strong></li>
+   <li><img src="/assets/public/pulled-pork-576.webp" srcset="/assets/public/pulled-pork-360.webp 360w, /assets/public/pulled-pork-576.webp 576w" sizes="(max-width:760px) 45vw, 350px" width="576" height="720" loading="lazy" alt=""><strong>Pulled Pork Sandwiches</strong></li>
+   <li><img src="/assets/public/smoked-wings-576.webp" srcset="/assets/public/smoked-wings-360.webp 360w, /assets/public/smoked-wings-576.webp 576w" sizes="(max-width:760px) 45vw, 350px" width="576" height="720" loading="lazy" alt=""><strong>Smoked Wings</strong></li>
+   <li><img src="/assets/public/seafood-tray-576.webp" srcset="/assets/public/seafood-tray-360.webp 360w, /assets/public/seafood-tray-576.webp 576w" sizes="(max-width:760px) 45vw, 350px" width="576" height="720" loading="lazy" alt=""><strong>Seafood, Corn &amp; Potato Trays</strong></li>
+   <li><img src="/assets/public/hot-buffet-576.webp" srcset="/assets/public/hot-buffet-360.webp 360w, /assets/public/hot-buffet-576.webp 576w" sizes="(max-width:760px) 45vw, 350px" width="576" height="720" loading="lazy" alt=""><strong>Hot Buffets</strong></li>
+   <li><img src="/assets/public/party-board-576.webp" srcset="/assets/public/party-board-360.webp 360w, /assets/public/party-board-576.webp 576w" sizes="(max-width:760px) 45vw, 350px" width="576" height="720" loading="lazy" alt=""><strong>Meat &amp; Cheese Boards</strong></li>
+   <li><img src="/assets/public/grazing-table-576.webp" srcset="/assets/public/grazing-table-360.webp 360w, /assets/public/grazing-table-576.webp 576w" sizes="(max-width:760px) 45vw, 350px" width="576" height="720" loading="lazy" alt=""><strong>Grazing Tables</strong></li>
   </ul>
  </div></section>
  <section class="garnished-menu" id="menu" aria-labelledby="garnishedMenuTitle"><div class="garnished-wrap"><div class="garnished-menu-card">
-  <div class="garnished-menu-head"><h2 id="garnishedMenuTitle">The Menu</h2><p>Everything is made to order. Choose from these favorites, or tell Justin what you have in mind.</p></div>
+  <div class="garnished-menu-head"><h2 id="garnishedMenuTitle">The Menu</h2><p>Everything is made to order. Choose from these favorites, or tell Justin what you have in mind.</p><img src="/assets/public/hot-buffet-576.webp" srcset="/assets/public/hot-buffet-360.webp 360w, /assets/public/hot-buffet-576.webp 576w" sizes="(max-width:760px) 72vw, 400px" width="576" height="720" loading="lazy" alt=""></div>
   <div class="garnished-menu-list">
    <div><h3>Starters</h3><ul><li>Charcuterie Board</li><li>Fruit or Vegetable Platter</li><li>Cranberry Turkey Sliders</li><li>Swedish Meatballs</li><li>Sausage Balls</li><li>Artichoke &amp; Spinach Dip</li><li>Candied Bacon</li></ul></div>
    <div><h3>Mains</h3><ul><li>Lasagna <span class="menu-note">Justin’s Specialty</span></li><li>Smoked Turkey: Classic, Citrus or Cajun</li><li>Smoked Ribs</li><li>Smoked Wings</li><li>Pulled Pork Sandwiches</li><li>Honey Ham</li><li>Roast Beef</li><li>Baked Chicken</li></ul></div>
@@ -669,7 +707,7 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
   </ol>
  </div></section>
  <section class="garnished-story" id="about" aria-labelledby="garnishedStoryTitle"><div class="garnished-wrap">
-  <img src="/assets/justin-buffet.jpg?v=2" width="960" height="1200" loading="lazy" alt="Justin Dean setting out sliders on a buffet">
+  <img src="/assets/public/justin-960.webp" srcset="/assets/public/justin-480.webp 480w, /assets/public/justin-960.webp 960w" sizes="(max-width:760px) 92vw, 480px" width="960" height="1200" loading="lazy" alt="Justin Dean setting out sliders on a buffet">
   <h2 id="garnishedStoryTitle">Meet Justin Dean</h2>
   <p class="garnished-story-sub">The Man Behind Garnished Catering</p>
   <p>For Justin, cooking is about bringing people together and making sure nobody leaves the table hungry.</p>
@@ -687,6 +725,7 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
   </ul>
  </div></section>
  <section class="garnished-cta" aria-labelledby="garnishedCtaTitle"><div class="garnished-wrap">
+  <img src="/assets/public/grazing-table-576.webp" srcset="/assets/public/grazing-table-360.webp 360w, /assets/public/grazing-table-576.webp 576w" sizes="(max-width:760px) 72vw, 400px" width="576" height="720" loading="lazy" alt="">
   <h2 id="garnishedCtaTitle">Planning Something?</h2>
   <p>Send a few details and we’ll get back to you about your date. No account or payment needed.</p>
   <div class="actions"><a class="garnished-primary-link" href="/contact">Request a Quote</a><a class="garnished-secondary-link" href="tel:+19014823096">Call (901) 482-3096</a></div>
