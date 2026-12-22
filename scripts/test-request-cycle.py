@@ -122,13 +122,11 @@ def run(browser, width):
             toggle=p.locator('#teamMenuToggle')
             if toggle.is_visible() and toggle.get_attribute('aria-expanded')!='true':
                 toggle.click()
-            if not item.is_visible():
-                p.locator('#nav .studio-nav-more summary').click()
             item.click()
 
         def inquiries(p):
             navigate(p,'inquiries')
-            expect(p.get_by_role('heading',name='Catering inquiries')).to_be_visible()
+            expect(p.get_by_role('heading',name='Quote Requests')).to_be_visible()
         for role in ('owner','manager'):
             p = sign_in(role,'/?team=1')
             inquiries(p)
@@ -202,7 +200,7 @@ def run(browser, width):
         expect(owner.get_by_text('No inquiries with this status.')).to_be_visible()
         owner.get_by_label('Status',exact=True).select_option('all')
         expect(owner.locator('.inquiry-status')).to_have_text('Seen')
-        manager.get_by_role('button',name='Refresh inquiries').click()
+        manager.get_by_role('button',name='Refresh',exact=True).click()
         expect(manager.locator('.inquiry-status')).to_have_text('Seen')
         expect(manager.locator('#inquiryAlertCount')).to_be_hidden()
         for p in (owner,manager):
@@ -213,11 +211,11 @@ def run(browser, width):
         owner = pages['owner']
         owner.locator('#closeInquiry').click()
         failed_inquiries.add('owner')
-        owner.get_by_role('button',name='Refresh inquiries').click()
+        owner.get_by_role('button',name='Refresh',exact=True).click()
         expect(owner.get_by_text('Showing the last loaded list.',exact=False)).to_be_visible()
         expect(owner.get_by_text(name,exact=True)).to_be_visible()
         failed_inquiries.remove('owner')
-        owner.get_by_role('button',name='Refresh inquiries').click()
+        owner.get_by_role('button',name='Refresh',exact=True).click()
         expect(owner.get_by_text('Showing the last loaded list.',exact=False)).to_be_hidden()
         failed_invoices.add('owner')
         assert owner.reload().ok
@@ -229,7 +227,7 @@ def run(browser, width):
         navigate(owner,'dashboard')
         expect(owner.get_by_text('Some Studio records couldn’t load.',exact=False)).to_be_visible()
         failed_invoices.remove('owner')
-        owner.get_by_role('button',name='Try again').click()
+        owner.get_by_role('button',name='Try Again').click()
         expect(owner.get_by_text('Some Studio records couldn’t load.',exact=False)).to_be_hidden()
         manager = pages['manager']
         manager.locator('#createInquiryInvoice').click()
@@ -256,7 +254,7 @@ def run(browser, width):
         assert saved_fulfillment == ['pickup']
         assert invoices[0]['delivery_address'] is None
         manager.locator('#editInvoice').click()
-        event_area = manager.locator('#editInvoiceForm details').filter(has_text='Event & delivery')
+        event_area = manager.locator('#editInvoiceForm details').filter(has_text='Event & Delivery')
         event_area.locator('summary').click()
         manager.locator('#f_fulfillment_method').select_option('delivery')
         manager.locator('#f_delivery_address_mode').select_option('custom')
@@ -267,14 +265,14 @@ def run(browser, width):
         expect(manager.locator('#f_delivery_address')).to_have_value('100 Fictional Street')
         manager.locator('#f_delivery_address').fill('')
         event_area.locator('summary').click()
-        manager.get_by_role('button',name='Save changes',exact=True).click()
+        manager.get_by_role('button',name='Save Changes',exact=True).click()
         expect(event_area).to_have_js_property('open',True)
         expect(manager.locator('#invoiceDeliveryError')).to_be_visible()
         assert saved_fulfillment == ['pickup']
         manager.locator('#f_fulfillment_method').select_option('not_specified')
         expect(manager.locator('#f_delivery_address')).to_be_disabled()
         event_area.locator('summary').click()
-        manager.get_by_role('button',name='Save changes',exact=True).click()
+        manager.get_by_role('button',name='Save Changes',exact=True).click()
         expect(manager.locator('#editInvoice')).to_be_visible()
         assert saved_fulfillment == ['pickup','not_specified']
         assert invoices[0]['delivery_address'] is None

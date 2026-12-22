@@ -17,7 +17,7 @@ const links=[
 ];
 let failLinks=false,patches=0;
 const badge={},alert={setAttribute(k,v){this[k]=v}};
-const ctx=vm.createContext({state,TEAM_MODE:true,businessId:'fixture',session:{access_token:'fixture',user:{id:'owner'}},activeBusiness:{owner_id:'owner'},view:'dashboard',
+const ctx=vm.createContext({state,refreshNavCounts(){},refreshHome(){},displayStatus:String,TEAM_MODE:true,businessId:'fixture',session:{access_token:'fixture',user:{id:'owner'}},activeBusiness:{owner_id:'owner'},view:'dashboard',
  $:id=>id==='inquiryAlert'?alert:id==='inquiryAlertCount'?badge:null,header:()=>'',esc:String,fmt:String,toast:(msg)=>{throw Error(msg)},
  req:async(url,method,body)=>{
   assert(url.includes('business_id=eq.fixture'));
@@ -37,13 +37,13 @@ const run=s=>vm.runInContext(s,ctx),list=()=>run('inquiryList()'),open=id=>run('
 function has(label,id){assert(list().split('<div class="item inquiry-row"').find(row=>row.includes('<strong>'+id+'</strong>'))?.includes('>'+label+'</span>'),id+' is '+label)}
 (async()=>{
  await run('refreshGarnishedInquiries()');assert.equal(badge.textContent,'5');assert.equal(alert['aria-label'],'Quote inquiries: 5 new');
- for(const [id,label] of Object.entries({unread:'New',seen:'Seen',booked:'Booked',closed:'Closed',direct:'Invoice created',legacy:'Invoice created',manual:'Quoted',quoted:'Quoted',draft:'Quote draft',voided:'New',other:'New'}))has(label,id);
+ for(const [id,label] of Object.entries({unread:'New',seen:'Seen',booked:'Booked',closed:'Closed',direct:'Invoice Created',legacy:'Invoice Created',manual:'Quoted',quoted:'Quoted',draft:'Quote Draft',voided:'New',other:'New'}))has(label,id);
  assert(list().indexOf('<strong>unread</strong>')<list().indexOf('<strong>draft</strong>'));
  run("inquiryInbox.filter='new'");assert(list().includes('<strong>unread</strong>'));assert(!list().includes('<strong>booked</strong>'));
  run("inquiryInbox.filter='all'");await open('unread');has('Seen','unread');assert.equal(badge.textContent,'4');
  await open('direct');assert.equal(patches,1);
  await open('race');has('Booked','race');assert.equal(badge.textContent,'3');
- failLinks=true;await run('refreshGarnishedInquiries()');has('Invoice created','direct');has('Quoted','quoted');assert.equal(badge.textContent,'3');
+ failLinks=true;await run('refreshGarnishedInquiries()');has('Invoice Created','direct');has('Quoted','quoted');assert.equal(badge.textContent,'3');
  if(process.argv[3])fs.writeFileSync(process.argv[3],'<meta name="viewport" content="width=device-width, initial-scale=1">'+html.match(/<style>[\s\S]*?<\/style>/)[0]+list());
  console.log('Inquiry status, sorting, filtering, links and conditional Seen checks passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
