@@ -1,0 +1,99 @@
+/* Branding page */
+.settings-tabs{flex-wrap:wrap;overflow:visible!important}
+.brand-page{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:14px;align-items:start}
+.brand-form>.fold{border-top:1px solid var(--line)}.brand-form>.fold:first-child{border-top:0}
+#app .brand-form>.fold[open]{padding-bottom:16px}
+#app .brand-form>.fold>summary{min-height:50px;padding:8px 0}
+.brand-form summary span{margin-left:auto;color:var(--muted);font-size:13.5px;font-weight:500;overflow-wrap:anywhere;text-align:right}
+.brand-logo{display:flex;align-items:center;gap:14px}.brand-logo img{width:66px;height:67px;flex:none}
+.brand-logo .actions{margin:0;gap:8px}
+.brand-swatches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;max-width:420px}
+.brand-swatches button{display:grid;justify-items:center;gap:5px;min-height:66px;padding:6px 0;border:1px solid transparent;border-radius:12px;background:none;color:var(--text);font-size:12px;font-weight:500}
+.brand-swatches i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
+.brand-swatches [aria-pressed=true]{border-color:var(--rosemary);background:var(--tint);font-weight:600}
+.brand-ok{margin:8px 0 0!important;color:var(--rosemary);font-size:13.5px}
+.brand-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.brand-picks button{min-width:0;min-height:64px;padding:9px 6px 8px;border:1px solid #bfcab9;border-radius:12px;background:var(--paper);color:var(--ink);text-align:center}
+.brand-picks button b{display:block;font-weight:400;font-size:21px;line-height:1.2}
+.brand-picks button small{display:block;margin-top:3px;font-size:12.5px;color:var(--muted)}
+.brand-picks [aria-pressed=true]{border-color:var(--rosemary);background:var(--tint);box-shadow:inset 0 0 0 1px var(--rosemary)}
+.brand-picks svg{display:block;width:62px;max-width:100%;margin:0 auto 6px;border-radius:3px;box-shadow:0 0 0 1px var(--line)}
+.brand-shows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px;margin-top:10px}
+#app .brand-shows label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin:0;border-bottom:1px solid var(--line);font-size:14px;font-weight:500}
+.brand-switch{appearance:none;-webkit-appearance:none;flex:none;width:44px!important;height:26px!important;min-height:0!important;margin:0;padding:0!important;border:0!important;border-radius:99px;background:#aab4a5;position:relative;cursor:pointer}
+.brand-switch::before{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+.brand-switch:checked{background:var(--rosemary)}.brand-switch:checked::before{left:21px}
+.brand-save{display:flex;gap:8px;margin-top:14px}.brand-save .btn:first-child{flex:1}
+.brand-view{position:sticky;top:14px}
+#app .brand-view.panel{padding:14px;background:var(--tint);border-color:transparent}
+.brand-view-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:12px;padding:4px;border-radius:12px;background:#fff9}
+.brand-view-tabs button{min-height:40px;padding:4px;border:0;border-radius:9px;background:none;color:var(--muted);font-size:13.5px;font-weight:600}
+.brand-view-tabs [aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px #2c3b2f26}
+.mail{border-radius:12px;overflow:hidden;background:#fff;color:#364238;font-size:15px;line-height:1.55}
+.mail-top{display:flex;align-items:center;gap:11px;padding:16px 20px 14px;border-bottom:3px solid var(--b)}
+.mail-top img{width:46px;height:47px}.mail-top strong{display:block;font:400 16px/1.15 "Libre Baskerville",Georgia,serif;letter-spacing:.09em;color:#233026}.mail-top small{font-size:9px;letter-spacing:.14em}
+.mail-in{padding:18px 20px 16px}.mail-in h3{margin:0 0 9px!important;font:var(--h);font-size:28px!important;line-height:1.1;color:#233026}
+.mail-in p{margin:0 0 11px}.mail-facts{padding:10px 13px;border-radius:10px;background:color-mix(in srgb,var(--b) 9%,#fff);font-size:14px;margin-bottom:14px}
+.mail-facts div{display:flex;justify-content:space-between;gap:12px;padding:2px 0}.mail-facts b{font-weight:600;color:#233026;text-align:right}
+.mail-btn{display:block;padding:12px;border-radius:10px;background:var(--b);color:#fff;text-align:center;font-weight:600;margin-bottom:14px}
+.mail-foot{padding:12px 20px 15px;border-top:1px solid #dfe5d9;font-size:13px;color:#59665a}.mail-foot a{color:var(--b);font-weight:600}
+@media(max-width:1080px){.brand-page{grid-template-columns:minmax(0,1fr)}.brand-view{order:-1;position:static}}
+@media(max-width:600px){
+ .brand-shows{grid-template-columns:minmax(0,1fr)}
+ #app .brand-view.panel{padding:10px}
+ .brand-save{position:sticky;bottom:calc(var(--bar) + 0px);margin:14px -14px -16px;padding:10px 14px;background:var(--paper);border-top:1px solid var(--line);border-radius:0 0 18px 18px}
+ .brand-picks button b{font-size:19px}
+}
+@media(max-width:360px){.brand-swatches{grid-template-columns:repeat(3,minmax(0,1fr))}.brand-logo{align-items:flex-start}}
+
+/* Garden */
+.doc-garden{position:relative;max-width:780px;margin:auto;background:#fff;color:#364238;font:13px/1.5 Montserrat,Arial,sans-serif;overflow:hidden;--b:#3e552d}
+.doc-garden::before{content:"";position:absolute;right:-26px;top:-30px;width:250px;height:275px;background:url(/assets/public/greens-right-s.webp) 100% 0/contain no-repeat;pointer-events:none}
+.doc-garden>*{position:relative}
+.dg-brand{display:flex;align-items:center;gap:11px}.dg-brand img{width:58px;height:59px}
+.dg-brand strong{display:block;font:400 16px/1.1 "Libre Baskerville",Georgia,serif;letter-spacing:.09em;color:#233026}.dg-brand small{font-size:8.5px;letter-spacing:.14em}
+.doc-garden h1{margin:26px 0 2px!important;max-width:72%;font:400 44px/1 Cormorant,Georgia,serif!important;letter-spacing:-.015em;color:#233026}
+.dg-sub{margin:0 0 18px!important;color:#59665a}
+.dg-strip{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:8px 20px;padding:13px 18px;border-radius:14px;background:color-mix(in srgb,var(--b) 10%,#fff)}
+.dg-strip span{display:block;font-size:11.5px;color:#59665a}.dg-strip strong{font-weight:600;color:#233026}
+.dg-body{padding:6px 0 0}
+#modalBody .doc-garden h2,.doc-garden h2{margin:18px 0 4px!important;font:400 25px/1.1 Cormorant,Georgia,serif!important;color:var(--b)!important}
+.dg-line{display:flex;align-items:baseline;gap:8px;padding:5px 0}
+.dg-line b{font-weight:600;color:#233026}.dg-line i{flex:1;min-width:12px;border-bottom:1px dotted #a9b6a3}.dg-line small{color:#59665a;font-size:12px}
+.dg-line em{font-style:normal;font-variant-numeric:tabular-nums}
+.dg-foot{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;margin-top:20px;align-items:start}
+.dg-pay{padding:15px 18px;border-radius:14px;background:var(--b);color:#fff}
+.dg-pay div{display:flex;justify-content:space-between;gap:10px;padding:2px 0;font-variant-numeric:tabular-nums}
+.dg-pay .t{margin-bottom:6px;padding-bottom:8px;border-bottom:1px solid #fff5;align-items:baseline}.dg-pay .t strong{font-size:23px;font-weight:600}
+.dg-note{margin:0 0 9px!important;font-size:12px;line-height:1.5}.dg-note b{display:block;color:#233026}
+.dg-sign{margin:20px 0 0!important;padding-top:13px;border-top:1px solid #dfe5d9;text-align:center}
+.dg-sign em{display:block;font:italic 400 22px/1.2 Cormorant,Georgia,serif;color:var(--b)}.dg-sign span{font-size:12px;color:#59665a}
+/* Simple */
+.doc-simple{max-width:780px;margin:auto;background:#fff;color:#2c3027;font:13px/1.5 Montserrat,Arial,sans-serif}
+.ds-top{display:flex;justify-content:space-between;gap:14px;font-size:12.5px}.ds-top strong{color:#151712}.ds-top div:last-child{text-align:right}
+.ds-big{margin:30px 0 24px}.ds-big span{display:block;color:#59665a}.ds-big strong{display:block;font-size:46px;font-weight:600;line-height:1.1;letter-spacing:-.03em;color:#151712;font-variant-numeric:tabular-nums}
+.ds-facts{display:grid;grid-template-columns:104px minmax(0,1fr);gap:3px 14px;padding:14px 0;border-block:1px solid #151712}.ds-facts dt{color:#59665a}.ds-facts dd{margin:0;font-weight:500}
+.ds-items{width:100%;margin-top:10px;border-collapse:collapse}.ds-items td{padding:7px 0;vertical-align:top;border-bottom:1px solid #e6e8e2}.ds-items td:first-child{width:44px;color:#59665a}.ds-items td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ds-sum{width:min(270px,100%);margin:10px 0 0 auto}.ds-sum div{display:flex;justify-content:space-between;padding:2px 0;font-variant-numeric:tabular-nums}.ds-sum .t{font-weight:600;color:#151712;border-top:1px solid #151712;margin-top:4px;padding-top:6px}
+.ds-notes{columns:2;column-gap:26px;margin-top:22px;font-size:12px}.ds-notes p{break-inside:avoid;margin:0 0 10px!important}.ds-notes b{display:block;color:#151712}
+@media(max-width:600px){
+ .doc-garden::before{width:150px;height:165px;right:-18px;top:-18px}
+ .doc-garden h1{font-size:35px!important;max-width:none;margin-top:22px!important}.dg-strip{grid-template-columns:1fr 1fr;padding:12px 14px}
+ .dg-foot{grid-template-columns:minmax(0,1fr);gap:14px}.dg-foot>.dg-pay{order:-1}
+ .ds-big{margin:22px 0 18px}.ds-big strong{font-size:38px}.ds-notes{columns:1}
+}
+:root[data-mode=team] #app .brand-shows label{margin:0;min-height:46px;line-height:1.25}
+#modalBody .doc-garden .dg-pay strong,.dg-pay strong{color:#fff}
+.dg-strip{background:#eaf0e4}
+.doc-garden{margin:-22px;padding:24px 26px 22px;max-width:none}.doc-garden::before{right:0;top:0}
+.garnished-invoice-meta-row>span{flex:none}
+.brand-more{display:none}
+@media(max-width:600px){
+ .doc-garden{margin:-14px;padding:18px 16px}.doc-garden::before{right:0;top:0;width:128px;height:141px}
+ .brand-shows{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}:root[data-mode=team] #app .brand-shows label{font-size:13.5px}
+ .brand-swatches{gap:4px}
+ .brand-view .mail{max-height:292px;-webkit-mask:linear-gradient(#000 84%,#0000);mask:linear-gradient(#000 84%,#0000);border-radius:12px 12px 0 0}
+ .brand-more{display:block;width:100%;min-height:44px;border:0;background:none;color:var(--rosemary);font-weight:600;font-size:14px}
+ :root[data-mode=team] .settings-tabs button{padding-inline:11px!important;font-size:13px!important}
+}
+@media(max-width:360px){.brand-shows{grid-template-columns:minmax(0,1fr)}}
