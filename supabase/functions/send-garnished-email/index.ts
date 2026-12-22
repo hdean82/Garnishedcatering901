@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
-import { GARNISHED_EMAILS, GARNISHED_SAMPLE, garnishedEmail, garnishedEmailBlocked, garnishedEmailProblem, garnishedEmailValues, loadGarnishedEmail } from "../_shared/garnished-email.js";
+import { GARNISHED_EMAILS, GARNISHED_SAMPLE, garnishedEmail, garnishedEmailBlocked, garnishedEmailProblem, garnishedEmailValues, garnishedReceiptFor, loadGarnishedEmail } from "../_shared/garnished-email.js";
 // Sends one email each time the owner taps Send, and test copies to the owner's own sign-in address. Nothing here runs on a schedule.
 const ORIGINS=new Set(["https://garnishedcatering.com","https://www.garnishedcatering.com","https://garnishedcatering901.garnishedcatering.workers.dev"]);
 const SITE="https://garnishedcatering.com",OWNER_EMAIL="garnishedcatering@gmail.com",UUID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -25,7 +25,7 @@ Deno.serve(async (req:Request)=>{
  if((count||0)>=100)return reply({error:"Daily email limit reached. Try again tomorrow."},429);
  const {business,template}=await loadGarnishedEmail(db,businessId,kind);
  if(!business)return reply({error:"Couldn’t load your branding. Nothing was sent."},503);
- let to="",mail:{subject:string;html:string;text:string},invoiceId:string|null=null,customerId:string|null=null,newInvite="";
+ let to="",mail:{subject:string;html:string;text:string},invoiceId:string|null=null,customerId:string|null=null,paymentId:string|null=null,newInvite="";
  if(test){
   to=String(user.email||"").toLowerCase();
   if(!to)return reply({error:"Your sign-in has no email address"},400);
@@ -35,23 +35,30 @@ Deno.serve(async (req:Request)=>{
   mail=garnishedEmail(kind,draft,business,GARNISHED_SAMPLE,{url:SITE+"/"});mail.subject="Test: "+mail.subject;
  }else{
   if(GARNISHED_EMAILS[kind as keyof typeof GARNISHED_EMAILS].when!=="tap"||!UUID.test(String(input.invoice_id||"")))return reply({error:"Invalid request"},400);
-  const {data:invoice}=await db.from("invoices").select("id,invoice_number,document_type,status,customer_id,event_id,due_date,tax_amount,discount_amount,deposit_required").eq("id",input.invoice_id).eq("business_id",businessId).maybeSingle();
+  if(input.payment_id!==undefined&&(kind!=="receipt"||!UUID.test(String(input.payment_id))))return reply({error:"Invalid request"},400);
+  const {data:invoice}=await db.from("invoices").select("id,invoice_number,document_type,status,customer_id,event_id,due_date,expires_on,tax_amount,discount_amount,deposit_required").eq("id",input.invoice_id).eq("business_id",businessId).maybeSingle();
   if(!invoice?.customer_id)return reply({error:"Quote or invoice not found"},404);
   const [c,it,pay,ev,ap]=await Promise.all([
    db.from("customers").select("id,name,email").eq("id",invoice.customer_id).eq("business_id",businessId).maybeSingle(),
    db.from("invoice_items").select("quantity,unit_price").eq("business_id",businessId).eq("invoice_id",invoice.id),
-   db.from("payments").select("amount,paid_at,method").eq("business_id",businessId).eq("invoice_id",invoice.id),
+   db.from("payments").select("id,amount,paid_at,method,created_at").eq("business_id",businessId).eq("invoice_id",invoice.id),
    invoice.event_id?db.from("events").select("title,event_at,guest_count,venue,address").eq("id",invoice.event_id).eq("business_id",businessId).maybeSingle():Promise.resolve({data:null,error:null}),
    db.from("garnished_client_approvals").select("id").eq("business_id",businessId).eq("invoice_id",invoice.id).maybeSingle()]);
   if(c.error||it.error||pay.error||ev.error||ap.error)return reply({error:"Couldn’t load the order. Nothing was sent."},503);
   const rows={business,customer:c.data,invoice,items:it.data,payments:pay.data,event:ev.data,approval:ap.data};
   const blocked=garnishedEmailBlocked(kind,rows);
   if(blocked)return reply({error:blocked},400);
+  // A receipt is always for one payment on this order: the chosen one, or the latest.
+  const receipt=kind==="receipt"?garnishedReceiptFor(invoice,pay.data,input.payment_id):undefined;
+  if(kind==="receipt"&&!receipt)return reply({error:"Payment not found"},404);
+  paymentId=receipt?.payment.id||null;
   to=String(c.data!.email).trim().toLowerCase();
   if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to))return reply({error:"Check the customer’s email address"},400);
   if(String(input.recipient||"").trim().toLowerCase()!==to)return reply({error:"The customer’s email changed. Refresh and try again."},409);
   invoiceId=invoice.id;customerId=invoice.customer_id;
-  const {data:recent,error:recentError}=await db.from("garnished_email_log").select("id").eq("invoice_id",invoiceId).eq("kind",kind).eq("test",false).in("status",["sending","sent","unsure"]).gte("created_at",new Date(Date.now()-120000).toISOString()).limit(1);
+  let same=db.from("garnished_email_log").select("id").eq("invoice_id",invoiceId).eq("kind",kind).eq("test",false);
+  if(paymentId)same=same.eq("payment_id",paymentId);
+  const {data:recent,error:recentError}=await same.in("status",["sending","sent","unsure"]).gte("created_at",new Date(Date.now()-120000).toISOString()).limit(1);
   if(recentError)return reply({error:"Couldn’t check sent emails. Nothing was sent."},503);
   if(recent?.length)return reply({error:"This email was just sent"},409);
   // A client without an account yet gets a private invitation link; anyone else goes to their sign-in.
@@ -68,11 +75,11 @@ Deno.serve(async (req:Request)=>{
    link+="&invite="+encodeURIComponent(invite.code);
    note="This private link is just for you. It works until "+new Date(invite.expires_at).toLocaleDateString("en-US",{month:"long",day:"numeric",timeZone:business.timezone||"America/Chicago"})+".";
   }
-  mail=garnishedEmail(kind,template,business,garnishedEmailValues(rows),{url:link,note});
+  mail=garnishedEmail(kind,template,business,garnishedEmailValues({...rows,receipt}),{url:link,note});
  }
  const undoInvite=async()=>{if(newInvite)await db.from("garnished_client_invites").delete().eq("id",newInvite).is("claimed_at",null)};
  // The unique request id means one tap can never send twice.
- const {data:log,error:logError}=await db.from("garnished_email_log").insert({business_id:businessId,kind,invoice_id:invoiceId,customer_id:customerId,recipient:to,subject:mail.subject,test,sent_by:user.id,request_id:requestId}).select("id").single();
+ const {data:log,error:logError}=await db.from("garnished_email_log").insert({business_id:businessId,kind,invoice_id:invoiceId,customer_id:customerId,payment_id:paymentId,recipient:to,subject:mail.subject,test,sent_by:user.id,request_id:requestId}).select("id").single();
  if(logError||!log){await undoInvite();return reply({error:logError?.code==="23505"?"This email was just sent":"Couldn’t record the email. Nothing was sent."},logError?.code==="23505"?409:503)}
  let status="unsure",provider:string|null=null;
  try{

@@ -1,0 +1,15 @@
+# Money: tabs, reminders, receipts and food groups
+
+- **Tabs** (Quotes & Invoices) are worked out from approval and recorded payments by `moneyTab`, not from the saved status: Drafts; Waiting (quote with no approval or payment); Deposit Due (under 50% paid); Balance Due (50% or more); Paid. Search covers every tab, and Void is a link under the list.
+- **Turn Into Invoice** calls `garnished_turn_into_invoice` (owner and managers). It changes the same record, so the number, food, messages, payments and approval stay. The rest is due 7 days before the event, or today when the event is closer. No email is sent.
+- **Send Reminder** (owner only) opens the right email to look over: Quote, Deposit or Balance Reminder. Nothing sends until Send is tapped.
+- **Expiration**: `invoices.expires_on`, quotes only; blank means no limit. New quotes start at 14 days. The last day counts, in the business's time zone. The database refuses approval after that until the date is extended. An approved quote never expires.
+- **Payments**: Venmo, Zelle, Cash App or Apple Pay, with the date received. A database trigger marks a shared invoice Partially Paid or Paid. Quotes, drafts and void invoices keep their status, and older records were not changed.
+- **Receipts**: one per payment, numbered by the order payments were recorded (1058-1, 1058-2). `garnished_email_log.payment_id` notes which one was emailed.
+- **Food Groups** (Settings > Food & Prices, owner and managers): `garnished_food_groups` holds food names and categories, never prices. Prices are typed on each quote and start empty; 0 means included.
+
+Migration: `supabase/migrations/20261222220000_garnished_money.sql`.
+
+Tests: `scripts/test-money-database.sh` (throwaway local Postgres), `scripts/test-request-emails.mjs`, and `check_money` in `scripts/test-studio.py`. All use made-up records and send nothing.
+
+Release order: migration, then the `send-garnished-email` and `garnished-client-portal-data` functions, then the website.
