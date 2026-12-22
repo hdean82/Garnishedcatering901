@@ -92,7 +92,13 @@ def check_branding(page, viewport):
         fits(name + " preview")
     page.on("console", lambda message: message.type == "warning" and print(message.text))
     page.locator("#brandLogoFile").set_input_files("dist/assets/garnished-circle-transparent.png")
-    expect(page.locator("#brandLogoReset")).to_be_visible()
+    try:
+        expect(page.locator("#brandLogoReset")).to_be_visible()
+    except AssertionError:
+        print(page.evaluate("""async () => {const input=document.getElementById('brandLogoFile'),file=input.files[0];
+          const step=await Promise.race([file?shrinkLogo(file).then(x=>'shrunk '+x.file.size,e=>'failed '+e):'no file',new Promise(d=>setTimeout(()=>d('hung'),3000))]);
+          return [input.files.length,file?.type,file?.size,step,typeof input.onchange,Boolean(brandDraft?.picture),view].join(' / ')}"""))
+        raise
     fits("Branding with a new logo")
     page.locator("#brandSave").click()
     expect(page.locator("#toast")).to_have_text("Branding saved")
