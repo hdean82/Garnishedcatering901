@@ -30,6 +30,8 @@ required = [
     "assets/food-grazing-table.jpg",
     "assets/justin-buffet.jpg",
 ]
+# Smaller WebP and PNG copies of the photos and crest for the public pages
+required += sorted(str(f.relative_to(root)) for f in (root / "assets/opt").glob("*") if f.suffix in (".webp", ".png"))
 if dist.exists():
     shutil.rmtree(dist)
 for rel in required:
