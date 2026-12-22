@@ -1,0 +1,4 @@
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
+(async()=>{const out=process.argv[2],only=process.argv.slice(3);const b=await chromium.launch();const src=fs.readFileSync(path.join(__dirname,'draw.js'),'utf8');
+const p0=await b.newPage();await p0.addScriptTag({content:src+';window.names=Object.keys(art)'});const names=(await p0.evaluate(()=>names)).filter(n=>!only.length||only.includes(n));
+await Promise.all(names.map(async n=>{const p=await b.newPage();await p.addScriptTag({content:src+';window.art=art'});const d=await p.evaluate(n=>{const[w,h,f]=art[n];const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));return c.toDataURL('image/png')},n);fs.writeFileSync(`${out}/${n}.png`,Buffer.from(d.split(',')[1],'base64'))}));await b.close()})()
