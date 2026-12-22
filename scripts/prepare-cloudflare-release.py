@@ -54,6 +54,9 @@ required = [
     "assets/public/seafood-tray-576.webp",
     "assets/public/smoked-wings-360.webp",
     "assets/public/smoked-wings-576.webp",
+    "assets/pay-venmo.png",
+    "assets/pay-cashapp.png",
+    "assets/pay-zelle.png",
 ]
 if dist.exists():
     shutil.rmtree(dist)
