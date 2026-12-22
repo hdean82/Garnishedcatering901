@@ -605,64 +605,164 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
 }
 :root[data-mode=client] .nav{display:none}:root[data-mode=client] #app{grid-template-columns:minmax(0,1fr)}
 #invoiceNewCustomer{margin-top:10px}
-/* Team area: compact layout and the order path on Home. Only applies when signed in as the team. */
-:root[data-mode=team] #app:not(.client-portal)>main{max-width:1180px;padding:20px clamp(14px,2.4vw,32px) 48px}
-:root[data-mode=team] #app:not(.client-portal) .page-head{gap:10px;margin-bottom:14px;align-items:center}
-:root[data-mode=team] #app:not(.client-portal) .page-head h1{font-size:clamp(21px,2vw,26px)}
-:root[data-mode=team] #app:not(.client-portal) .page-head p{margin-top:3px;font-size:13px}
-:root[data-mode=team] #app:not(.client-portal) .tabs{gap:20px;margin:-4px 0 14px}
-:root[data-mode=team] #app:not(.client-portal) .tabs button{min-height:38px;padding:7px 1px;font-size:13px}
-:root[data-mode=team] #app:not(.client-portal) .panel{padding:14px 16px;margin-bottom:12px;border-radius:3px}
-:root[data-mode=team] #app:not(.client-portal) .panel>h2,:root[data-mode=team] #app:not(.client-portal) .panel-head h2{font-size:16px}
-:root[data-mode=team] #app:not(.client-portal) .panel>h2{margin-bottom:8px}
-:root[data-mode=team] #app:not(.client-portal) .panel-head{margin-bottom:4px}
-:root[data-mode=team] #app:not(.client-portal) .item{gap:12px;padding:9px 0}
-:root[data-mode=team] #app:not(.client-portal) .item strong{font-size:14px}
-:root[data-mode=team] #app:not(.client-portal) .item .muted{margin-top:1px}
-:root[data-mode=team] #app:not(.client-portal) .item .btn{min-height:34px;padding:6px 12px}
-:root[data-mode=team] #app:not(.client-portal) .btn{min-height:40px;padding:8px 16px}
-:root[data-mode=team] #app:not(.client-portal) .cols{gap:12px}
-:root[data-mode=team] #app:not(.client-portal) .empty{padding:16px 0}
-:root[data-mode=team] #app:not(.client-portal) label{margin:10px 0 4px}
-:root[data-mode=team] #app:not(.client-portal) .link-button{padding:6px 0}
-:root[data-mode=team] #app:not(.client-portal) .menu-pop button{min-height:38px;padding:8px 12px}
+/* Team Studio: the same garden look as the public pages, kept compact, with large tap targets.
+   Everything is scoped to data-mode=team, so the client area and printed documents keep their own look. */
+:root[data-mode=team]{
+ --ink:#233026;--text:#364238;--muted:#59665a;--deep:#2c3b2f;--rosemary:#4f6749;--leaf:#5c7257;--olive:#c09a58;
+ --wash:#f6f8f2;--tint:#e8eee2;--line:#dfe5d9;--field:#8b9787;--serif:Cormorant,"Libre Baskerville",Georgia,serif;background:#fafbf6
+}
+:root[data-mode=team] :is(.garnished-invoice-document,.event-command-sheet){
+ --ink:#151712;--text:#2c3027;--muted:#5d6455;--rosemary:#3e552d;--tint:#ebeee0;--line:#dcdfd2;--serif:"Libre Baskerville",Baskerville,Georgia,serif;color:var(--text)
+}
+:root[data-mode=team] :is(#app,#modal) :is(h1,h2,h3){font-variant-numeric:lining-nums}
+:root[data-mode=team] :is(.garnished-invoice-document,.event-command-sheet) :is(h1,h2,h3){font-variant-numeric:normal}
+:root[data-mode=team] .brand-name{font-family:"Libre Baskerville",Baskerville,Georgia,serif}
+:root[data-mode=team] #modeBadge{font:400 23px/1 var(--serif);color:var(--deep)}
+:root[data-mode=team] .btn{border-radius:12px;font-weight:600}
+:root[data-mode=team] .btn.alt{border-color:#bfcab9;color:var(--deep)}
+:root[data-mode=team] :is(input:not([type=checkbox]):not([type=file]),select,textarea,.header-tools button,.pill,.inquiry-status,.notice,.menu-pop,.invoice-action-list){border-radius:10px}
+:root[data-mode=team] :is(.pill,.inquiry-status){border-radius:99px}
+:root[data-mode=team] .notice{border-left:0}
+:root[data-mode=team] #toast{border-radius:12px;background:var(--deep)}
+:root[data-mode=team] :is(#app,#modal,#authBox) :is(.small,.muted):not(.event-command-sheet *){font-size:13.5px}
+
+/* Sign in */
+:root[data-mode=team] body::before,:root[data-mode=team] body::after{content:"";position:fixed;z-index:-1;pointer-events:none;background:center/contain no-repeat}
+:root[data-mode=team] body:not(:has(#app[style*=grid]))::before{right:-40px;top:20px;width:min(46vw,520px);aspect-ratio:1000/1100;background-image:url(/assets/public/greens-right-s.webp)}
+:root[data-mode=team] body:not(:has(#app[style*=grid]))::after{left:-20px;bottom:-20px;width:min(38vw,400px);aspect-ratio:1000/1300;background-image:url(/assets/public/greens-left-s.webp)}
+:root[data-mode=team] .login.panel{border-radius:24px;border-color:transparent;box-shadow:0 26px 60px -30px #2c3b2f59}
+:root[data-mode=team] .login h1{font-size:38px}
+
+/* Pages */
+:root[data-mode=team] #app>main{max-width:1180px;padding:22px clamp(14px,2.4vw,32px) 48px}
+:root[data-mode=team] #app .page-head{position:relative;gap:10px;margin-bottom:16px;align-items:center}
+:root[data-mode=team] #app .page-head h1{font-size:clamp(32px,3vw,40px);line-height:1.05;letter-spacing:-.015em}
+:root[data-mode=team] #app>main{isolation:isolate}
+:root[data-mode=team] #app .tabs{gap:6px;margin:-4px 0 16px;border:0}
+:root[data-mode=team] #app .tabs button{min-height:42px;margin:0;padding:8px 16px;border:1px solid var(--line);border-radius:99px;background:var(--paper);font-size:14px}
+:root[data-mode=team] #app .tabs button.selected{border-color:var(--rosemary);background:var(--rosemary);color:#fff}
+:root[data-mode=team] #app .panel{padding:18px 20px;margin-bottom:14px;border-radius:18px}
+:root[data-mode=team] #app :is(.panel>h2,.panel-head h2,.unscheduled-heading h2){font-size:25px;line-height:1.1}
+:root[data-mode=team] #app .panel>h2{margin-bottom:8px}
+:root[data-mode=team] #app .panel-head{margin-bottom:4px}
+:root[data-mode=team] #app .calendar-top h2{font-size:29px}
+:root[data-mode=team] #app .item{position:relative;gap:12px;padding:11px 0}
+:root[data-mode=team] #app .item strong{font-size:15px}
+:root[data-mode=team] #app .item .muted{margin-top:1px}
+:root[data-mode=team] #app .btn{min-height:42px;padding:8px 18px}
+:root[data-mode=team] #app :is(.item,.studio-event-row,.inquiry-inbox-tools,.unscheduled-booking) .btn{min-height:38px;padding:7px 15px;font-size:13.5px}
+:root[data-mode=team] #app .cols{gap:14px}
+:root[data-mode=team] #app .empty:not(.week-dot){padding:18px 0}
+:root[data-mode=team] #app .panel>p.empty:not([hidden])::before,:root[data-mode=team] #app .panel>section>p.empty::before{content:"";display:block;width:150px;aspect-ratio:3.2;margin:0 auto 8px;background:url(/assets/public/greens-sprig.webp) center/contain no-repeat}
+:root[data-mode=team] #app label{margin:10px 0 4px}
+:root[data-mode=team] #app .link-button{padding:8px 0;font-size:13.5px}
+:root[data-mode=team] #app .menu-pop button{min-height:44px;padding:9px 13px}
+:root[data-mode=team] #app .unscheduled-heading span{font-size:13.5px}
+.customer-search{margin-bottom:8px}
+:root[data-mode=team] #app .customer-search label{margin-top:0}
+#modalBody>.contact-actions{margin:0 0 14px}
+.profile-summary .contact-actions{margin:12px 0 0}
+
+/* The whole row opens, not just its button. Buttons that finish or change something still need their own tap. */
+:root[data-mode=team] :is(.studio-event-row,.profile-ledger-row,.item){position:relative}
+:root[data-mode=team] :is([data-openinvoice],[data-open-inquiry],[data-customer-edit],[data-team-review],[data-reminder-invoice],[data-inquiry-invoice],[data-cal-event],[data-customer-invoice],[data-customer-event],.item>[data-studio-tab])::after{content:"";position:absolute;inset:0;cursor:pointer}
+:root[data-mode=team] #app :is(.item,.studio-event-row):has(>.btn:not([data-done],[data-reminder-done]),[data-customer-edit]):hover{background:linear-gradient(var(--wash),var(--wash))}
+:root[data-mode=team] .row-menu{z-index:1}
+:root[data-mode=team] .row-menu[open]{z-index:3}
+:root[data-mode=team] .row-menu>summary{width:44px;height:44px;border-radius:12px}
+
+/* Home */
 @media(min-width:1081px){.cols.home-cols{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
-.order-path{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px;background:var(--paper);border:1px solid var(--line);border-radius:3px;counter-reset:step}
-.order-step{position:relative;display:grid;gap:2px;align-content:start;padding:12px 14px 12px 16px;border:0;border-left:1px solid var(--line);background:none;text-align:left;color:var(--muted);font-size:12.5px}
+.order-path{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px;background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.order-step{display:grid;gap:2px;align-content:start;padding:14px 16px 13px 18px;border:0;border-left:1px solid var(--line);background:none;text-align:left;color:var(--muted);font-size:13.5px}
 .order-step:first-child{border-left:0}
-.order-step:not(:last-child)::after{content:"";position:absolute;top:50%;right:-6px;z-index:1;width:10px;height:10px;border-top:1px solid var(--line);border-right:1px solid var(--line);background:var(--paper);transform:translateY(-50%) rotate(45deg)}
 .order-step:hover{background:var(--wash)}
-.order-step:hover::after{background:var(--wash)}
-.order-step-top{display:flex;align-items:center;gap:7px;color:var(--ink);font-size:13px;font-weight:600}
-.order-step-num{display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid var(--leaf);border-radius:50%;color:var(--rosemary);font-size:11px;font-weight:700}
+.order-step:focus-visible{outline-offset:-4px;border-radius:16px}
+.order-step-top{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px;font-weight:600}
+.order-step-num{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border:1px solid var(--olive);border-radius:50%;color:#7b5b20;font-size:12px;font-weight:600}
 .order-step.has-work .order-step-num{background:var(--rosemary);border-color:var(--rosemary);color:#fff}
-.order-step-count{font:400 24px/1.15 var(--serif);color:var(--ink);font-variant-numeric:lining-nums tabular-nums;margin-top:2px}
-.order-step-hint{margin-top:3px;padding-top:5px;border-top:1px dashed var(--line);color:var(--leaf);font-size:12px}
-.inquiry-next{margin-top:2px;color:var(--rosemary);font-size:13px;font-weight:600}
-.home-cols .panel{margin-bottom:0}.home-cols{margin-bottom:12px}
-:root[data-mode=team] #app:not(.client-portal) .inquiry-inbox-tools .btn{min-height:34px;padding:6px 12px}
-:root[data-mode=team] #app:not(.client-portal) .inquiry-filter{margin:6px 0 4px}
-:root[data-mode=team] #app:not(.client-portal) :is(.inquiry-filter,.invoice-list-controls) :is(select,input){min-height:38px;padding:6px 10px}
+.order-step-count{margin-top:3px;font:500 26px/1.15 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}
+.order-step-hint{margin-top:3px;color:var(--rosemary);font-size:13px;font-weight:500}
+.inquiry-next{margin-top:2px;color:var(--rosemary);font-size:13.5px;font-weight:600}
+.home-cols .panel{margin-bottom:0}.home-cols{margin-bottom:14px}
+:root[data-mode=team] .studio-weekday{align-content:start;border-radius:12px}
+:root[data-mode=team] .studio-weekday strong{font:500 18px/1.4 var(--sans)}
+:root[data-mode=team] .studio-event-row{gap:14px;padding:12px 0}
+:root[data-mode=team] .studio-event-date b{font:500 22px/1.2 var(--sans)}
+:root[data-mode=team] .studio-event-info span{font-size:13.5px}
+
+:root[data-mode=team] #app .home-head::before{content:"";position:absolute;z-index:-1;right:calc(-1*clamp(14px,2.4vw,32px));top:-22px;width:330px;height:150px;background:url(/assets/public/greens-right-s.webp) 100% 0/330px auto no-repeat;opacity:.55;-webkit-mask:linear-gradient(#000 40%,#0000);mask:linear-gradient(#000 40%,#0000)}
+
+/* Lists and calendar */
+:root[data-mode=team] #app .inquiry-filter{margin:6px 0 4px}
+:root[data-mode=team] #app .calendar-grid{border-radius:12px;overflow:hidden}
+:root[data-mode=team] .calendar-customer-label{border-radius:6px}
+:root[data-mode=team] .calendar-day.today .calendar-day-number{background:var(--rosemary)}
+:root[data-mode=team] .calendar-day:focus-visible{outline-offset:-3px}
+
+/* Pop-ups */
+:root[data-mode=team] #modal{background:#233026a6}
+:root[data-mode=team] .dialog{border-top:0;border-radius:22px}
+:root[data-mode=team] #modalTitle{font-size:28px;line-height:1.1}
+:root[data-mode=team] #modalBody :is(h2,h3){font-size:23px;line-height:1.15}
+:root[data-mode=team] #modalBody .garnished-invoice-document h2{font-size:12px}
+:root[data-mode=team] #modalBody :is(.invoice-overview h3,.profile-summary h2){font-size:31px!important;line-height:1.1}
+:root[data-mode=team] .compact-invoice-section-title strong{font-size:23px}
+:root[data-mode=team] .invoice-overview-amount strong{font:600 25px/1.3 var(--sans)}
+:root[data-mode=team] .profile-summary-metrics strong{font:600 19px/1.4 var(--sans)}
+:root[data-mode=team] :is(.invoice-item-panel,.invoice-fulfillment,.contact-import,#invoiceCustomerQuick,.invoice-entry-row,.invoice-more,.customer-create-more,.profile-edit-details){border-radius:14px}
+
 @media(min-width:861px){
- :root[data-mode=team] #app:not(.client-portal){grid-template-columns:212px minmax(0,1fr)}
- :root[data-mode=team] #app:not(.client-portal) .nav{gap:1px;padding:14px 10px}
- :root[data-mode=team] #app:not(.client-portal) .nav button,:root[data-mode=team] #app:not(.client-portal) .nav a{min-height:38px;gap:10px;padding:7px 10px;font-size:13.5px}
- :root[data-mode=team] #app:not(.client-portal) .nav svg{width:18px;height:18px}
+ :root[data-mode=team] #app{grid-template-columns:226px minmax(0,1fr)}
+ :root[data-mode=team] #app .nav{gap:3px;padding:16px 12px;background:var(--paper) url(/assets/public/greens-left-s.webp) -34px calc(100% + 26px)/215px auto no-repeat}
+ :root[data-mode=team] #app .nav :is(button,a){min-height:44px;gap:11px;padding:9px 13px;border-radius:12px;font-size:14.5px}
+ :root[data-mode=team] #app .nav-foot a{background:var(--paper);border:1px solid var(--line)}
 }
 @media(max-width:860px){
- :root[data-mode=team] #app:not(.client-portal)>main{padding:14px 12px calc(28px + var(--bar) + env(safe-area-inset-bottom))}
- :root[data-mode=team] #app:not(.client-portal) .tabs{margin-inline:-12px;padding-inline:12px}
- :root[data-mode=team] #app:not(.client-portal) .panel{padding:12px}
- :root[data-mode=team] #app:not(.client-portal) .invoice-list-controls{grid-template-columns:minmax(0,1fr) 120px;gap:8px}
- :root[data-mode=team] .team-mobile-bar button{min-height:58px;gap:4px}
+ :root[data-mode=team] #app>main{padding:16px 12px calc(28px + var(--bar) + env(safe-area-inset-bottom))}
+ :root[data-mode=team] #app .page-head h1{font-size:34px}
+ :root[data-mode=team] #app .tabs{margin-inline:-12px;padding-inline:12px}
+ :root[data-mode=team] #app .tabs button{min-height:44px;padding-inline:12px;font-size:13.5px}
+ :root[data-mode=team] #app .tabs{gap:5px}
+ :root[data-mode=team] #app .home-head::before{width:210px;background-size:210px auto;top:-16px;right:-12px}
+ :root[data-mode=team] .studio-event-date{width:42px}
+ :root[data-mode=team] .studio-event-row{gap:12px}
+ :root[data-mode=team] #app .panel{padding:16px 14px}
+ :root[data-mode=team] #app .invoice-list-controls{grid-template-columns:minmax(0,1fr) 132px;gap:8px}
+ :root[data-mode=team] #app .invoice-list-controls label{margin-top:0}
+ :root[data-mode=team] #app .btn,:root[data-mode=team] #app :is(.item,.studio-event-row,.inquiry-inbox-tools,.unscheduled-booking) .btn,:root[data-mode=team] #app .link-button{min-height:44px}
+ :root[data-mode=team] .team-mobile-bar button{min-height:62px;gap:4px;border-top:0;font-size:12px}
+ :root[data-mode=team] .team-mobile-bar button svg{box-sizing:content-box;padding:3px 13px;border-radius:99px}
+ :root[data-mode=team] .team-mobile-bar button.active svg{background:var(--tint)}
+ :root[data-mode=team] .nav{border-top:0;border-radius:22px 22px 0 0}
+ :root[data-mode=team] .nav button,:root[data-mode=team] .nav a{border-radius:12px}
+ :root[data-mode=team] .dialog{border-radius:22px 22px 0 0}
  .order-path{grid-template-columns:repeat(2,minmax(0,1fr))}
- .order-step{padding:10px 12px}
+ .order-step{padding:12px 10px 12px 13px}
+ .order-step-top{gap:6px;font-size:13px}
  .order-step:nth-child(3){border-left:0}
  .order-step:nth-child(n+3){border-top:1px solid var(--line)}
- .order-step::after{display:none}
- .order-step-count{font-size:21px}
 }
-@media(max-width:340px){.order-step-hint{display:none}}
+@media(max-width:600px){
+ /* Rows that open show an arrow instead of a button, which leaves room for the words. */
+ :root[data-mode=team] #app .item :is([data-openinvoice],[data-open-inquiry],[data-customer-edit],[data-team-review]):not(.home-cols *){flex:none;width:18px;min-width:0;padding:0;border:0;background:none;font-size:0}
+ :root[data-mode=team] #app .item :is([data-openinvoice],[data-open-inquiry],[data-customer-edit],[data-team-review]):not(.home-cols *)::before{content:"";width:9px;height:9px;border:solid var(--rosemary);border-width:2px 2px 0 0;transform:rotate(45deg)}
+ :root[data-mode=team] #app .item{align-items:center}
+ :root[data-mode=team] #app .item>div:first-child{flex:1}
+ :root[data-mode=team] #app .item:has([data-customer-edit])>.actions{flex-direction:row-reverse;gap:2px}
+ :root[data-mode=team] #app .invoice-search-row{flex-wrap:nowrap}
+ :root[data-mode=team] #app .invoice-search-row .doc-money{flex:none;margin-left:auto;text-align:right}
+ :root[data-mode=team] #app .prep-row{flex-wrap:wrap}
+ :root[data-mode=team] #app .prep-row>div:first-child{flex:1 1 100%}
+ :root[data-mode=team] #app .prep-row>.actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
+ :root[data-mode=team] #app .invoice-command-bar,:root[data-mode=team] .invoice-command-bar{display:grid;grid-template-columns:1fr 1fr}
+ :root[data-mode=team] .invoice-command-bar>:nth-last-child(3):first-child{grid-column:1/-1;min-height:50px}
+ :root[data-mode=team] .contact-actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+ :root[data-mode=team] #modeBadge{font-size:25px}
+}
+@media print{:root[data-mode=team] body::before,:root[data-mode=team] body::after{display:none!important}}
+@media(max-width:360px){:root[data-mode=team] #app .invoice-list-controls{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:340px){.order-step-hint{display:none}:root[data-mode=team] #app .page-head h1{font-size:29px}}
 </style></head><body>
 <header class="site-header"><div class="site-header-in">
  <a class="brand" href="/" aria-label="Garnished Catering Home"><img src="/assets/garnished-circle-transparent.png" alt="" width="62" height="63"><span class="brand-name">GARNISH.ED<small>CATERING • 901</small></span></a>
@@ -1196,7 +1296,7 @@ function render(){nav();refreshClientMessageBell();updateInquiryAlert();
   if($('retryStudioLoad'))$('retryStudioLoad').onclick=()=>{void load()};
   return;
  }
- const pages={dashboard:dashboard,reviews:teamReviewPage,inquiries:inquiryList,planner:planner,tasks:tasksPage,messages:messagePage,customers:customersPage,invoices:invoiceList,shopping_items:shoppingPage,settings:settingsPage,catalog:catalogPage,account:studioAccountPage,team:teamPage};$('content').innerHTML=(pages[view]||dashboard)();if($('emailInviteForm'))$('emailInviteForm').onsubmit=createInvite;document.querySelectorAll('[data-studio-tab]').forEach(b=>b.onclick=()=>openStudioTab(b.dataset.studioTab));document.querySelectorAll('[data-team-review]').forEach(b=>b.onclick=()=>openTeamReview(b.dataset.teamReview));wireInquiryControls();if($('clientInviteForm'))$('clientInviteForm').onsubmit=createClientInvite;if($('bulkShopping'))$('bulkShopping').onclick=openBatchShopping;if($('settingsForm'))$('settingsForm').onsubmit=saveBusinessSettings;if($('menuCatalogForm'))$('menuCatalogForm').onsubmit=saveMenuCatalogItem;document.querySelectorAll('[data-menu-edit]').forEach(b=>b.onclick=()=>editMenuCatalogItem(b.dataset.menuEdit));document.querySelectorAll('[data-menu-archive]').forEach(b=>b.onclick=()=>toggleMenuCatalogItem(b.dataset.menuArchive));if($('reminderDigestForm'))$('reminderDigestForm').onsubmit=saveReminderDigestPreferences;if($('accountProfileForm'))wirePersonalAccountSettings();if($('homeInstall'))$('homeInstall').onclick=showInstallInstructions;document.querySelectorAll('[data-reminder-done]').forEach(b=>b.onclick=()=>{if(confirm('Mark this task complete?'))update('tasks',b.dataset.reminderDone,{status:'done',completed_at:now()}).catch(err=>toast(err.message))});document.querySelectorAll('[data-reminder-invoice]').forEach(b=>b.onclick=()=>openInvoice(b.dataset.reminderInvoice));document.querySelectorAll('[data-cal-date]').forEach(b=>b.onclick=()=>{selectedCalendarDate=b.dataset.calDate;calendarCursor=new Date(selectedCalendarDate+'T12:00:00');view='planner';plannerMode='calendar';render()});document.querySelectorAll('[data-planner-mode]').forEach(b=>b.onclick=()=>{plannerMode=b.dataset.plannerMode;render()});document.querySelectorAll('[data-cal-step]').forEach(button=>button.onclick=()=>stepCalendarMonth(Number(button.dataset.calStep)));document.querySelectorAll('[data-cal-event]').forEach(b=>b.onclick=()=>openPlanner(b.dataset.calEvent));document.querySelectorAll('[data-schedule-event]').forEach(b=>b.onclick=()=>scheduleEventFromCalendar(b.dataset.scheduleEvent));if($('importInvoices'))$('importInvoices').onclick=openInvoiceImport;if($('importPdfInvoice'))$('importPdfInvoice').onclick=openPdfInvoiceImport;if($('invoiceSearch'))wireInvoiceSearch();if(view==='messages')wireTeamMessages();document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);toast('Invite code copied')}catch{toast('Select and copy the code manually')}});document.querySelectorAll('[data-customer-edit]').forEach(b=>b.onclick=()=>editCustomer(b.dataset.customerEdit));document.querySelectorAll('[data-new]').forEach(n=>n.onclick=()=>newRecord(n.dataset.new));document.querySelectorAll('[data-quick-new]').forEach(b=>b.onclick=()=>newRecord(b.dataset.quickNew));document.querySelectorAll('[data-quick-shopping]').forEach(b=>b.onclick=openBatchShopping);document.querySelectorAll('[data-quick-draft]').forEach(b=>b.onclick=()=>openInvoice(b.dataset.quickDraft));document.querySelectorAll('[data-done]').forEach(n=>n.onclick=()=>update(n.dataset.done,n.dataset.id,{[n.dataset.done==='shopping_items'?'purchased':'status']:n.dataset.done==='shopping_items'?n.dataset.current!=='true':'done',...(n.dataset.done==='tasks'?{completed_at:now()}:{})}).catch(e=>toast(e.message)));document.querySelectorAll('[data-remove]').forEach(n=>n.onclick=()=>remove(n.dataset.remove,n.dataset.id).catch(e=>toast(e.message)));document.querySelectorAll('[data-plan]').forEach(n=>n.onclick=()=>openPlanner(n.dataset.plan));document.querySelectorAll('[data-beo]').forEach(n=>n.onclick=()=>openEventCommandSheet(n.dataset.beo));document.querySelectorAll('[data-generate]').forEach(n=>n.onclick=()=>generatePrep(n.dataset.generate));document.querySelectorAll('[data-openinvoice]').forEach(n=>n.onclick=()=>openInvoice(n.dataset.openinvoice));document.querySelectorAll('[data-pay]').forEach(n=>n.onclick=()=>recordPayment(n.dataset.pay));}
+ const pages={dashboard:dashboard,reviews:teamReviewPage,inquiries:inquiryList,planner:planner,tasks:tasksPage,messages:messagePage,customers:customersPage,invoices:invoiceList,shopping_items:shoppingPage,settings:settingsPage,catalog:catalogPage,account:studioAccountPage,team:teamPage};$('content').innerHTML=(pages[view]||dashboard)();const openTab=document.querySelector('#content .tabs .selected');if(openTab)openTab.parentElement.scrollLeft=openTab.offsetLeft-60;if($('emailInviteForm'))$('emailInviteForm').onsubmit=createInvite;document.querySelectorAll('[data-studio-tab]').forEach(b=>b.onclick=()=>openStudioTab(b.dataset.studioTab));document.querySelectorAll('[data-team-review]').forEach(b=>b.onclick=()=>openTeamReview(b.dataset.teamReview));wireInquiryControls();if($('clientInviteForm'))$('clientInviteForm').onsubmit=createClientInvite;if($('bulkShopping'))$('bulkShopping').onclick=openBatchShopping;if($('settingsForm'))$('settingsForm').onsubmit=saveBusinessSettings;if($('menuCatalogForm'))$('menuCatalogForm').onsubmit=saveMenuCatalogItem;document.querySelectorAll('[data-menu-edit]').forEach(b=>b.onclick=()=>editMenuCatalogItem(b.dataset.menuEdit));document.querySelectorAll('[data-menu-archive]').forEach(b=>b.onclick=()=>toggleMenuCatalogItem(b.dataset.menuArchive));if($('reminderDigestForm'))$('reminderDigestForm').onsubmit=saveReminderDigestPreferences;if($('accountProfileForm'))wirePersonalAccountSettings();if($('homeInstall'))$('homeInstall').onclick=showInstallInstructions;document.querySelectorAll('[data-reminder-done]').forEach(b=>b.onclick=()=>{if(confirm('Mark this task complete?'))update('tasks',b.dataset.reminderDone,{status:'done',completed_at:now()}).catch(err=>toast(err.message))});document.querySelectorAll('[data-reminder-invoice]').forEach(b=>b.onclick=()=>openInvoice(b.dataset.reminderInvoice));document.querySelectorAll('[data-cal-date]').forEach(b=>b.onclick=()=>{selectedCalendarDate=b.dataset.calDate;calendarCursor=new Date(selectedCalendarDate+'T12:00:00');view='planner';plannerMode='calendar';render()});document.querySelectorAll('[data-planner-mode]').forEach(b=>b.onclick=()=>{plannerMode=b.dataset.plannerMode;render()});document.querySelectorAll('[data-cal-step]').forEach(button=>button.onclick=()=>stepCalendarMonth(Number(button.dataset.calStep)));document.querySelectorAll('[data-cal-event]').forEach(b=>b.onclick=()=>openPlanner(b.dataset.calEvent));document.querySelectorAll('[data-schedule-event]').forEach(b=>b.onclick=()=>scheduleEventFromCalendar(b.dataset.scheduleEvent));if($('importInvoices'))$('importInvoices').onclick=openInvoiceImport;if($('importPdfInvoice'))$('importPdfInvoice').onclick=openPdfInvoiceImport;if($('invoiceSearch'))wireInvoiceSearch();if($('customerSearch'))wireCustomerSearch();if(view==='messages')wireTeamMessages();document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);toast('Invite code copied')}catch{toast('Select and copy the code manually')}});document.querySelectorAll('[data-customer-edit]').forEach(b=>b.onclick=()=>editCustomer(b.dataset.customerEdit));document.querySelectorAll('[data-new]').forEach(n=>n.onclick=()=>newRecord(n.dataset.new));document.querySelectorAll('[data-quick-new]').forEach(b=>b.onclick=()=>newRecord(b.dataset.quickNew));document.querySelectorAll('[data-quick-shopping]').forEach(b=>b.onclick=openBatchShopping);document.querySelectorAll('[data-quick-draft]').forEach(b=>b.onclick=()=>openInvoice(b.dataset.quickDraft));document.querySelectorAll('[data-done]').forEach(n=>n.onclick=()=>update(n.dataset.done,n.dataset.id,{[n.dataset.done==='shopping_items'?'purchased':'status']:n.dataset.done==='shopping_items'?n.dataset.current!=='true':'done',...(n.dataset.done==='tasks'?{completed_at:now()}:{})}).catch(e=>toast(e.message)));document.querySelectorAll('[data-remove]').forEach(n=>n.onclick=()=>remove(n.dataset.remove,n.dataset.id).catch(e=>toast(e.message)));document.querySelectorAll('[data-plan]').forEach(n=>n.onclick=()=>openPlanner(n.dataset.plan));document.querySelectorAll('[data-beo]').forEach(n=>n.onclick=()=>openEventCommandSheet(n.dataset.beo));document.querySelectorAll('[data-generate]').forEach(n=>n.onclick=()=>generatePrep(n.dataset.generate));document.querySelectorAll('[data-openinvoice]').forEach(n=>n.onclick=()=>openInvoice(n.dataset.openinvoice));document.querySelectorAll('[data-pay]').forEach(n=>n.onclick=()=>recordPayment(n.dataset.pay));}
 function header(t,sub,button){
  const names={events:'Event',tasks:'Task',customers:'Customer',invoices:'Quote or Invoice',shopping_items:'Item'};
  return '<div class="page-head"><div><h1>'+t+'</h1>'+(sub?'<p>'+sub+'</p>':'')+'</div>'+(button?'<button class="btn" data-new="'+button+'">+ Add '+names[button]+'</button>':'')+'</div>';
@@ -1274,7 +1374,7 @@ function dashboard(){
  const due=state.invoices.filter(invoiceNeedsPayment);
  const remaining=due.reduce((sum,i)=>sum+Math.max(0,invoiceTotal(i.id)-invoicePaid(i.id)),0);
  const latestDraft=[...state.invoices].filter(i=>i.status==='draft').sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')))[0];
- return '<div class="page-head"><div><h1>'+formatCalendarDate(new Date(),{weekday:'long',month:'long',day:'numeric'})+'</h1></div><div class="actions">'+
+ return '<div class="page-head home-head"><div><h1>'+formatCalendarDate(new Date(),{weekday:'long',month:'long',day:'numeric'})+'</h1></div><div class="actions">'+
   (latestDraft?'<button class="btn alt" data-quick-draft="'+esc(latestDraft.id)+'">Continue Draft '+esc(latestDraft.invoice_number)+'</button>':'')+
   '<details class="add-menu"><summary class="btn">+ Add New</summary><div class="menu-pop"><button type="button" data-quick-new="invoices">Quote or Invoice</button><button type="button" data-quick-new="events">Event</button><button type="button" data-quick-new="customers">Customer</button><button type="button" data-quick-new="tasks">Task</button><button type="button" data-quick-shopping="1">Shopping Items</button></div></details></div></div>'+
   orderPath(upcoming,due,remaining)+
@@ -1394,12 +1494,24 @@ function tasksPage(){
   return '<div class="item'+(t.status==='done'?' finished':'')+'"><div><strong>'+esc(t.title)+'</strong><div class="muted">'+(late?'<span class="pill high">Overdue</span> ':'')+(t.priority==='high'&&t.status!=='done'?'<span class="pill">High Priority</span> ':'')+(t.due_at?'Due '+fmt(t.due_at):'No due date')+(event?' · '+esc(event.title):'')+'</div></div><div class="actions">'+
    (t.status!=='done'?'<button class="btn alt" data-done="tasks" data-id="'+esc(t.id)+'">Done</button>':'')+deleteMenu('tasks',t.id,t.title)+'</div></div>';
  };
- return header('Calendar & Prep','','tasks')+studioTabs('planner')+'<div class="panel">'+(open.map(row).join('')||'<p class="empty">Nothing left to do.</p>')+'</div>'+
+ return header('To-Do','','tasks')+studioTabs('planner')+'<div class="panel">'+(open.map(row).join('')||'<p class="empty">Nothing left to do.</p>')+'</div>'+
   (done.length?'<div class="panel"><details class="fold"><summary>Finished ('+done.length+')</summary><div>'+done.map(row).join('')+'</div></details></div>':'');
 }
 function customersPage(){
  const rows=[...(state.customers||[])].sort((a,b)=>String(a.company_name||a.name).localeCompare(String(b.company_name||b.name)));
- return header('Customers','','customers')+'<div class="panel">'+(rows.map(c=>'<div class="item"><div><strong>'+esc(c.company_name||c.name)+'</strong><div class="muted">'+esc([c.company_name?c.name:'',c.phone,c.email].filter(Boolean).join(' · ')||'No contact details yet')+'</div></div><div class="actions"><button class="btn alt" data-customer-edit="'+esc(c.id)+'">Open</button>'+deleteMenu('customers',c.id,c.name)+'</div></div>').join('')||'<p class="empty">No customers yet.</p>')+'</div>';
+ return header('Customers','','customers')+'<div class="panel">'+(rows.length?'<div class="customer-search"><label for="customerSearch">Find a Customer</label><input type="search" id="customerSearch" placeholder="Name, phone or email" autocomplete="off"></div>':'')+(rows.map(c=>'<div class="item" data-customer-row="'+esc([c.company_name,c.name,c.email,c.phone,String(c.phone||'').replace(/\D/g,'')].filter(Boolean).join(' ').toLowerCase())+'"><div><strong>'+esc(c.company_name||c.name)+'</strong><div class="muted">'+esc([c.company_name?c.name:'',c.phone,c.email].filter(Boolean).join(' · ')||'No contact details yet')+'</div></div><div class="actions"><button class="btn alt" data-customer-edit="'+esc(c.id)+'">Open</button>'+deleteMenu('customers',c.id,c.name)+'</div></div>').join('')||'<p class="empty">No customers yet.</p>')+'<p id="customerSearchEmpty" class="empty" hidden>No customers match your search.</p></div>';
+}
+let customerSearchText='';
+function wireCustomerSearch(){
+ const search=$('customerSearch'),rows=document.querySelectorAll('[data-customer-row]');
+ const apply=()=>{
+  customerSearchText=search.value;
+  const words=search.value.toLowerCase().split(/\s+/).filter(Boolean);
+  let shown=0;
+  rows.forEach(row=>{row.hidden=!words.every(word=>row.dataset.customerRow.includes(word));if(!row.hidden)shown++});
+  $('customerSearchEmpty').hidden=shown>0;
+ };
+ search.value=customerSearchText;search.oninput=apply;apply();
 }
 
 
@@ -1469,7 +1581,7 @@ function shoppingPage(){
   const event=state.events.find(e=>e.id===x.event_id),detail=[x.quantity,event?.title].filter(Boolean).join(' · ');
   return '<div class="item'+(x.purchased?' finished':'')+'"><div><strong>'+esc(x.item)+'</strong>'+(detail?'<div class="muted">'+esc(detail)+'</div>':'')+'</div><div class="actions"><button class="btn alt" data-done="shopping_items" data-id="'+esc(x.id)+'" data-current="'+(x.purchased?'true':'')+'">'+(x.purchased?'Undo':'Bought')+'</button>'+deleteMenu('shopping_items',x.id,x.item)+'</div></div>';
  };
- return '<div class="page-head"><div><h1>Calendar & Prep</h1></div><div class="actions"><button class="btn alt" id="bulkShopping">Paste a List</button><button class="btn" data-new="shopping_items">+ Add Item</button></div></div>'+studioTabs('planner')+
+ return '<div class="page-head"><div><h1>Shopping</h1></div><div class="actions"><button class="btn alt" id="bulkShopping">Paste a List</button><button class="btn" data-new="shopping_items">+ Add Item</button></div></div>'+studioTabs('planner')+
  '<div class="panel">'+(needed.map(row).join('')||'<p class="empty">Nothing left to buy.</p>')+'</div>'+
  (bought.length?'<div class="panel"><details class="fold"><summary>Bought ('+bought.length+')</summary><div>'+bought.map(row).join('')+'</div></details></div>':'');
 }
@@ -1735,7 +1847,7 @@ function editCustomer(id){
  const contact=[customer.email,customer.phone,customer.address].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('');
  const info='<div class="compact-customer-profile"><div class="profile-summary"><div><h2>'+esc(customer.company_name||customer.name)+'</h2>'+
   (customer.company_name?'<div class="profile-contact-name">'+esc(customer.name)+'</div>':'')+
-  '<div class="profile-contact-lines">'+(contact||'Contact details not entered')+'</div></div>'+
+  '<div class="profile-contact-lines">'+(contact||'Contact details not entered')+'</div>'+contactButtons(customer.email,customer.phone,customer.preferred_contact)+'</div>'+
   '<div class="profile-summary-metrics"><span><strong>'+customerInvoices.length+'</strong> documents</span><span><strong>'+linkedEvents.length+'</strong> events</span><span><strong>'+money(balance)+'</strong> outstanding</span></div></div>'+
   '<section class="profile-compact-section"><h3>Quotes & Invoices</h3><div class="profile-ledger">'+(invoiceRows||'<p class="profile-empty">No linked documents yet.</p>')+'</div></section>'+
   '<section class="profile-compact-section"><h3>Catering Events</h3><div class="profile-ledger">'+(eventRows||'<p class="profile-empty">No linked events yet.</p>')+'</div></section>'+
@@ -1767,21 +1879,21 @@ function scheduleEventFromCalendar(id){
 function unscheduledBookingPanel(){
  const records=(state.events||[]).filter(e=>!e.event_at&&e.status!=='cancelled');
  if(!records.length)return '';
- return '<section class="panel garnished-unscheduled-panel"><div class="unscheduled-heading"><h2>Needs Scheduling</h2><span>'+records.length+' order(s)</span></div>'+
- '<p class="small">These orders are saved but have no confirmed service date, so they cannot appear on a calendar day yet.</p>'+
+ return '<section class="panel garnished-unscheduled-panel"><div class="unscheduled-heading"><h2>Needs a Date</h2><span>'+records.length+(records.length===1?' order':' orders')+'</span></div>'+
+ '<p class="small">Set the event date to put these on the calendar.</p>'+
  records.map(e=>{
   const invoices=(state.invoices||[]).filter(i=>i.event_id===e.id);
   const inquiry=e.source_inquiry_id&&(state.garnished_inquiries||[]).find(q=>q.id===e.source_inquiry_id);
   const date=e.requested_event_date||inquiry?.event_date,time=e.requested_service_time||inquiry?.service_time;
   const requested=[date&&fmt(date),time].filter(Boolean).join(' · ');
   return '<div class="unscheduled-booking"><div><strong>'+esc(calendarCustomerName(e))+'</strong><div class="small">'+esc(e.title)+'</div>'+
-  '<div class="small">Date not set'+(invoices.length?' · '+invoices.map(i=>'Invoice '+esc(i.invoice_number)+' ('+esc(displayStatus(i.status))+')').join(' · '):'')+'</div>'+
+  (invoices.length?'<div class="small">'+invoices.map(i=>(i.document_type==='quote'?'Quote ':'Invoice ')+esc(i.invoice_number)+' ('+esc(displayStatus(i.status))+')').join(' · ')+'</div>':'')+
   (requested?'<div class="small">Customer requested '+esc(requested)+'</div>':'')+
-  '<div class="small">Invoice due date is not the catering service date.</div></div><button class="btn alt" type="button" data-schedule-event="'+esc(e.id)+'">Set Event Date</button></div>'
+  '</div><button class="btn alt" type="button" data-schedule-event="'+esc(e.id)+'">Set Event Date</button></div>'
  }).join('')+'</section>';
 }
 function planner(){
- const head=header('Calendar & Prep','','events')+studioTabs('planner');
+ const head=header(plannerMode==='prep'?'Event Prep':'Calendar','','events')+studioTabs('planner');
  if(plannerMode==='prep')return head+prepOverview();
  const day=selectedCalendarDate||dateKey(new Date()),events=state.events.filter(e=>e.status!=='cancelled'&&dateKey(e.event_at)===day),tasks=state.tasks.filter(t=>dateKey(t.due_at)===day&&t.status!=='done');
  const upcoming=state.events.filter(e=>e.event_at&&new Date(e.event_at)>=new Date()&&e.status!=='cancelled').sort((a,b)=>new Date(a.event_at)-new Date(b.event_at)).slice(0,7);
@@ -1796,7 +1908,7 @@ function prepOverview(){
  const today=dateKey(new Date()),past=events.filter(e=>e.event_at&&dateKey(e.event_at)<today).reverse(),current=events.filter(e=>!past.includes(e));
  const row=e=>{
   const ts=state.tasks.filter(t=>t.event_id===e.id),items=state.shopping_items.filter(i=>i.event_id===e.id);
-  return '<div class="item"><div><strong>'+esc(e.title)+'</strong><div class="muted">'+fmt(e.event_at)+' · '+esc(e.venue||'Venue to confirm')+' · '+esc(displayStatus(e.status))+'</div><div class="muted">'+ts.filter(t=>t.status==='done').length+' of '+ts.length+' tasks done · '+items.filter(i=>i.purchased).length+' of '+items.length+' items bought</div></div><div class="actions"><button class="btn alt" data-plan="'+esc(e.id)+'">Prep Plan</button><button class="btn alt" data-beo="'+esc(e.id)+'">Event Sheet</button></div></div>';
+  return '<div class="item prep-row"><div><strong>'+esc(e.title)+'</strong><div class="muted">'+fmt(e.event_at)+' · '+esc(e.venue||'Venue to confirm')+' · '+esc(displayStatus(e.status))+'</div><div class="muted">'+ts.filter(t=>t.status==='done').length+' of '+ts.length+' tasks done · '+items.filter(i=>i.purchased).length+' of '+items.length+' items bought</div></div><div class="actions"><button class="btn alt" data-plan="'+esc(e.id)+'">Prep Plan</button><button class="btn alt" data-beo="'+esc(e.id)+'">Event Sheet</button></div></div>';
  };
  return '<div class="panel">'+(current.map(row).join('')||'<p class="empty">No upcoming events. Add one to start its prep plan.</p>')+'</div>'+
   (past.length?'<div class="panel"><details class="fold"><summary>Past Events ('+past.length+')</summary><div>'+past.map(row).join('')+'</div></details></div>':'');
@@ -2034,7 +2146,7 @@ function invoiceList(){
  }).join('');
  return '<div class="page-head"><div><h1>Quotes & Invoices</h1></div><div class="actions"><details class="add-menu"><summary class="btn alt">Import</summary><div class="menu-pop"><button type="button" id="importPdfInvoice">From a PDF</button><button type="button" id="importInvoices">From a Spreadsheet (CSV)</button></div></details><button class="btn" data-new="invoices">+ Add Quote or Invoice</button></div></div>'+
  '<div class="panel"><div class="invoice-list-controls">'+
- '<div><label for="invoiceSearch">Find a Quote or Invoice</label><input type="search" id="invoiceSearch" placeholder="Customer or number" autocomplete="off"></div>'+
+ '<div><label for="invoiceSearch">Find a Quote or Invoice</label><input type="search" id="invoiceSearch" placeholder="Name or number" autocomplete="off"></div>'+
  '<div><label for="invoiceStatusFilter">Show</label><select id="invoiceStatusFilter">'+
  [['all','Everything'],['draft','Drafts'],['sent','Shared with Client'],['partial','Partially Paid'],['paid','Paid'],['overdue','Overdue'],['void','Void']].map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')+'</select></div></div>'+
  '<div id="invoiceListRows">'+(rows||'<p class="empty">No quotes or invoices yet.</p>')+'</div>'+
@@ -2352,7 +2464,7 @@ function newRecord(t,inquiryId=null){let forms={customers:field('First Name','fi
    if(saveButton){saveButton.disabled=false;saveButton.textContent='Save Invoice & Items'}
    throw saveError;
   }
-  closeModal();await load();view='invoices';render();toast('Invoice and '+entries.length+' food/service item(s) saved together');
+  closeModal();await load();view='invoices';render();toast(v.document_type==='quote'?'Quote saved':'Invoice saved');
   if(typeof newId==='string')openInvoice(newId);
  }else{await add(t,v);closeModal();toast('Saved to Garnished Catering')}
 }catch(err){toast('Unable to save: '+err.message)}}}
@@ -2370,13 +2482,18 @@ function openInvoice(id){
   '<span class="compact-invoice-price" role="cell">'+money(x.unit_price)+'</span>'+
   '<strong class="compact-invoice-amount" role="cell">'+money(Number(x.quantity)*Number(x.unit_price))+'</strong>'+
   '<button class="btn alt compact-invoice-edit" type="button" data-editline="'+esc(x.id)+'" aria-label="Edit '+esc(x.description)+'">Edit</button></div>').join('');
+ // The usual next step gets its own button: share a draft, or record a payment that is still owed.
+ const nextStep=i.status==='draft'?'share':invoiceNeedsPayment(i)?'pay':'';
+ const stepButton=(id,label,main)=>'<button class="btn'+(main?'':' alt')+'" type="button" id="'+id+'">'+label+'</button>';
+ const shareButton=stepButton('publishClientInvoice','Share with Client',true),payButton=stepButton('addPayment','Record Payment',nextStep==='pay');
  openModal((isQuote?'Quote ':'Invoice ')+i.invoice_number,
   '<div class="compact-invoice-preview">'+
   '<header class="invoice-overview"><div>'+statusPill(i.status)+'<h3>'+esc(person(i.customer_id))+'</h3>'+
   '<p>'+(ev?.event_at?'Event · '+fmt(ev.event_at):'Event date pending')+(ev?.title?' · '+esc(ev.title):'')+'</p></div>'+
   '<div class="invoice-overview-amount"><small>'+(isQuote?'Estimated Total':'Balance Due')+'</small><strong>'+money(isQuote?total:balance)+'</strong></div></header>'+
-  '<div class="invoice-command-bar"><button class="btn" id="editInvoice" type="button">Edit '+displayStatus(kind)+'</button>'+
-  '<button class="btn alt" id="invoiceActions" type="button" aria-expanded="false" aria-controls="invoiceActionList">Actions ▾</button></div>'+
+  '<div class="invoice-command-bar">'+(nextStep==='share'?shareButton:nextStep==='pay'?payButton:'')+
+  '<button class="btn'+(nextStep?' alt':'')+'" id="editInvoice" type="button">Edit '+displayStatus(kind)+'</button>'+
+  '<button class="btn alt" id="invoiceActions" type="button" aria-expanded="false" aria-controls="invoiceActionList">More ▾</button></div>'+
   '<div class="invoice-action-list" id="invoiceActionList" hidden>'+
   (activeBusiness?.owner_id===session?.user?.id&&i.customer_id?'<button class="btn alt" id="invoiceSendPortalEmail" type="button">Email Client</button>':'')+
   '<button class="btn alt" id="invoiceDirectPrint" type="button">Print</button>'+
@@ -2384,8 +2501,7 @@ function openInvoice(id){
   (i.customer_id?'<button class="btn alt" id="invoiceCustomerProfile" type="button">Customer Profile</button>':'')+
   '<button class="btn alt" id="addLine" type="button">Add Item</button>'+
   '<button class="btn alt" id="addManyLines" type="button">Add Several Items</button>'+
-  '<button class="btn alt" id="addPayment" type="button">Record Payment</button>'+
-  (i.status==='draft'?'<button class="btn alt" type="button" id="publishClientInvoice">Share with Client</button>':'')+'</div>'+
+  (nextStep==='pay'?'':payButton)+'</div>'+
   '<p class="compact-invoice-event">Issued '+fmt(i.issue_date)+' · Due '+fmt(i.due_date)+'</p>'+
   (invoiceFulfillmentSummary(i)?'<p class="compact-invoice-event"><strong>Fulfillment:</strong> '+esc(invoiceFulfillmentSummary(i))+'</p>':'')+
   '<div class="compact-invoice-section-title"><strong>Food & Services</strong><span>'+items.length+(items.length===1?' item':' items')+'</span></div>'+
@@ -2396,7 +2512,7 @@ function openInvoice(id){
   '<div><span>Paid</span><span>'+money(paid)+'</span></div>'+
   '<div class="compact-invoice-due"><span>'+(i.document_type==='quote'?'Estimated Total':'Balance Due')+'</span><strong>'+money(i.document_type==='quote'?total:balance)+'</strong></div>'+
   (Number(i.deposit_required)>0?'<div><span>Deposit Requested</span><span>'+money(i.deposit_required)+'</span></div>':'')+'</div>'+
-  (i.status==='draft'?'<p class="compact-invoice-private">Private draft. Client cannot see this invoice until you choose Actions → Share with client.</p>':'')+
+  (i.status==='draft'?'<p class="compact-invoice-private">Private draft. Your client can’t see it until you choose Share with Client.</p>':'')+
   '</div>');
  document.querySelector('#modal .dialog')?.classList.add('compact-invoice-dialog');
  if($('invoiceCustomerProfile'))$('invoiceCustomerProfile').onclick=()=>editCustomer(i.customer_id);
@@ -2418,7 +2534,7 @@ function openInvoice(id){
    if(!confirm('Make invoice '+i.invoice_number+' visible to the linked customer in their private portal? This does not send an email.'))return;
    const button=$('publishClientInvoice');button.disabled=true;button.textContent='Saving…';
    try{await update('invoices',id,{status:'sent'});openInvoice(id);toast('Invoice is now available in the linked customer portal. No email was sent.')}
-   catch(err){button.disabled=false;button.textContent='Make Visible to Client';toast('Could not update invoice: '+err.message)}
+   catch(err){button.disabled=false;button.textContent='Share with Client';toast('Could not update invoice: '+err.message)}
  };
  document.querySelectorAll('[data-editline]').forEach(button=>{
    button.onclick=()=>editInvoiceLine(id,button.dataset.editline,button);
@@ -3078,12 +3194,21 @@ async function markInquirySeen(x){
   if(inquiryInbox===box)await refreshGarnishedInquiries();
  }catch{if(inquiryInbox===box)toast('Couldn’t mark this request as seen. It is still marked New.')}
 }
+// One-tap Call, Text and Email for a request or customer. The way they prefer comes first.
+function contactButtons(email,phone,preferred){
+ const number=String(phone||'').replace(/[^\d+]/g,''),link=(href,label)=>'<a class="btn alt" href="'+esc(href)+'">'+label+'</a>';
+ const byPhone=number.length>6?link('tel:'+number,'Call')+link('sms:'+number,'Text'):'';
+ const byEmail=email?link('mailto:'+encodeURIComponent(email).replace(/%40/g,'@'),'Email'):'';
+ const buttons=/phone|text/i.test(preferred||'')?byPhone+byEmail:byEmail+byPhone;
+ return buttons?'<div class="actions contact-actions">'+buttons+'</div>':'';
+}
 function openGarnishedInquiry(id){
  const x=(state.garnished_inquiries||[]).find(x=>x.id===id);if(!x)return toast('Inquiry not found');
  const eventSources=new Map(state.events.map(event=>[event.id,event.source_inquiry_id]));
  const documents=state.invoices.filter(invoice=>invoiceSourceInquiry(invoice,eventSources.get(invoice.event_id))===id);
  const row=(label,v)=>v?'<div class="item"><strong>'+esc(label)+'</strong><span style="overflow-wrap:anywhere">'+esc(v)+'</span></div>':'';
- openModal('Quote Request · '+x.contact_name,
+ openModal('Request · '+x.contact_name,
+  contactButtons(x.email,x.phone,x.preferred_contact)+
   row('Submitted',new Date(x.created_at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))+
   row('Email',x.email)+row('Phone',x.phone)+row('Organization',x.organization)+
   row('Occasion',x.event_type)+row('Preferred Date',x.event_date?formatCalendarDate(x.event_date,{month:'short',day:'numeric',year:'numeric'}):'Not set yet')+
