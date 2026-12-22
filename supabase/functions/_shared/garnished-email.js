@@ -15,10 +15,16 @@ export const GARNISHED_EMAILS={
   note:'This invitation expires in seven days. If you weren’t expecting it, you can ignore this email.',fields:[],facts:[]},
  quote_ready:{name:'Quote Ready',when:'tap',subject:'Your Garnished Catering Quote Is Ready',button:'View My Quote',
   message:'Hi {First Name},\n\nYour quote is ready to look over. You can ask for changes or approve it online.',
-  fields:['First Name','Event','Event Date','Number','Total','Deposit'],facts:['Event','Event Date','Total','Deposit']},
+  fields:['First Name','Event','Event Date','Number','Total','Deposit','Good Through'],facts:['Event','Event Date','Total','Deposit','Good Through']},
+ quote_reminder:{name:'Quote Reminder',when:'tap',subject:'Your Quote Is Still Waiting',button:'View My Quote',
+  message:'Hi {First Name},\n\nJust checking in on your quote. You can ask for changes or approve it online. If you’ve already decided, please reply and let us know.',
+  fields:['First Name','Event','Event Date','Number','Total','Deposit','Good Through'],facts:['Event','Event Date','Total','Deposit','Good Through']},
  approved:{name:'Quote Approved',when:'tap',subject:'Thanks for Approving Your Quote',button:'See How to Pay',
   message:'Hi {First Name},\n\nThank you for approving your quote. To hold your date, pay the 50% deposit or the full amount by Venmo, Zelle, Cash App or Apple Pay.',
   fields:['First Name','Event','Event Date','Number','Total','Deposit','Balance','Due Date'],facts:['Event Date','Deposit','Balance','Due Date']},
+ deposit_reminder:{name:'Deposit Reminder',when:'tap',subject:'Hold Your Date with a 50% Deposit',button:'See How to Pay',
+  message:'Hi {First Name},\n\nA quick reminder that your date isn’t held yet. Pay the 50% deposit or the full amount by Venmo, Zelle, Cash App or Apple Pay. If you’ve already sent it, thank you, and please ignore this note.',
+  fields:['First Name','Event','Event Date','Number','Total','Deposit','Deposit Left','Paid'],facts:['Event','Event Date','Deposit Left','Total']},
  deposit_received:{name:'Deposit Received',when:'tap',subject:'Your Date Is Held',button:'View My Order',
   message:'Hi {First Name},\n\nWe have your deposit, so your date is held. Thank you!',
   fields:['First Name','Event','Event Date','Number','Total','Paid','Balance','Due Date'],facts:['Event Date','Paid','Balance','Due Date']},
@@ -27,7 +33,7 @@ export const GARNISHED_EMAILS={
   fields:['First Name','Event','Event Date','Number','Total','Paid','Balance','Due Date'],facts:['Event Date','Balance','Due Date']},
  receipt:{name:'Receipt',when:'tap',subject:'Your Garnished Catering Receipt',button:'View My Order',
   message:'Hi {First Name},\n\nThank you. Here’s the receipt for your payment.',
-  fields:['First Name','Event','Number','Payment','Payment Date','Paid By','Total','Paid','Balance'],facts:['Number','Payment','Payment Date','Paid By','Total','Paid','Balance']},
+  fields:['First Name','Event','Number','Receipt Number','Payment','Payment Date','Paid By','Total','Paid','Balance','Due Date'],facts:['Receipt Number','Number','Payment','Payment Date','Paid By','Total','Paid','Balance','Due Date']},
  event_details:{name:'Event Details',when:'tap',subject:'Your Event Details',button:'View My Order',
   message:'Hi {First Name},\n\nYour event is coming up. Please check these details and reply if anything has changed.',
   fields:['First Name','Event','Event Date','Event Time','Guests','Location'],facts:['Event','Event Date','Event Time','Guests','Location']},
@@ -36,8 +42,8 @@ export const GARNISHED_EMAILS={
   fields:['First Name','Event','Event Date'],facts:[]}
 };
 // Made-up order for previews and tests.
-export const GARNISHED_SAMPLE={'First Name':'Maya',Event:'Brooks Family Reunion','Event Date':'Sat, Feb 20, 2027','Event Time':'5:00 PM',Guests:'45',Location:'Sample Hall, 200 Example Ave',Number:'Quote 1058',Total:'$1,418.79',Deposit:'$709.40',Paid:'$709.40',Balance:'$709.39','Due Date':'Sat, Feb 13, 2027',Payment:'$709.40','Payment Date':'Tue, Dec 22, 2026','Paid By':'Venmo',Document:'quote 1058',Today:'Tuesday, December 22','Tasks Due':'2','Invoices Due':'1'};
-const GARNISHED_FACT_LABELS={Number:'Order','Tasks Due':'Tasks due or overdue','Invoices Due':'Unpaid invoices due today or earlier','Event Date':'Date','Event Time':'Time',Deposit:'50% deposit',Balance:'Balance','Due Date':'Balance due by',Paid:'Total paid',Payment:'This payment','Payment Date':'Received','Paid By':'Paid by'};
+export const GARNISHED_SAMPLE={'First Name':'Maya',Event:'Brooks Family Reunion','Event Date':'Sat, Feb 20, 2027','Event Time':'5:00 PM',Guests:'45',Location:'Sample Hall, 200 Example Ave',Number:'Quote 1058',Total:'$1,418.79',Deposit:'$709.40',Paid:'$709.40',Balance:'$709.39','Due Date':'Sat, Feb 13, 2027',Payment:'$709.40','Payment Date':'Tue, Dec 22, 2026','Paid By':'Venmo','Receipt Number':'1058-1','Good Through':'Tue, Jan 5, 2027','Deposit Left':'$709.40',Document:'quote 1058',Today:'Tuesday, December 22','Tasks Due':'2','Invoices Due':'1'};
+const GARNISHED_FACT_LABELS={Number:'Order','Tasks Due':'Tasks due or overdue','Invoices Due':'Unpaid invoices due today or earlier','Event Date':'Date','Event Time':'Time',Deposit:'50% deposit','Deposit Left':'Left to hold your date','Good Through':'Good through','Receipt Number':'Receipt',Balance:'Balance','Due Date':'Balance due by',Paid:'Total paid',Payment:'This payment','Payment Date':'Received','Paid By':'Paid by'};
 const GARNISHED_BLANKS={'First Name':'there',Event:'your event','Event Date':'a date to be set',Business:'Garnished Catering',Phone:'(901) 482-3096',Document:'quotes and invoices'};
 export const GARNISHED_FONTS={soft:"Cormorant,Georgia,'Times New Roman',serif",bookish:"'Libre Baskerville',Baskerville,Georgia,serif",modern:"Montserrat,Helvetica,Arial,sans-serif"};
 const emailEsc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -77,25 +83,36 @@ export function garnishedRestDue(invoice,event,zone){
  const day=new Intl.DateTimeFormat('en-CA',{timeZone:zone||'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(event.event_at));
  return garnishedDay(new Date(Date.parse(day+'T12:00:00Z')-7*86400000).toISOString().slice(0,10));
 }
-export const garnishedEventName=event=>/— approved$/.test(event?.title||'')?'':String(event?.title||'').trim();
-export function garnishedEmailValues({business,customer,invoice,items,payments,event}){
- const zone=business?.timezone,m=garnishedMoneyFacts(invoice,items,payments);
- const last=[...(payments||[])].sort((a,b)=>String(b.paid_at).localeCompare(String(a.paid_at)))[0];
+export // A quote's last day still counts, by the business's own calendar.
+const garnishedToday=zone=>new Intl.DateTimeFormat('en-CA',{timeZone:zone||'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const garnishedQuoteExpired=(invoice,zone)=>invoice?.document_type==='quote'&&Boolean(invoice.expires_on)&&invoice.expires_on<garnishedToday(zone);
+// A receipt covers one payment. It counts payments in the order they were recorded, so its number and totals never change later.
+export function garnishedReceiptFor(invoice,payments,id){
+ const list=[...(payments||[])].sort((a,b)=>String(a.created_at||a.paid_at).localeCompare(String(b.created_at||b.paid_at)));
+ const at=id?list.findIndex(p=>p.id===id):list.length-1;
+ return at<0?null:{payment:list[at],number:invoice.invoice_number+'-'+(at+1),payments:list.slice(0,at+1)};
+}
+const garnishedEventName=event=>/— approved$/.test(event?.title||'')?'':String(event?.title||'').trim();
+export function garnishedEmailValues({business,customer,invoice,items,payments,event,receipt}){
+ const zone=business?.timezone,r=receipt||garnishedReceiptFor(invoice||{},payments),last=r?.payment,m=garnishedMoneyFacts(invoice,items,receipt?receipt.payments:payments);
  return {'First Name':String(customer?.first_name||customer?.name||'').trim().split(/\s+/)[0],Event:garnishedEventName(event),'Event Date':garnishedDay(event?.event_at,zone),
   'Event Time':event?.event_at?new Date(event.event_at).toLocaleTimeString('en-US',{timeZone:zone||'America/Chicago',hour:'numeric',minute:'2-digit'}):'',
   Guests:event?.guest_count||'',Location:event?.address||event?.venue||'',Number:invoice?(invoice.document_type==='quote'?'Quote ':'Invoice ')+invoice.invoice_number:'',
-  Total:emailMoney(m.total),Deposit:emailMoney(m.deposit),Paid:emailMoney(m.paid),Balance:emailMoney(m.balance),'Due Date':m.balance>0?garnishedRestDue(invoice,event,zone):'',
+  Total:emailMoney(m.total),Deposit:emailMoney(m.deposit),'Deposit Left':emailMoney(Math.max(0,m.deposit-m.paid)),'Good Through':invoice?.document_type==='quote'?garnishedDay(invoice.expires_on,zone):'','Receipt Number':r?.number||'',Paid:emailMoney(m.paid),Balance:emailMoney(m.balance),'Due Date':m.balance>0?garnishedRestDue(invoice,event,zone):'',
   Payment:last?emailMoney(last.amount):'','Payment Date':garnishedDay(last?.paid_at,zone),'Paid By':last?.method||''};
 }
 // Returns why an email can't go out yet, or '' when it can.
-export function garnishedEmailBlocked(kind,{customer,invoice,items,payments,event,approval}){
+export function garnishedEmailBlocked(kind,{business,customer,invoice,items,payments,event,approval}){
  const m=garnishedMoneyFacts(invoice,items,payments),passed=event?.event_at&&Date.parse(event.event_at)<Date.now();
  if(!customer?.email)return 'Add the customer’s email first';
  if(!['sent','partial','paid','overdue'].includes(invoice?.status))return 'Share it with the client first';
- return {quote_ready:invoice.document_type!=='quote'?'Only for quotes':approval?'Already approved':!(m.total>0)?'Add items first':'',
+ const quote=invoice.document_type==='quote',open=!quote?'Only for quotes':approval?'Already approved':!(m.total>0)?'Add items first':garnishedQuoteExpired(invoice,business?.timezone)?'Expired. Extend it first':'';
+ const waiting=quote&&!approval&&!(m.paid>0)?'Not approved yet':'';
+ return {quote_ready:open,quote_reminder:open,
+  deposit_reminder:waiting||(!(m.total>0)?'Add items first':m.held?'The deposit is already in':''),
   approved:!approval?'Not approved yet':m.held?'The deposit is already in':'',
   deposit_received:m.held?'':'No 50% deposit recorded yet',
-  balance_reminder:invoice.document_type==='quote'&&!approval?'Not approved yet':m.balance>0?'':'Nothing is owed',
+  balance_reminder:waiting||(m.balance>0?'':'Nothing is owed'),
   receipt:m.paid>0?'':'No payment recorded yet',
   event_details:!event?.event_at?'Add an event date first':passed?'The event has passed':'',
   thank_you:passed?'':'The event hasn’t happened yet'}[kind]??'Unknown email';

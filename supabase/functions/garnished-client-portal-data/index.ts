@@ -21,7 +21,7 @@ Deno.serve(async req=>{
   const {data:customer}=await db.from("customers").select("id,name,company_name,address").eq("id",a.customer_id).eq("business_id",a.business_id).maybeSingle();
   if(!customer)continue;
   const {data:business}=await db.from("businesses").select("name,phone,email,client_approval_terms,pay_venmo,pay_zelle,pay_cashapp,pay_applepay,website,timezone,branding,accent_color,logo_url,cancellation_policy,invoice_footer").eq("id",a.business_id).maybeSingle();
-  const {data:invoices}=await db.from("invoices").select("id,invoice_number,status,document_type,issue_date,due_date,deposit_required,tax_amount,discount_amount,event_id,fulfillment_method,delivery_address_mode,delivery_address,delivery_place_name,client_order_details,payment_terms,payment_methods,reference_number").eq("business_id",a.business_id).eq("customer_id",a.customer_id).in("status",["sent","partial","paid","overdue"]).order("issue_date",{ascending:false}).limit(100);
+  const {data:invoices}=await db.from("invoices").select("id,invoice_number,status,document_type,issue_date,due_date,expires_on,deposit_required,tax_amount,discount_amount,event_id,fulfillment_method,delivery_address_mode,delivery_address,delivery_place_name,client_order_details,payment_terms,payment_methods,reference_number").eq("business_id",a.business_id).eq("customer_id",a.customer_id).in("status",["sent","partial","paid","overdue"]).order("issue_date",{ascending:false}).limit(100);
   if(invoices===null)return reply({error:"Unable to load client invoices"},500);
   const ids=(invoices||[]).map(i=>i.id);
   let items=[],payments=[],events=[],messages=[],approvals=[];
@@ -43,7 +43,7 @@ Deno.serve(async req=>{
   }
   accounts.push({customer:{name:customer.name,company_name:customer.company_name},business:business||{name:"Garnished Catering"},invoices:(invoices||[]).map(i=>({
    id:i.id,business_id:a.business_id,customer_id:a.customer_id,
-   invoice_number:i.invoice_number,status:i.status,document_type:i.document_type||"invoice",issue_date:i.issue_date,due_date:i.due_date,deposit_required:i.deposit_required,
+   invoice_number:i.invoice_number,status:i.status,document_type:i.document_type||"invoice",issue_date:i.issue_date,due_date:i.due_date,expires_on:i.expires_on,deposit_required:i.deposit_required,
    approval_terms:business?.client_approval_terms||null,
    event_at:events.find(e=>e.id===i.event_id)?.event_at||null,event_title:events.find(e=>e.id===i.event_id)?.title||null,guest_count:events.find(e=>e.id===i.event_id)?.guest_count||null,
    payment_terms:i.payment_terms,payment_methods:i.payment_methods,reference_number:i.reference_number,

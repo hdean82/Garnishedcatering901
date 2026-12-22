@@ -367,8 +367,6 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
 .unscheduled-booking .btn{flex:none;min-height:40px;font-size:13px}
 
 /* Invoices and messages */
-.invoice-list-controls{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:16px;margin-bottom:14px}.invoice-list-controls label{margin-top:0}
-.invoice-search-row .doc-money{margin-left:auto;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .doc-money strong{font-size:16px}
 .doc-title{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px}
 .message-layout{display:grid;grid-template-columns:minmax(200px,.8fr) minmax(0,1.8fr);gap:20px;align-items:start}
@@ -570,7 +568,6 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
  .metric{font-size:24px}
  .cols,.studio-plan-layout{gap:0}
  .message-layout{grid-template-columns:minmax(0,1fr);gap:0}
- .invoice-list-controls{grid-template-columns:minmax(0,1fr);gap:0}.invoice-list-controls>div+div label{margin-top:12px}
  #modal{padding:0;align-items:flex-end}
  .dialog,.dialog.compact-invoice-dialog,.dialog.compact-customer-dialog{width:100%;max-height:calc(100dvh - 20px);border-radius:0}
  .dialog>.actions:first-child{padding:12px 16px}#modalBody{padding:16px 16px calc(22px + env(safe-area-inset-bottom))}
@@ -584,7 +581,6 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
  .compact-invoice-head,.compact-invoice-row{grid-template-columns:minmax(0,1fr) 30px 78px 50px;gap:8px}
  :is(.compact-invoice-head,.compact-invoice-row)>:nth-child(3){display:none}
  .item{align-items:flex-start;gap:12px}.unscheduled-booking{align-items:flex-start;flex-direction:column}
- .invoice-search-row{flex-wrap:wrap}.invoice-search-row>div:first-child{flex:1 1 100%}.invoice-search-row .doc-money{margin:0;text-align:left;flex:1}.invoice-search-row{align-items:center;gap:8px 12px}
  .studio-event-row{gap:12px}
  #modalBody>.item>strong:first-child{width:108px}
  .client-invoice>summary{align-items:flex-start}
@@ -728,8 +724,6 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
  :root[data-mode=team] .studio-event-date{width:42px}
  :root[data-mode=team] .studio-event-row{gap:12px}
  :root[data-mode=team] #app .panel{padding:16px 14px}
- :root[data-mode=team] #app .invoice-list-controls{grid-template-columns:minmax(0,1fr) 132px;gap:8px}
- :root[data-mode=team] #app .invoice-list-controls label{margin-top:0}
  :root[data-mode=team] #app .btn,:root[data-mode=team] #app :is(.item,.studio-event-row,.inquiry-inbox-tools,.unscheduled-booking) .btn,:root[data-mode=team] #app .link-button{min-height:44px}
  :root[data-mode=team] .team-mobile-bar button{min-height:62px;gap:4px;border-top:0;font-size:12px}
  :root[data-mode=team] .team-mobile-bar button svg{box-sizing:content-box;padding:3px 13px;border-radius:99px}
@@ -750,8 +744,6 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
  :root[data-mode=team] #app .item{align-items:center}
  :root[data-mode=team] #app .item>div:first-child{flex:1}
  :root[data-mode=team] #app .item:has([data-customer-edit])>.actions{flex-direction:row-reverse;gap:2px}
- :root[data-mode=team] #app .invoice-search-row{flex-wrap:nowrap}
- :root[data-mode=team] #app .invoice-search-row .doc-money{flex:none;margin-left:auto;text-align:right}
  :root[data-mode=team] #app .prep-row{flex-wrap:wrap}
  :root[data-mode=team] #app .prep-row>div:first-child{flex:1 1 100%}
  :root[data-mode=team] #app .prep-row>.actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
@@ -761,7 +753,6 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
  :root[data-mode=team] #modeBadge{font-size:25px}
 }
 @media print{:root[data-mode=team] body::before,:root[data-mode=team] body::after{display:none!important}}
-@media(max-width:360px){:root[data-mode=team] #app .invoice-list-controls{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:340px){.order-step-hint{display:none}:root[data-mode=team] #app .page-head h1{font-size:29px}}
 /* New quote or invoice, in three steps */
 .invoice-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 14px;padding:0;list-style:none}
@@ -792,8 +783,46 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
  .invoice-dates{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
  [data-invoice-step] .invoice-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
  [data-invoice-step] .invoice-shortcuts .btn{min-height:44px;padding:6px 2px;font-size:12.5px;white-space:nowrap}
+ [data-invoice-step] .invoice-shortcuts #openFoodGroups{grid-column:1/-1}
 }
 @media(max-width:374px){.invoice-dates{grid-template-columns:minmax(0,1fr)}[data-invoice-step] .invoice-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Money: tabs, reminders, receipts and food groups */
+.money-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:12px;border:1px solid var(--line);border-radius:18px;background:var(--paper);overflow:hidden}
+.money-tabs button{display:grid;justify-items:center;align-content:start;gap:2px;min-height:72px;padding:9px 1px 8px;border:0;border-left:1px solid var(--line);background:none;color:var(--muted);font:600 12px/1.2 var(--sans)}
+.money-tabs button:first-child{border-left:0}.money-tabs button:not([aria-pressed=true]):hover{background:var(--wash)}.money-tabs button:focus-visible{outline-offset:-4px;border-radius:16px}
+.money-tabs b{font:500 22px/1.15 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}
+.money-tabs [aria-pressed=true],.money-tabs [aria-pressed=true] b{background:var(--rosemary);color:#fff}
+#invoiceSearch{width:100%}
+.money-sum{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:12px 0 4px;font-size:14px;color:var(--muted)}.money-sum strong{flex:none;font:600 19px/1.3 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}
+.money-row{position:relative;padding:13px 0;border-top:1px solid var(--line)}.money-row[hidden]{display:none}.money-row:hover{background:var(--wash)}
+.money-row>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.money-row>div>:first-child{min-width:0;overflow-wrap:anywhere}.money-row>div>:last-child:not(:first-child){flex:none;text-align:right;font-variant-numeric:tabular-nums}
+.money-row strong{font-size:15px;color:var(--ink)}.money-row .muted{font-size:13.5px}.money-row .doc-title .pill{display:none}.money-searching .doc-title .pill{display:inline-block}
+.money-row .money-foot{align-items:center;min-height:24px;margin-top:4px;font-size:13.5px;color:var(--muted)}
+:root[data-mode=team] #app .money-row .btn{min-height:40px;padding:7px 14px;font-size:13.5px;white-space:nowrap}
+.money-row [data-money-act]{position:relative;z-index:1}
+:root[data-mode=team] #app .money-row [data-openinvoice]{position:static;display:block;height:0;line-height:0;width:0;min-width:0;min-height:0;padding:0;border:0;background:none;font-size:0}
+.money-late{color:var(--alert);font-weight:600}.money-soon{color:var(--amber);font-weight:600}
+.money-facts{margin:0 0 14px;padding:2px 14px;border:1px solid var(--line);border-radius:12px}.money-facts div{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.money-facts div:first-child{border:0}.money-facts dt{color:var(--muted)}.money-facts dd{margin:0;text-align:right;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.money-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.money-actions>.btn:first-child{grid-column:1/-1}
+.money-done{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding:13px 14px;border-radius:12px;background:var(--tint)}.money-done i{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:var(--rosemary);color:#fff;font-style:normal}.money-done strong,.money-done span{display:block;overflow-wrap:anywhere}.money-done span{font-size:13.5px}
+.money-picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 8px}.money-picks.two{grid-template-columns:1fr 1fr}
+.money-picks button{min-height:44px;padding:6px 2px;border:1px solid #bfcab9;border-radius:12px;background:var(--paper);color:var(--deep);font:600 13px/1.2 var(--sans)}.money-picks [aria-pressed=true]{border-color:var(--rosemary);background:var(--tint)}
+.invoice-expires{margin-top:14px}
+.payment-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.payment-row strong,.payment-row span{display:block}.payment-row span{color:var(--muted);font-size:13px}.payment-row>div{min-width:0;overflow-wrap:anywhere}:root[data-mode=team] .payment-row .btn{flex:none;min-height:40px;padding:7px 14px;font-size:13px}
+.group-card{padding:12px 0;border-top:1px solid var(--line)}.group-card>div{display:flex;align-items:center;justify-content:space-between;gap:10px}.group-card strong{min-width:0;font-size:16px;color:var(--ink);overflow-wrap:anywhere}#app .group-card p,#modalBody .group-card p{margin:2px 0 0;font-size:13.5px;color:var(--muted);overflow-wrap:anywhere}
+.group-card .btn{flex:none}
+.group-food{display:grid;grid-template-columns:minmax(0,1fr) 62px 94px;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}.group-food strong,.group-food small{display:block;overflow-wrap:anywhere}.group-food strong{font-size:14.5px;color:var(--ink)}.group-food small{font-size:12.5px;color:var(--muted)}.group-food input{width:100%;min-width:0;padding-inline:9px;text-align:right}.group-food-head{padding:4px 0;border:0}.group-food-head small+small{text-align:right}
+.group-price-needed{border-color:var(--amber)!important;background:var(--amber-bg)!important}
+.group-edit-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 44px;gap:6px;margin-top:8px}.group-edit-row :is(input,select){width:100%;min-width:0;padding-inline:10px}.group-edit-row button{min-height:44px;border:0;background:none;color:var(--muted);font-size:22px}
+.invoice-item-panel.picking>:not(#foodGroupPicker){display:none!important}
+.doc-receipt{--b:#3e552d;--h:"Libre Baskerville",Baskerville,Georgia,serif;max-width:560px;margin:auto;color:#364238;font:400 13.5px/1.5 var(--sans);overflow-wrap:anywhere}
+.doc-receipt header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:2px solid var(--b)}.doc-receipt header>div{text-align:right}
+:is(#modalBody,#invoicePrint) .doc-receipt h2{margin:0;font:400 24px/1.1 var(--h);color:#233026}
+.dr-big{margin:16px 0 14px}.dr-big strong{display:block;font:600 34px/1.2 var(--sans);letter-spacing:-.02em;color:#233026;font-variant-numeric:tabular-nums}
+.doc-receipt dl{margin:0;border-top:1px solid #dfe5d9}.doc-receipt dl div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid #dfe5d9;break-inside:avoid}.doc-receipt dt{color:#59665a}.doc-receipt dd{margin:0;text-align:right;font-weight:600;color:#233026}
+:is(#modalBody,#invoicePrint) .doc-receipt footer{margin-top:16px;text-align:center;font-size:12.5px;white-space:pre-line}
+@media(max-width:340px){.money-tabs button{font-size:11.5px}.group-food{grid-template-columns:minmax(0,1fr) 54px 84px;gap:6px}}
 
 /* Branding and Emails */
 :root[data-mode=team] #app .settings-tabs{flex-wrap:wrap;overflow:visible}
@@ -1240,15 +1269,16 @@ async function load(){
      const sort=t==='invoice_items'?'position.asc':t==='payments'?'paid_at.desc':t==='garnished_client_approvals'?'approved_at.desc':t==='garnished_client_message_reads'?'last_read_at.desc':'created_at.desc';
      return [t,await req('/rest/v1/'+t+'?select=*&'+(t==='businesses'?'id':'business_id')+'=eq.'+scope+'&order='+sort)];
     }));
-    const [menu,invites,clientInvites,emailTemplates,emailLog]=await Promise.all([
+    const [menu,foodGroups,invites,clientInvites,emailTemplates,emailLog]=await Promise.all([
      req('/rest/v1/garnished_menu_items?select=*&business_id=eq.'+scope+'&order=category.asc,name.asc').catch(()=>[]),
+     req('/rest/v1/garnished_food_groups?select=*&business_id=eq.'+scope+'&order=name.asc').catch(()=>[]),
      req('/rest/v1/business_invites?select=*&business_id=eq.'+scope+'&order=created_at.desc').catch(()=>[]),
      req('/rest/v1/garnished_client_invites?select=*&business_id=eq.'+scope+'&order=created_at.desc').catch(()=>[]),
      req('/rest/v1/garnished_email_templates?select=*&business_id=eq.'+scope).catch(()=>[]),
-     req('/rest/v1/garnished_email_log?select=invoice_id,kind,test,status,created_at&business_id=eq.'+scope+'&test=eq.false&order=created_at.desc&limit=1000').catch(()=>[])
+     req('/rest/v1/garnished_email_log?select=invoice_id,payment_id,kind,test,status,created_at&business_id=eq.'+scope+'&test=eq.false&order=created_at.desc&limit=1000').catch(()=>[])
     ]);
     if(!sameUser()||inquiryInbox!==box)return;
-    Object.assign(state,Object.fromEntries(pairs),{garnished_menu_items:menu,business_invites:invites,garnished_client_invites:clientInvites,garnished_email_templates:emailTemplates,garnished_email_log:emailLog});
+    Object.assign(state,Object.fromEntries(pairs),{garnished_menu_items:menu,garnished_food_groups:foodGroups,business_invites:invites,garnished_client_invites:clientInvites,garnished_email_templates:emailTemplates,garnished_email_log:emailLog});
     box.membershipReady=true;studioCoreStatus='ready';
    }catch(err){if(!sameUser()||inquiryInbox!==box)return;studioCoreStatus='failed'}
    if(view==='inquiries'){paintInquiryInbox();refreshClientMessageBell()}else render();
@@ -1342,7 +1372,6 @@ async function add(t,obj){const made=await req('/rest/v1/'+t,'POST',{business_id
 async function update(t,id,obj){await req('/rest/v1/'+t+'?id=eq.'+encodeURIComponent(id),'PATCH',obj);await load()}
 async function remove(t,id){if(!confirm('Delete this record?'))return;await req('/rest/v1/'+t+'?id=eq.'+encodeURIComponent(id),'DELETE');await load()}
 function displayStatus(value){return String(value??'').replace(/_/g,' ').replace(/\b[a-z]/g,c=>c.toUpperCase())}
-function statusPill(status){return '<span class="pill" data-tone="'+esc(status)+'">'+esc(status==='sent'?'Shared with Client':status==='partial'?'Partially Paid':displayStatus(status))+'</span>'}
 function person(id){return state.customers.find(x=>x.id===id)?.name||'Unassigned'}function invoiceTotal(id){const raw=state.invoice_items.filter(x=>x.invoice_id===id).reduce((n,x)=>n+Number(x.quantity)*Number(x.unit_price),0)+(Number(state.invoices.find(x=>x.id===id)?.tax_amount)||0)-(Number(state.invoices.find(x=>x.id===id)?.discount_amount)||0);return Math.max(0,raw)}function invoicePaid(id){return state.payments.filter(x=>x.invoice_id===id).reduce((n,x)=>n+Number(x.amount),0)}function setTeamMenu(open){
  const visible=Boolean(open&&TEAM_MODE&&session?.access_token&&businessId);
  $('app')?.classList.toggle('team-menu-open',visible);
@@ -1464,7 +1493,8 @@ function studioTabs(section){
 }
 function openStudioTab(key){
  const [page,mode]=key.split(':');
- if(mode)plannerMode=mode;
+ if(page==='invoices'){if(mode)Object.assign(invoiceSearchState,{text:'',tab:mode})}
+ else if(mode)plannerMode=mode;
  navigateStudio(page);
 }
 function studioNavCount(key){
@@ -1517,10 +1547,35 @@ function header(t,sub,button){
  return '<div class="page-head"><div><h1>'+t+'</h1>'+(sub?'<p>'+sub+'</p>':'')+'</div>'+(button?'<button class="btn" data-new="'+button+'">+ Add '+names[button]+'</button>':'')+'</div>';
 }
 
+// Where an order stands. This comes from approval and recorded payments, so nobody has to keep a status up to date.
+const MONEY_TABS=[['drafts','Drafts'],['waiting','Waiting'],['deposit','Deposit Due'],['balance','Balance Due'],['paid','Paid']];
+const studioToday=()=>garnishedToday(activeBusiness?.timezone);
+const addDays=(day,n)=>new Date(Date.parse(day+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
+const daysUntil=day=>Math.round((Date.parse(day+'T12:00:00Z')-Date.parse(studioToday()+'T12:00:00Z'))/86400000);
+const shortDay=day=>garnishedDay(day,activeBusiness?.timezone,{month:'short',day:'numeric',...(String(day).slice(0,4)===studioToday().slice(0,4)?{}:{year:'numeric'})});
+const invoiceApproval=id=>(state.garnished_client_approvals||[]).find(x=>x.invoice_id===id);
+function invoiceMoney(i){return garnishedMoneyFacts(i,state.invoice_items.filter(x=>x.invoice_id===i.id),state.payments.filter(x=>x.invoice_id===i.id))}
+function moneyTab(i,m=invoiceMoney(i)){
+ if(i.status==='void')return 'void';
+ if(i.status==='draft')return 'drafts';
+ // Marked Paid by hand, with no payments entered.
+ if(i.status==='paid'&&!m.paid)return 'paid';
+ if(i.document_type==='quote'&&!m.paid&&!invoiceApproval(i.id))return 'waiting';
+ return m.balance<=0?'paid':m.held?'balance':'deposit';
+}
+// The day the rest is due: 7 days before the event, or the document's own due date.
+function restDueDay(i){
+ const event=state.events.find(x=>x.id===i.event_id);
+ if(!event?.event_at)return i.due_date||'';
+ return addDays(new Intl.DateTimeFormat('en-CA',{timeZone:activeBusiness?.timezone||'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(event.event_at)),-7);
+}
+const quoteExpired=i=>!invoiceApproval(i.id)&&garnishedQuoteExpired(i,activeBusiness?.timezone);
+function moneyPill(i,tab=moneyTab(i)){
+ const [tone,label]=tab==='waiting'?(quoteExpired(i)?['overdue','Expired']:['sent','Waiting']):{drafts:['draft','Draft'],deposit:['sent','Deposit Due'],balance:['partial','Balance Due'],paid:['paid','Paid'],void:['void','Void']}[tab];
+ return '<span class="pill" data-tone="'+tone+'">'+label+'</span>';
+}
 function invoiceNeedsPayment(invoice){
- return invoice.document_type!=='quote' &&
-  ['sent','partial','overdue'].includes(invoice.status) &&
-  invoiceTotal(invoice.id)>invoicePaid(invoice.id);
+ return invoice.document_type!=='quote'&&['deposit','balance'].includes(moneyTab(invoice));
 }
 function reminderCenter(later=[]){
  const nowMs=Date.now(),dayMs=86400000,soonMs=nowMs+dayMs;
@@ -1576,9 +1631,9 @@ function orderPath(upcoming,due,remaining){
  const step=(n,tab,title,count,detail,hint)=>'<button type="button" class="order-step'+(count?' has-work':'')+'" data-studio-tab="'+tab+'"><span class="order-step-top"><span class="order-step-num" aria-hidden="true">'+n+'</span>'+title+'</span><span class="order-step-count">'+(count===null?'—':count)+'</span><span class="order-step-detail">'+detail+'</span><span class="order-step-hint">'+hint+'</span></button>';
  return '<nav class="order-path" aria-label="Order Steps">'+
   step(1,'inquiries','Requests',requests,requests===null?'Owner or manager only':fresh?fresh+' new':'Waiting on a reply','Reply and set a date')+
-  step(2,'invoices','Quotes',quotes.length,drafts?drafts+' to finish':'Waiting on a yes','Send it and get a yes')+
+  step(2,quotes.length>drafts?'invoices:waiting':'invoices:drafts','Quotes',quotes.length,drafts?drafts+' to finish':'Waiting on a yes','Send it and get a yes')+
   step(3,'planner:calendar','Upcoming Events',upcoming.length,thisWeek?thisWeek+' this week':'None this week','Prep, shop and serve')+
-  step(4,'invoices','Payments Due',due.length,due.length?money(remaining)+' owed':'Nothing owed','Collect and mark paid')+
+  step(4,due.some(i=>moneyTab(i)==='balance')?'invoices:balance':'invoices:deposit','Payments Due',due.length,due.length?money(remaining)+' owed':'Nothing owed','Collect and mark paid')+
  '</nav>';
 }
 function dashboard(){
@@ -2009,7 +2064,71 @@ function settingsPage(){
  (owner?'<button class="btn" type="submit">Save Reminder Choices</button>':'')+'</form></details></div>'+
  '<div class="panel"><div class="panel-head"><h2>Use It Like an App</h2><button class="btn alt" id="homeInstall">Add to Home Screen</button></div><p class="small">App version '+esc(GARNISHED_BUILD)+'</p></div>';
 }
-function catalogPage(){return header('Settings')+studioTabs('settings')+menuCatalogPanel()}
+function catalogPage(){return header('Settings')+studioTabs('settings')+foodGroupsPanel()+menuCatalogPanel()}
+const isStudioManager=()=>isStudioOwner()||(state.business_members||[]).some(m=>m.user_id===session?.user?.id&&m.role==='manager');
+const groupFoods=g=>(Array.isArray(g.items)?g.items:[]).map(x=>x.name).join(', ');
+function foodGroupsPanel(){
+ const groups=state.garnished_food_groups||[],edit=isStudioManager();
+ return '<section class="panel" id="foodGroups"><div class="panel-head"><h2>Food Groups</h2>'+(edit?'<button type="button" class="btn" data-group-edit="">+ New Group</button>':'')+'</div>'+
+ '<p class="small">Foods you often serve together. Groups have no prices; you set those on each quote.</p>'+
+ (groups.map(g=>'<div class="group-card"><div><strong>'+esc(g.name)+'</strong>'+(edit?'<button type="button" class="btn alt" data-group-edit="'+esc(g.id)+'" aria-label="Edit '+esc(g.name)+'">Edit</button>':'')+'</div><p>'+esc(groupFoods(g))+'</p></div>').join('')||'<p class="small">No groups yet.</p>')+'</section>';
+}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-group-edit]');if(b)editFoodGroup(b.dataset.groupEdit)});
+function editFoodGroup(id){
+ const g=(state.garnished_food_groups||[]).find(x=>x.id===id);
+ const options=chosen=>[...invoiceCategoryOptions(),...(invoiceCategoryOptions().some(([v])=>v===chosen)?[]:[[chosen,displayStatus(chosen)]])].map(([v,n])=>'<option value="'+esc(v)+'"'+(v===chosen?' selected':'')+'>'+esc(n)+'</option>').join('');
+ const row=(x={name:'',category:'Entree'})=>'<div class="group-edit-row"><input data-group-name aria-label="Food" maxlength="180" list="groupSaved" placeholder="Food" value="'+esc(x.name)+'"><select data-group-category aria-label="Category">'+options(x.category||'Other')+'</select><button type="button" data-group-remove aria-label="Remove food">×</button></div>';
+ openModal(g?'Edit Food Group':'New Food Group','<form id="groupForm"><label for="groupName">Group Name</label><input id="groupName" maxlength="80" required placeholder="e.g. Backyard BBQ" value="'+esc(g?.name||'')+'">'+
+ '<span class="brand-label">Foods</span><div id="groupRows">'+(g?.items?.length?g.items.map(row):[row(),row()]).join('')+'</div><datalist id="groupSaved">'+activeMenuItems().map(x=>'<option value="'+esc(x.name)+'">').join('')+'</datalist>'+
+ '<div class="actions" style="margin-top:10px"><button type="button" class="btn alt" id="groupAddFood">+ Add Food</button></div><p class="small">No prices here. Quotes you already made won’t change.</p>'+
+ '<div class="invoice-step-bar"><button class="btn" type="submit" id="groupSave">Save Group</button>'+(g?'<button type="button" class="btn alt" id="groupDelete">Delete</button>':'')+'</div></form>');
+ const rows=$('groupRows');
+ $('groupAddFood').onclick=()=>{if(rows.children.length>=30)return toast('Maximum 30 foods in a group');rows.insertAdjacentHTML('beforeend',row({name:'',category:'Side dish'}));rows.lastElementChild.querySelector('input').focus()};
+ rows.onclick=e=>{if(e.target.closest('[data-group-remove]'))e.target.closest('.group-edit-row').remove()};
+ rows.onchange=e=>{const saved=e.target.matches('[data-group-name]')&&activeMenuItems().find(x=>x.name===e.target.value),pick=saved&&e.target.nextElementSibling;if(pick&&[...pick.options].some(o=>o.value===saved.category))pick.value=saved.category};
+ const table='/rest/v1/garnished_food_groups',where='?id=eq.'+encodeURIComponent(id)+'&business_id=eq.'+encodeURIComponent(businessId);
+ const run=async(button,work,done)=>{button.disabled=true;try{await work();closeModal();await load();toast(done)}catch(err){button.disabled=false;toast('Could not save: '+err.message)}};
+ $('groupForm').onsubmit=e=>{e.preventDefault();
+  const name=$('groupName').value.trim(),items=[...rows.children].map(r=>({name:r.querySelector('[data-group-name]').value.trim(),category:r.querySelector('[data-group-category]').value})).filter(x=>x.name);
+  if(!name||!items.length)return toast('Add a group name and at least one food');
+  run($('groupSave'),()=>g?req(table+where,'PATCH',{name,items,updated_at:now()}):req(table,'POST',{business_id:businessId,name,items}),'Food group saved');
+ };
+ if($('groupDelete'))$('groupDelete').onclick=()=>{if(confirm('Delete the '+g.name+' group? Quotes you already made won’t change.'))run($('groupDelete'),()=>req(table+where,'DELETE'),'Food group deleted')};
+}
+// Choosing a group while adding food. Prices always start empty, and nothing typed here is saved to the group.
+const FOOD_GROUP_PICKER='<div id="foodGroupPicker" hidden></div>',FOOD_GROUP_BUTTON='<button type="button" class="btn alt" id="openFoodGroups">+ Food Group</button>';
+function wireFoodGroupPicker(existingDocument,addLines){
+ const host=$('foodGroupPicker'),open=$('openFoodGroups');if(!host||!open)return;
+ const panel=host.closest('.invoice-item-panel'),show=on=>{host.hidden=!on;panel.classList.toggle('picking',on);if(on)panel.scrollIntoView({block:'nearest'})};
+ const guests=()=>state.events.find(x=>x.id===(existingDocument?existingDocument.event_id:val('event_id')))?.guest_count||'';
+ const list=()=>{
+  const groups=state.garnished_food_groups||[];show(true);
+  host.innerHTML='<h2>Add a Food Group</h2>'+(groups.map(g=>'<div class="group-card"><div><strong>'+esc(g.name)+'</strong><button type="button" class="btn alt" data-group-pick="'+esc(g.id)+'" aria-label="Choose '+esc(g.name)+'">Choose</button></div><p>'+esc(groupFoods(g))+'</p></div>').join('')||'<p>No groups yet. Add them in Settings, under Food & Prices.</p>')+'<div class="actions"><button type="button" class="btn alt" id="groupCancel">Cancel</button></div>';
+  $('groupCancel').onclick=()=>show(false);
+  host.querySelectorAll('[data-group-pick]').forEach(b=>b.onclick=()=>price(groups.find(g=>g.id===b.dataset.groupPick),'one'));
+ };
+ const price=(g,way)=>{
+  const number=(id,label,value,extra)=>'<div><label for="'+id+'">'+label+'</label><input id="'+id+'" type="number" inputmode="decimal" min="0" step="any" value="'+esc(value)+'" '+extra+' style="width:100%"></div>';
+  host.innerHTML='<h2>'+esc(g.name)+'</h2>'+(way==='one'?'<p class="small">'+esc(groupFoods(g))+'</p>':'')+'<div class="money-picks two" role="group" aria-label="Price for This Event">'+[['one','One Price'],['each','Price Each Food']].map(([k,n])=>'<button type="button" data-group-way="'+k+'" aria-pressed="'+(k===way)+'">'+n+'</button>').join('')+'</div>'+
+  (way==='one'?'<div class="invoice-line-values">'+number('groupGuests','Guests',guests(),'')+number('groupPrice','Price per Guest','','data-group-price placeholder="$"')+'</div>':
+  '<div class="group-food group-food-head"><small>Food</small><small>Qty</small><small>Price each</small></div>'+g.items.map(x=>'<div class="group-food"><div><strong>'+esc(x.name)+'</strong><small>'+esc(displayStatus(x.category||'Other'))+'</small></div><input type="number" inputmode="decimal" min="0" step="any" value="1" data-group-qty aria-label="Quantity of '+esc(x.name)+'"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="$" data-group-price aria-label="Price of '+esc(x.name)+'"></div>').join(''))+
+  '<p class="small" id="groupNote"></p><div class="money-actions"><button type="button" class="btn" id="groupUse">Add These Foods</button><button type="button" class="btn alt" id="groupBack" style="grid-column:1/-1">Back to Groups</button></div>';
+  const prices=[...host.querySelectorAll('[data-group-price]')],paint=()=>{let empty=0;prices.forEach(x=>{const blank=x.value.trim()==='';empty+=blank;x.classList.toggle('group-price-needed',blank)});$('groupNote').textContent=empty?(prices.length>1?empty+(empty===1?' food still needs':' foods still need')+' a price. Type 0 if it’s included.':'Set the price for this event.'):'Nothing is saved to the group.'};
+  host.oninput=paint;paint();
+  host.querySelectorAll('[data-group-way]').forEach(b=>b.onclick=()=>price(g,b.dataset.groupWay));$('groupBack').onclick=list;
+  $('groupUse').onclick=()=>{
+   const blank=prices.find(x=>x.value.trim()===''||!(Number(x.value)>=0)||Number(x.value)>10000000);
+   if(blank){blank.focus();return toast('Enter a price. Type 0 if it’s included.')}
+   const amounts=way==='one'?[$('groupGuests')]:[...host.querySelectorAll('[data-group-qty]')],bad=amounts.find(x=>!(Number(x.value)>0));
+   if(bad){bad.focus();return toast(way==='one'?'Enter the number of guests':'Enter a quantity above zero')}
+   const lines=way==='one'?[{description:g.name+': '+groupFoods(g),item_category:'Menu package',quantity:Number(amounts[0].value),unit_price:Number(prices[0].value)}]:
+    g.items.map((x,n)=>({description:x.name,item_category:x.category||'Other',quantity:Number(amounts[n].value),unit_price:Number(prices[n].value)}));
+   if(lines[0].description.length>500)return toast('That group is too long for one line. Choose Price Each Food.');
+   if(addLines(lines)){show(false);toast(g.name+' added')}
+  };
+ };
+ open.onclick=list;
+}
 async function saveBusinessSettings(e){
  e.preventDefault();if(activeBusiness?.owner_id!==session?.user?.id)return toast('Only the owner can update settings');
  const keys=['name','phone','email','address','website','service_area','business_description','business_hours','invoice_footer','client_approval_terms','default_payment_terms','default_payment_methods','pay_venmo','pay_zelle','pay_cashapp','pay_applepay','cancellation_policy','tax_registration','timezone','currency_code'],patch={};
@@ -2355,50 +2474,104 @@ function openInvoiceImport(){
   }
  };}
 
+const REMINDER_KINDS={waiting:'quote_reminder',deposit:'deposit_reminder',balance:'balance_reminder'};
+const invoiceSearchState={text:'',tab:'',userId:null,workspaceId:null};
 function invoiceList(){
- const rows=state.invoices.map(i=>{
-  const customer=person(i.customer_id),isQuote=i.document_type==='quote',balance=isQuote?0:Math.max(0,invoiceTotal(i.id)-invoicePaid(i.id));
-  const documentLabel=isQuote?'Quote':'Invoice';
-  return '<div class="item invoice-search-row" data-filter="'+esc((documentLabel+' '+i.invoice_number+' '+customer).toLowerCase())+'" data-status="'+esc(i.status)+'">'+
-   '<div><div class="doc-title"><strong>'+esc(customer)+'</strong>'+statusPill(i.status)+'</div>'+
-   '<div class="muted">'+documentLabel+' '+esc(i.invoice_number)+(i.due_date?' · Due '+fmt(i.due_date):'')+'</div></div>'+
-   '<div class="doc-money"><strong>'+money(invoiceTotal(i.id))+'</strong><div class="muted">'+(isQuote?'Estimate':balance?money(balance)+' owed':'Paid in full')+'</div></div>'+
-   '<button class="btn alt" data-openinvoice="'+esc(i.id)+'" aria-label="Open '+documentLabel+' '+esc(i.invoice_number)+'">Open</button></div>';
+ const userId=session?.user?.id;
+ if(invoiceSearchState.userId!==userId||invoiceSearchState.workspaceId!==businessId)Object.assign(invoiceSearchState,{text:'',tab:invoiceSearchState.userId?'':invoiceSearchState.tab,userId,workspaceId:businessId});
+ const list=state.invoices.map(i=>{const m=invoiceMoney(i);return {i,m,tab:moneyTab(i,m)}}),count=tab=>list.filter(x=>x.tab===tab).length;
+ if(!invoiceSearchState.tab||(invoiceSearchState.tab==='void'&&!count('void')))invoiceSearchState.tab=['deposit','balance','waiting','drafts','paid'].find(count)||'drafts';
+ // Orders that need attention soonest come first.
+ const order=x=>x.tab==='waiting'?x.i.expires_on||'9999':x.tab==='balance'?restDueDay(x.i)||'9999':x.tab==='deposit'?state.events.find(e=>e.id===x.i.event_id)?.event_at||'9999':'';
+ list.sort((a,b)=>order(a).localeCompare(order(b)));
+ const rows=list.map(({i,m,tab})=>{
+  const customer=person(i.customer_id),label=i.document_type==='quote'?'Quote':'Invoice',event=state.events.find(e=>e.id===i.event_id),expired=tab==='waiting'&&quoteExpired(i);
+  const eventDay=event?.event_at?'Event '+esc(shortDay(event.event_at)):'';
+  const sent=(state.garnished_email_log||[]).find(x=>x.invoice_id===i.id&&!x.test&&x.status==='sent'&&x.kind===REMINDER_KINDS[tab]);
+  const dated=(day,late,soon,later)=>{const n=daysUntil(day);return n<0?'<span class="money-late">'+late(-n)+'</span>':n<=7?'<span class="money-soon">'+soon(n)+'</span>':later};
+  const days=n=>n===1?'1 day':n+' days';
+  let when=eventDay||'No event date';
+  if(tab==='waiting')when=i.expires_on?dated(i.expires_on,()=>'Expired '+esc(shortDay(i.expires_on)),n=>n?'Expires in '+days(n):'Expires today','Good through '+esc(shortDay(i.expires_on))):eventDay||'No expiration date';
+  if(tab==='balance'){const day=restDueDay(i);when=[day?dated(day,n=>days(n)+' late',n=>n?'Due '+esc(shortDay(day)):'Due today','Due '+esc(shortDay(day))):'No due date',eventDay].filter(Boolean).join(' · ')}
+  const [amount,note]={drafts:[m.total,'Not shared yet'],waiting:[m.total,'Estimate'],deposit:[Math.max(0,m.deposit-m.paid),m.paid?'left of deposit':'deposit'],balance:[m.balance,money(m.paid)+' paid'],paid:[m.total,'Paid in full'],void:[m.total,'Void']}[tab];
+  const act=expired?'<button type="button" class="btn alt" data-money-act="extend" data-money-id="'+esc(i.id)+'">Extend</button>':REMINDER_KINDS[tab]&&isStudioOwner()?'<button type="button" class="btn alt" data-money-act="remind" data-money-id="'+esc(i.id)+'" aria-label="Send reminder to '+esc(customer)+' for '+label+' '+esc(i.invoice_number)+'">Send Reminder</button>':'';
+  return '<div class="money-row invoice-search-row" data-tab="'+tab+'" data-amount="'+amount+'" data-filter="'+esc((label+' '+i.invoice_number+' '+customer).toLowerCase())+'">'+
+   '<div><span class="doc-title"><strong>'+esc(customer)+'</strong>'+moneyPill(i,tab)+'</span><strong>'+money(amount)+'</strong></div>'+
+   '<div class="muted"><span>'+label+' '+esc(i.invoice_number)+(label==='Quote'&&invoiceApproval(i.id)?' · Approved':'')+'</span><span>'+note+'</span></div>'+
+   '<div class="money-foot"><span>'+when+(sent?' · Reminded '+esc(shortDay(sent.created_at)):'')+'</span>'+act+'</div>'+
+   '<button type="button" class="btn alt" data-openinvoice="'+esc(i.id)+'" aria-label="Open '+label+' '+esc(i.invoice_number)+'">Open</button></div>';
  }).join('');
  return '<div class="page-head"><div><h1>Quotes & Invoices</h1></div><div class="actions"><details class="add-menu"><summary class="btn alt">Import</summary><div class="menu-pop"><button type="button" id="importPdfInvoice">From a PDF</button><button type="button" id="importInvoices">From a Spreadsheet (CSV)</button></div></details><button class="btn" data-new="invoices">+ Add Quote or Invoice</button></div></div>'+
- '<div class="panel"><div class="invoice-list-controls">'+
- '<div><label for="invoiceSearch">Find a Quote or Invoice</label><input type="search" id="invoiceSearch" placeholder="Name or number" autocomplete="off"></div>'+
- '<div><label for="invoiceStatusFilter">Show</label><select id="invoiceStatusFilter">'+
- [['all','Everything'],['draft','Drafts'],['sent','Shared with Client'],['partial','Partially Paid'],['paid','Paid'],['overdue','Overdue'],['void','Void']].map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')+'</select></div></div>'+
- '<div id="invoiceListRows">'+(rows||'<p class="empty">No quotes or invoices yet.</p>')+'</div>'+
- '<div id="invoiceSearchEmpty" class="empty" hidden>No quotes or invoices match your search.</div></div>';
+ '<div class="money-tabs" role="group" aria-label="Show">'+MONEY_TABS.map(([key,name])=>'<button type="button" data-money-tab="'+key+'" aria-pressed="false"><b>'+count(key)+'</b>'+name+'</button>').join('')+'</div>'+
+ '<div class="panel"><input type="search" id="invoiceSearch" placeholder="Search name or number" aria-label="Search every quote and invoice by name or number" autocomplete="off">'+
+ '<div class="money-sum" id="moneySum"><span></span><strong></strong></div><div id="invoiceListRows">'+rows+'</div>'+
+ '<div id="invoiceSearchEmpty" class="empty" hidden></div>'+
+ (count('void')?'<button type="button" class="link-button" data-money-tab="void">Void ('+count('void')+')</button>':'')+'</div>';
 }
-const invoiceSearchState={text:'',status:'all',userId:null,workspaceId:null};
 function wireInvoiceSearch(){
- const search=$('invoiceSearch'),status=$('invoiceStatusFilter');
- const userId=session?.user?.id;
- if(invoiceSearchState.userId!==userId||invoiceSearchState.workspaceId!==businessId){
-  Object.assign(invoiceSearchState,{text:'',status:'all',userId,workspaceId:businessId});
- }
+ const search=$('invoiceSearch');
  search.value=invoiceSearchState.text;
- status.value=invoiceSearchState.status;
- const apply=()=>{
-  invoiceSearchState.text=search.value;
-  invoiceSearchState.status=status.value;
-  filterInvoicesInPlace();
- };
- search.oninput=apply;
- status.onchange=apply;
+ search.oninput=()=>{invoiceSearchState.text=search.value;filterInvoicesInPlace()};
+ document.querySelectorAll('[data-money-tab]').forEach(b=>b.onclick=()=>{Object.assign(invoiceSearchState,{text:'',tab:b.dataset.moneyTab});search.value='';filterInvoicesInPlace()});
+ document.querySelectorAll('[data-money-act]').forEach(b=>b.onclick=()=>b.dataset.moneyAct==='extend'?extendQuote(b.dataset.moneyId):sendReminder(b.dataset.moneyId));
  filterInvoicesInPlace();
 }
+// Searching looks through every tab; otherwise only the chosen one shows.
 function filterInvoicesInPlace(){
- const term=($('invoiceSearch')?.value||'').toLowerCase().split(/\s+/).filter(Boolean),status=$('invoiceStatusFilter')?.value||'all';
- let shown=0;
+ if(!$('invoiceSearch'))return;
+ const term=$('invoiceSearch').value.toLowerCase().split(/\s+/).filter(Boolean),tab=invoiceSearchState.tab,searching=term.length>0;
+ let shown=0,sum=0;
  document.querySelectorAll('#invoiceListRows .invoice-search-row').forEach(row=>{
-  const match=term.every(word=>(row.dataset.filter||'').includes(word))&&(status==='all'||row.dataset.status===status);
-  row.hidden=!match;if(match)shown++;
+  const match=searching?term.every(word=>(row.dataset.filter||'').includes(word)):row.dataset.tab===tab;
+  row.hidden=!match;if(match){shown++;sum+=Number(row.dataset.amount)}
  });
- if($('invoiceSearchEmpty'))$('invoiceSearchEmpty').hidden=shown>0||state.invoices.length===0;
+ document.querySelectorAll('[data-money-tab]').forEach(b=>b.setAttribute('aria-pressed',String(!searching&&b.dataset.moneyTab===tab)));
+ $('invoiceListRows').classList.toggle('money-searching',searching);
+ const one=shown===1,names={drafts:one?'draft':'drafts',waiting:one?'quote waiting':'quotes waiting',deposit:one?'deposit to collect':'deposits to collect',balance:one?'balance to collect':'balances to collect',paid:one?'order paid':'orders paid',void:'void'};
+ $('moneySum').hidden=!shown;
+ $('moneySum').firstElementChild.textContent=shown+' '+(searching?(one?'match':'matches'):names[tab]);
+ $('moneySum').lastElementChild.textContent=searching?'':money(sum);
+ $('invoiceSearchEmpty').hidden=shown>0;
+ $('invoiceSearchEmpty').textContent=searching?'No quotes or invoices match your search.':state.invoices.length?{drafts:'No drafts.',waiting:'No quotes are waiting for a yes.',deposit:'No deposits are due.',balance:'No balances are due.',paid:'Nothing is paid in full yet.'}[tab]||'':'No quotes or invoices yet.';
+}
+// Opens the right reminder to look over. Nothing is sent until Send is tapped there.
+function sendReminder(id,back=closeModal){
+ const invoice=state.invoices.find(x=>x.id===id),kind=invoice&&REMINDER_KINDS[moneyTab(invoice)];if(!kind)return;
+ const blocked=garnishedEmailBlocked(kind,invoiceEmailRows(id));
+ if(blocked)return toast(blocked);
+ previewCustomerEmail(id,kind,{back});
+}
+const EXPIRE_PICKS=[[7,'7 Days'],[14,'14 Days'],[30,'30 Days'],[0,'None']];
+function expirePicker(id){return '<div class="money-picks" role="group" aria-label="Good Through" data-expire-for="'+id+'">'+EXPIRE_PICKS.map(([n,name])=>'<button type="button" data-expire="'+n+'">'+name+'</button>').join('')+'</div>'}
+function wireExpirePicker(id){
+ const input=$(id),buttons=[...document.querySelectorAll('[data-expire-for="'+id+'"] button')];
+ const day=b=>Number(b.dataset.expire)?addDays(studioToday(),Number(b.dataset.expire)):'';
+ const paint=()=>buttons.forEach(b=>b.setAttribute('aria-pressed',String(day(b)===input.value)));
+ buttons.forEach(b=>b.onclick=()=>{input.value=day(b);paint()});
+ input.addEventListener('input',paint);input.addEventListener('change',paint);paint();
+}
+function extendQuote(id,back=closeModal){
+ const i=state.invoices.find(x=>x.id===id);if(!i)return;
+ openModal('Extend Quote','<p>Quote '+esc(i.invoice_number)+' for <strong>'+esc(person(i.customer_id))+'</strong>'+(i.expires_on?(quoteExpired(i)?' expired ':' is good through ')+fmt(i.expires_on):' has no expiration date')+'.</p>'+
+ '<form id="extendForm"><label for="extendDate">Good Through</label>'+expirePicker('extendDate')+'<input type="date" id="extendDate" min="'+studioToday()+'" value="'+addDays(studioToday(),14)+'"><p class="small">The client can approve it through this day. No email is sent.</p>'+
+ '<div class="money-actions"><button class="btn" type="submit" id="extendSave">Save Date</button><button class="btn alt" type="button" id="extendCancel" style="grid-column:1/-1">Cancel</button></div></form>');
+ wireExpirePicker('extendDate');$('extendCancel').onclick=()=>back();
+ $('extendForm').onsubmit=async e=>{e.preventDefault();const button=$('extendSave');button.disabled=true;
+  try{await update('invoices',id,{expires_on:$('extendDate').value||null});back();toast('Quote extended. No email was sent.')}catch(err){button.disabled=false;toast('Could not save: '+err.message)}};
+}
+function moneyFactsList(rows){return '<dl class="money-facts">'+rows.filter(x=>x[1]).map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'}
+function turnIntoInvoice(id){
+ const i=state.invoices.find(x=>x.id===id);if(!i||i.document_type!=='quote')return;
+ const m=invoiceMoney(i),approval=invoiceApproval(id),rest=restDueDay(i),day=rest&&rest<studioToday()&&state.events.find(x=>x.id===i.event_id)?.event_at?studioToday():rest;
+ openModal('Turn Into Invoice','<p>Quote '+esc(i.invoice_number)+' for <strong>'+esc(person(i.customer_id))+'</strong> becomes Invoice '+esc(i.invoice_number)+'.</p>'+
+ (approval||m.paid?'':'<div class="notice">The client hasn’t approved this yet. They can still approve it as an invoice.</div>')+
+ moneyFactsList([['Approved by client',approval?garnishedDay(approval.approved_at,activeBusiness?.timezone):''],['Total',money(m.total)],[m.paid?'Paid so far':m.deposit===m.half?'50% deposit':'Deposit',money(m.paid||m.deposit)],['Rest due',m.balance?garnishedDay(day)||'Add an event date':'']])+
+ '<p class="small">The food, prices, messages, payments and approval all stay with it. '+(i.status==='draft'?'It stays a private draft. ':'')+'No email is sent.</p>'+
+ '<div class="money-actions"><button type="button" class="btn" id="turnConfirm">Turn Into Invoice</button><button type="button" class="btn alt" id="turnCancel" style="grid-column:1/-1">Cancel</button></div>');
+ $('turnCancel').onclick=()=>openInvoice(id);
+ $('turnConfirm').onclick=async()=>{const button=$('turnConfirm');button.disabled=true;button.textContent='Saving…';
+  try{await req('/rest/v1/rpc/garnished_turn_into_invoice','POST',{p_invoice_id:id});await load();openInvoice(id);toast('Quote '+i.invoice_number+' is now an invoice')}
+  catch(err){if($('turnConfirm')===button){button.disabled=false;button.textContent='Turn Into Invoice'}toast('Could not turn it into an invoice: '+err.message)}};
 }
 function openModal(title,body){document.querySelector('#modal .dialog')?.classList.remove('compact-invoice-dialog','compact-customer-dialog');$('garnishedBackToTop').hidden=true;$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('modalBody').scrollTop=0;$('modal').classList.add('open');document.documentElement.classList.add('garnished-modal-open');document.body.classList.add('garnished-modal-open')}function closeModal(){$('modal').classList.remove('open');document.documentElement.classList.remove('garnished-modal-open');document.body.classList.remove('garnished-modal-open');updateGarnishedBackToTop()}window.closeModal=closeModal;
 function field(label,id,type='text',required=false,step=null){return `<div><label for="f_${id}">${label}</label><input ${required?'required':''} id="f_${id}" type="${type}" ${step?`min="0" step="${step}" inputmode="decimal"`:''} ${type==='date'||type==='datetime-local'?'':''}></div>`}function area(label,id){return `<div class="full"><label>${label}</label><textarea id="f_${id}"></textarea></div>`}function choose(label,id,items){return `<div><label>${label}</label><select id="f_${id}">${items.map(([val,name])=>`<option value="${esc(val)}">${esc(name)}</option>`).join('')}</select></div>`}function clientOrderDetailsField(){
@@ -2586,9 +2759,8 @@ function wireInvoiceEntries(existingDocument=null){
  holder.addEventListener('click',e=>{if(!e.target.closest('.inv-remove'))return;e.target.closest('.invoice-entry-row').remove();recalc()});
  for(const id of ['f_tax_amount','f_discount_amount'])$(id)?.addEventListener('input',recalc);
  addOne('Entree',false);
- return {replace(items){
-  holder.replaceChildren();
-  for(const item of items.slice(0,50)){
+ const fill=items=>{
+  for(const item of items){
    const row=addOne('Other',false),category=row.querySelector('.inv-category'),name=item.item_category||'Other';
    if(![...category.options].some(option=>option.value===name))category.add(new Option(displayStatus(name),name));
    category.value=name;
@@ -2597,7 +2769,14 @@ function wireInvoiceEntries(existingDocument=null){
    row.querySelector('.inv-price').value=Number(item.unit_price||0).toFixed(2);
   }
   recalc();
- }};
+ };
+ wireFoodGroupPicker(existingDocument,items=>{
+  // The empty first line gives way to the group.
+  const blank=[...holder.children].filter(row=>!row.querySelector('.inv-description').value.trim()&&!Number(row.querySelector('.inv-price').value));
+  if(holder.children.length-blank.length+items.length>50){toast('Maximum 50 items');return false}
+  blank.forEach(row=>row.remove());fill(items);return true;
+ });
+ return {replace(items){holder.replaceChildren();fill(items.slice(0,50))}};
 }
 function invoiceSavedDestination(customerId,eventId){
  const event=state.events.find(x=>x.id===eventId);
@@ -2675,10 +2854,11 @@ function invoiceStepsForm(){
  '<div class="full"><button type="button" class="btn alt" id="invoiceNewCustomer">+ New Customer</button><div id="invoiceCustomerQuick" hidden><label for="quickCustomerFirstName">First Name</label><input id="quickCustomerFirstName" autocomplete="given-name"><label for="quickCustomerLastName">Last Name</label><input id="quickCustomerLastName" autocomplete="family-name"><input id="quickCustomerName" type="hidden"><label for="quickCustomerEmail">Email (Optional)</label><input id="quickCustomerEmail" type="email" autocomplete="email"><label for="quickCustomerPhone">Phone (Optional)</label><input id="quickCustomerPhone" type="tel" autocomplete="tel"><div class="contact-import"><label for="quickContactFile">Import from Phone Contact Card (.vcf)</label><input id="quickContactFile" type="file" accept=".vcf,.vcard,text/vcard,text/x-vcard"><button type="button" class="btn alt" id="quickNativeContact">Choose from Phone Contacts</button><p class="small">On iPhone, share a contact as a .vcf file to Files, then choose it here. Nothing is saved until you tap Save Customer.</p></div><div class="actions"><button class="btn" type="button" id="quickCustomerSave">Save Customer</button><button class="btn alt" type="button" id="quickCustomerCancel">Cancel</button></div></div></div>'+
  choose('Related Event','event_id',optionalEvents())+invoiceDeliveryFields()+'</div></section>'+
  '<section data-invoice-step="2" tabindex="-1" aria-label="Food & Prices" hidden>'+
- '<div class="invoice-item-panel"><div class="actions" style="justify-content:space-between;align-items:center"><h2>Food & Service Items</h2><button type="button" class="btn alt" id="addInvoiceFood">+ Add Item</button></div><div class="invoice-shortcuts"><button type="button" class="btn alt" data-invoice-shortcut="Entree">+ Entrée</button><button type="button" class="btn alt" data-invoice-shortcut="Side dish">+ Side</button><button type="button" class="btn alt" data-invoice-shortcut="Dessert">+ Dessert</button><button type="button" class="btn alt" data-invoice-shortcut="Delivery">+ Delivery</button></div><p class="small">Add each menu dish, package, delivery or setup service below. Quantities and prices are calculated automatically.</p><div id="invoiceEntries"></div>'+quoteDeliveryCalculator()+'</div>'+
+ '<div class="invoice-item-panel"><div class="actions" style="justify-content:space-between;align-items:center"><h2>Food & Service Items</h2><button type="button" class="btn alt" id="addInvoiceFood">+ Add Item</button></div><div class="invoice-shortcuts"><button type="button" class="btn alt" data-invoice-shortcut="Entree">+ Entrée</button><button type="button" class="btn alt" data-invoice-shortcut="Side dish">+ Side</button><button type="button" class="btn alt" data-invoice-shortcut="Dessert">+ Dessert</button><button type="button" class="btn alt" data-invoice-shortcut="Delivery">+ Delivery</button>'+FOOD_GROUP_BUTTON+'</div><p class="small">Add each menu dish, package, delivery or setup service below. Quantities and prices are calculated automatically.</p><div id="invoiceEntries"></div>'+FOOD_GROUP_PICKER+quoteDeliveryCalculator()+'</div>'+
  '<details class="invoice-more"><summary>Tax, Discount & Deposit</summary><div class="formgrid">'+field('Sales Tax ($)','tax_amount','number',false,'0.01')+field('Discount ($)','discount_amount','number',false,'0.01')+field('Deposit Required ($)','deposit_required','number',false,'0.01')+'</div></details></section>'+
  '<section data-invoice-step="3" tabindex="-1" aria-label="Review & Save" hidden><div id="invoiceReview"></div>'+
  '<div class="formgrid invoice-dates">'+field('Issue Date','issue_date','date',true)+field('Due Date','due_date','date')+'</div>'+
+ '<div class="invoice-expires" id="invoiceExpires"><label for="f_expires_on">Quote Good Through</label>'+expirePicker('f_expires_on')+'<input type="date" id="f_expires_on"><p class="small">After this day the client can’t approve it until you extend it.</p></div>'+
  '<details class="invoice-more"><summary>Number, Terms & Notes</summary><div class="formgrid">'+field('Invoice Number','invoice_number','text',true)+field('Client Reference / PO Number','reference_number')+choose('Payment Terms Quick Fill','payment_terms_preset',invoiceTermOptions())+area('Payment Terms / Due Date Conditions','payment_terms')+area('Accepted Payment Methods / Instructions','payment_methods')+area('Studio Notes (Team Only)','notes')+clientOrderDetailsField()+'</div></details></section>'+
  '<div class="invoice-step-bar"><strong id="invoiceEstimate">Estimated Total: $0.00</strong><button type="button" class="btn alt" id="invoiceStepBack">Back</button><button type="button" class="btn" id="invoiceStepNext">Next</button><button type="submit" class="btn" id="saveRecordButton">Save Quote</button></div>';
 }
@@ -2686,6 +2866,7 @@ function invoiceSaveLabel(){return val('document_type')==='quote'?'Save Quote':'
 function invoiceEntriesProblem(){
  const entries=collectInvoiceEntries();
  if($('invoiceEntries').querySelector('[data-calculated-delivery]')&&(val('document_type')!=='quote'||val('fulfillment_method')!=='delivery'))return 'Remove the calculated delivery line or select Quote and Delivery before saving.';
+ if($('foodGroupPicker')&&!$('foodGroupPicker').hidden)return 'Add the food group first, or go back and tap Cancel';
  if(!entries.length)return 'Add at least one food or service item';
  if(entries.length>50)return 'Maximum 50 items';
  if(entries.some(x=>!x.description||!Number.isFinite(x.quantity)||x.quantity<=0||!Number.isFinite(x.unit_price)||x.unit_price<0))return 'Every item needs a name, positive quantity and valid price';
@@ -2809,7 +2990,7 @@ function newRecord(t,inquiryId=null){let forms={customers:field('First Name','fi
  '<div class="full contact-import"><label for="customerContactFile">Import One Phone Contact (.vcf)</label>'+
  '<input id="customerContactFile" type="file" accept=".vcf,.vcard,text/vcard,text/x-vcard">'+
  '<button type="button" class="btn alt" id="customerNativeContact">Choose from Phone Contacts</button>'+
- '<p class="small">Imported details can be reviewed before saving.</p></div>',events:field('Event Title','title','text',true)+field('Event Date and Time ('+esc(activeBusiness?.timezone||'America/Chicago')+')','event_at','datetime-local')+choose('Customer','customer_id',optionalCustomers())+field('Venue','venue')+field('Guest Count','guest_count','number')+field('Address','address')+area('Menu & Catering Notes','menu_notes'),tasks:field('Task','title','text',true)+field('Due Date','due_at','datetime-local')+field('Remind Me On','remind_at','datetime-local')+choose('Priority','priority',[['normal','Normal'],['high','High'],['low','Low']])+choose('Related Event','event_id',optionalEvents())+area('Details','description'),messages:field('Subject','subject')+area('Message for the Team','body'),shopping_items:field('Item','item','text',true)+field('Quantity','quantity')+choose('Related Event','event_id',optionalEvents())+area('Notes','notes')};openModal('Add '+({shopping_items:'Shopping Item',invoices:'Quote or Invoice',events:'Event',tasks:'Task',customers:'Customer',messages:'Message'}[t]),`<form id="recordForm">${t==='invoices'?invoiceStepsForm():`<div class="formgrid">${forms[t]}</div><button class="btn" id="saveRecordButton" type="submit" style="margin-top:16px">Save Record</button>`}</form>`);if(t==='customers')wirePhoneContactImport('customerContactFile','customerNativeContact','f_name','f_email','f_phone');let invoiceSteps=null;if(t==='invoices'){wireCopyLastQuote(wireInvoiceEntries());wireInvoiceTermPreset();wireInvoiceQuickCustomer();wireInvoiceDeliveryFields();$('f_issue_date').value=localCalendarDate();if(activeBusiness?.default_payment_terms)$('f_payment_terms').value=activeBusiness.default_payment_terms;if(activeBusiness?.default_payment_methods)$('f_payment_methods').value=activeBusiness.default_payment_methods;$('f_invoice_number').value='GC-'+new Date().getFullYear()+'-'+String(Math.max(0,...state.invoices.map(i=>Number((i.invoice_number||'').match(/(\d+)$/)?.[1])||0))+1).padStart(4,'0');invoiceSteps=wireInvoiceSteps()} $('recordForm').onsubmit=async e=>{e.preventDefault();if(invoiceSteps&&!invoiceSteps.canSave())return;let v={};if(t==='customers')v={...customerFullName(val('first_name'),val('last_name')),phone:val('phone'),email:val('email'),address:val('address'),company_name:val('company_name'),contact_person:val('contact_person'),alternate_phone:val('alternate_phone'),billing_address:val('billing_address'),preferred_contact:val('preferred_contact'),customer_type:val('customer_type'),event_preferences:val('event_preferences'),dietary_notes:val('dietary_notes'),notes:val('notes')};try{if(t==='events')v={title:val('title'),event_at:datetime(val('event_at')),customer_id:opt(val('customer_id')),venue:val('venue'),guest_count:opt(val('guest_count'))?Number(val('guest_count')):null,address:val('address'),menu_notes:val('menu_notes')};if(t==='tasks')v={title:val('title'),due_at:datetime(val('due_at')),remind_at:datetime(val('remind_at')),priority:val('priority'),event_id:opt(val('event_id')),description:val('description')};}catch(err){return toast(err.message)}if(t==='messages')v={subject:val('subject'),body:val('body'),sender_id:session.user.id};if(t==='shopping_items')v={item:val('item'),quantity:val('quantity'),event_id:opt(val('event_id')),notes:val('notes')};if(t==='invoices')v={source_inquiry_id:inquiryId,document_type:val('document_type'),invoice_number:val('invoice_number'),customer_id:opt(val('customer_id')),event_id:opt(val('event_id')),issue_date:val('issue_date'),due_date:opt(val('due_date')),deposit_required:Number(val('deposit_required')||0),tax_amount:Number(val('tax_amount')||0),discount_amount:Number(val('discount_amount')||0),reference_number:val('reference_number'),payment_terms:val('payment_terms'),payment_methods:val('payment_methods'),notes:val('notes'),client_order_details:opt(val('client_order_details').trim())};if(t==='messages'&&!v.body.trim()){toast('Message cannot be blank');return}try{
+ '<p class="small">Imported details can be reviewed before saving.</p></div>',events:field('Event Title','title','text',true)+field('Event Date and Time ('+esc(activeBusiness?.timezone||'America/Chicago')+')','event_at','datetime-local')+choose('Customer','customer_id',optionalCustomers())+field('Venue','venue')+field('Guest Count','guest_count','number')+field('Address','address')+area('Menu & Catering Notes','menu_notes'),tasks:field('Task','title','text',true)+field('Due Date','due_at','datetime-local')+field('Remind Me On','remind_at','datetime-local')+choose('Priority','priority',[['normal','Normal'],['high','High'],['low','Low']])+choose('Related Event','event_id',optionalEvents())+area('Details','description'),messages:field('Subject','subject')+area('Message for the Team','body'),shopping_items:field('Item','item','text',true)+field('Quantity','quantity')+choose('Related Event','event_id',optionalEvents())+area('Notes','notes')};openModal('Add '+({shopping_items:'Shopping Item',invoices:'Quote or Invoice',events:'Event',tasks:'Task',customers:'Customer',messages:'Message'}[t]),`<form id="recordForm">${t==='invoices'?invoiceStepsForm():`<div class="formgrid">${forms[t]}</div><button class="btn" id="saveRecordButton" type="submit" style="margin-top:16px">Save Record</button>`}</form>`);if(t==='customers')wirePhoneContactImport('customerContactFile','customerNativeContact','f_name','f_email','f_phone');let invoiceSteps=null;if(t==='invoices'){wireCopyLastQuote(wireInvoiceEntries());wireInvoiceTermPreset();wireInvoiceQuickCustomer();wireInvoiceDeliveryFields();$('f_issue_date').value=localCalendarDate();if(activeBusiness?.default_payment_terms)$('f_payment_terms').value=activeBusiness.default_payment_terms;if(activeBusiness?.default_payment_methods)$('f_payment_methods').value=activeBusiness.default_payment_methods;$('f_invoice_number').value='GC-'+new Date().getFullYear()+'-'+String(Math.max(0,...state.invoices.map(i=>Number((i.invoice_number||'').match(/(\d+)$/)?.[1])||0))+1).padStart(4,'0');$('f_expires_on').min=studioToday();$('f_expires_on').value=addDays(studioToday(),14);wireExpirePicker('f_expires_on');const forQuote=()=>{const quote=val('document_type')==='quote';$('invoiceExpires').hidden=!quote;$('f_expires_on').disabled=!quote};$('f_document_type').addEventListener('change',forQuote);forQuote();invoiceSteps=wireInvoiceSteps()} $('recordForm').onsubmit=async e=>{e.preventDefault();if(invoiceSteps&&!invoiceSteps.canSave())return;let v={};if(t==='customers')v={...customerFullName(val('first_name'),val('last_name')),phone:val('phone'),email:val('email'),address:val('address'),company_name:val('company_name'),contact_person:val('contact_person'),alternate_phone:val('alternate_phone'),billing_address:val('billing_address'),preferred_contact:val('preferred_contact'),customer_type:val('customer_type'),event_preferences:val('event_preferences'),dietary_notes:val('dietary_notes'),notes:val('notes')};try{if(t==='events')v={title:val('title'),event_at:datetime(val('event_at')),customer_id:opt(val('customer_id')),venue:val('venue'),guest_count:opt(val('guest_count'))?Number(val('guest_count')):null,address:val('address'),menu_notes:val('menu_notes')};if(t==='tasks')v={title:val('title'),due_at:datetime(val('due_at')),remind_at:datetime(val('remind_at')),priority:val('priority'),event_id:opt(val('event_id')),description:val('description')};}catch(err){return toast(err.message)}if(t==='messages')v={subject:val('subject'),body:val('body'),sender_id:session.user.id};if(t==='shopping_items')v={item:val('item'),quantity:val('quantity'),event_id:opt(val('event_id')),notes:val('notes')};if(t==='invoices')v={source_inquiry_id:inquiryId,document_type:val('document_type'),invoice_number:val('invoice_number'),customer_id:opt(val('customer_id')),event_id:opt(val('event_id')),issue_date:val('issue_date'),due_date:opt(val('due_date')),expires_on:val('document_type')==='quote'?opt(val('expires_on')):null,deposit_required:Number(val('deposit_required')||0),tax_amount:Number(val('tax_amount')||0),discount_amount:Number(val('discount_amount')||0),reference_number:val('reference_number'),payment_terms:val('payment_terms'),payment_methods:val('payment_methods'),notes:val('notes'),client_order_details:opt(val('client_order_details').trim())};if(t==='messages'&&!v.body.trim()){toast('Message cannot be blank');return}try{
  if(t==='invoices'){
   try{Object.assign(v,collectInvoiceDeliveryFields())}catch(err){toast(err.message);return}
   const problem=invoiceEntriesProblem();if(problem)return toast(problem);
@@ -2825,7 +3006,7 @@ function newRecord(t,inquiryId=null){let forms={customers:field('First Name','fi
    if(saveButton){saveButton.disabled=false;saveButton.textContent=invoiceSaveLabel()}
    throw saveError;
   }
-  closeModal();await load();view='invoices';render();toast(v.document_type==='quote'?'Quote saved':'Invoice saved');
+  closeModal();Object.assign(invoiceSearchState,{text:'',tab:'drafts'});await load();view='invoices';render();toast(v.document_type==='quote'?'Quote saved':'Invoice saved');
   if(typeof newId==='string')openInvoice(newId);
  }else{await add(t,v);closeModal();toast('Saved to Garnished Catering')}
 }catch(err){toast('Unable to save: '+err.message)}}}
@@ -2843,17 +3024,21 @@ function openInvoice(id){
   '<span class="compact-invoice-price" role="cell">'+money(x.unit_price)+'</span>'+
   '<strong class="compact-invoice-amount" role="cell">'+money(Number(x.quantity)*Number(x.unit_price))+'</strong>'+
   '<button class="btn alt compact-invoice-edit" type="button" data-editline="'+esc(x.id)+'" aria-label="Edit '+esc(x.description)+'">Edit</button></div>').join('');
- // The usual next step gets its own button: share a draft, or record a payment that is still owed.
- const nextStep=i.status==='draft'?'share':invoiceNeedsPayment(i)?'pay':'';
+ // The usual next step gets its own button: share a draft, remind a client, turn a yes into an invoice, or record a payment.
+ const facts=invoiceMoney(i),tab=moneyTab(i,facts),expired=tab==='waiting'&&quoteExpired(i),canRemind=Boolean(REMINDER_KINDS[tab])&&!expired&&isStudioOwner()&&Boolean(i.customer_id);
+ const canTurn=isQuote&&i.status!=='void'&&items.length>0,agreed=isQuote&&['deposit','balance','paid'].includes(tab);
+ const nextStep=tab==='drafts'?'share':agreed&&canTurn?'turn':expired?'extend':tab==='waiting'?(canRemind?'remind':''):invoiceNeedsPayment(i)?'pay':'';
  const stepButton=(id,label,main)=>'<button class="btn'+(main?'':' alt')+'" type="button" id="'+id+'">'+label+'</button>';
  const shareButton=stepButton('publishClientInvoice','Share with Client',true),payButton=stepButton('addPayment','Record Payment',nextStep==='pay');
+ const turnButton=stepButton('turnInvoice','Turn Into Invoice',nextStep==='turn'),remindButton=stepButton('invoiceRemind','Send Reminder',nextStep==='remind'),extendButton=stepButton('extendQuote',expired?'Extend Quote':'Change Expiration Date',nextStep==='extend');
+ const editButton='<button class="btn'+(nextStep?' alt':'')+'" id="editInvoice" type="button">Edit '+displayStatus(kind)+'</button>',payUpFront=nextStep==='turn'&&facts.balance>0;
+ const receipts=state.payments.filter(p=>p.invoice_id===id).map(p=>garnishedReceiptFor(i,state.payments.filter(x=>x.invoice_id===id),p.id)).sort((a,b)=>b.payments.length-a.payments.length);
  openModal((isQuote?'Quote ':'Invoice ')+i.invoice_number,
   '<div class="compact-invoice-preview">'+
-  '<header class="invoice-overview"><div>'+statusPill(i.status)+'<h3>'+esc(person(i.customer_id))+'</h3>'+
+  '<header class="invoice-overview"><div>'+moneyPill(i,tab)+'<h3>'+esc(person(i.customer_id))+'</h3>'+
   '<p>'+(ev?.event_at?'Event · '+fmt(ev.event_at):'Event date pending')+(ev?.title?' · '+esc(ev.title):'')+'</p></div>'+
   '<div class="invoice-overview-amount"><small>'+(isQuote?'Estimated Total':'Balance Due')+'</small><strong>'+money(isQuote?total:balance)+'</strong></div></header>'+
-  '<div class="invoice-command-bar">'+(nextStep==='share'?shareButton:nextStep==='pay'?payButton:'')+
-  '<button class="btn'+(nextStep?' alt':'')+'" id="editInvoice" type="button">Edit '+displayStatus(kind)+'</button>'+
+  '<div class="invoice-command-bar">'+({share:shareButton,pay:payButton,turn:turnButton,remind:remindButton,extend:extendButton}[nextStep]||'')+(payUpFront?payButton:editButton)+
   '<button class="btn alt" id="invoiceActions" type="button" aria-expanded="false" aria-controls="invoiceActionList">More ▾</button></div>'+
   '<div class="invoice-action-list" id="invoiceActionList" hidden>'+
   (activeBusiness?.owner_id===session?.user?.id&&i.customer_id?'<button class="btn alt" id="invoiceSendPortalEmail" type="button">Invite to Client Area</button><button class="btn alt" id="invoiceEmails" type="button">Send an Email</button>':'')+
@@ -2862,7 +3047,10 @@ function openInvoice(id){
   (i.customer_id?'<button class="btn alt" id="invoiceCustomerProfile" type="button">Customer Profile</button>':'')+
   '<button class="btn alt" id="addLine" type="button">Add Item</button>'+
   '<button class="btn alt" id="addManyLines" type="button">Add Several Items</button>'+
-  (nextStep==='pay'?'':payButton)+'</div>'+
+  (payUpFront?editButton:nextStep==='pay'?'':payButton)+(canRemind&&nextStep!=='remind'?remindButton:'')+(canTurn&&nextStep!=='turn'?turnButton:'')+(tab==='waiting'&&nextStep!=='extend'?extendButton:'')+'</div>'+
+  (['waiting','deposit','balance'].includes(tab)&&facts.total>0?'<p class="compact-invoice-event">'+(expired?'<strong class="money-late">Expired '+fmt(i.expires_on)+'.</strong> The client can’t approve it until you extend it.':
+   tab==='waiting'?'Waiting for the client’s yes'+(i.expires_on?'. Good through '+fmt(i.expires_on):'')+'.':
+   '<strong>'+(tab==='deposit'?money(facts.deposit-facts.paid)+' more holds the date.':'Date held.')+'</strong> The rest is due '+(garnishedDay(restDueDay(i),'',{month:'short',day:'numeric',year:'numeric'})||'7 days before the event')+'.')+'</p>':'')+
   '<p class="compact-invoice-event">Issued '+fmt(i.issue_date)+' · Due '+fmt(i.due_date)+'</p>'+
   (invoiceFulfillmentSummary(i)?'<p class="compact-invoice-event"><strong>Fulfillment:</strong> '+esc(invoiceFulfillmentSummary(i))+'</p>':'')+
   '<div class="compact-invoice-section-title"><strong>Food & Services</strong><span>'+items.length+(items.length===1?' item':' items')+'</span></div>'+
@@ -2873,6 +3061,8 @@ function openInvoice(id){
   '<div><span>Paid</span><span>'+money(paid)+'</span></div>'+
   '<div class="compact-invoice-due"><span>'+(i.document_type==='quote'?'Estimated Total':'Balance Due')+'</span><strong>'+money(i.document_type==='quote'?total:balance)+'</strong></div>'+
   (Number(i.deposit_required)>0?'<div><span>Deposit Requested</span><span>'+money(i.deposit_required)+'</span></div>':'')+'</div>'+
+  (receipts.length?'<div class="compact-invoice-section-title"><strong>Payments</strong></div>'+receipts.map(r=>{const mailed=(state.garnished_email_log||[]).find(x=>x.payment_id===r.payment.id&&x.kind==='receipt'&&!x.test&&x.status==='sent');
+   return '<div class="payment-row"><div><strong>'+money(r.payment.amount)+'</strong><span>'+[r.payment.method,r.payment.paid_at?shortDay(r.payment.paid_at):'',mailed?'Receipt emailed '+shortDay(mailed.created_at):''].filter(Boolean).map(esc).join(' · ')+'</span></div><button type="button" class="btn alt" data-receipt="'+esc(r.payment.id)+'" aria-label="Receipt '+esc(r.number)+'">Receipt</button></div>'}).join(''):'')+
   (i.status==='draft'?'<p class="compact-invoice-private">Private draft. Your client can’t see it until you choose Share with Client.</p>':'')+
   '</div>');
  document.querySelector('#modal .dialog')?.classList.add('compact-invoice-dialog');
@@ -2886,6 +3076,10 @@ function openInvoice(id){
  $('addLine').onclick=()=>editInvoiceLine(id,null);
  $('addManyLines').onclick=()=>addSeveralInvoiceLines(id);
  $('addPayment').onclick=()=>recordPayment(id);
+ if($('turnInvoice'))$('turnInvoice').onclick=()=>turnIntoInvoice(id);
+ if($('invoiceRemind'))$('invoiceRemind').onclick=()=>sendReminder(id,()=>openInvoice(id));
+ if($('extendQuote'))$('extendQuote').onclick=()=>extendQuote(id,()=>openInvoice(id));
+ document.querySelectorAll('[data-receipt]').forEach(b=>b.onclick=()=>openReceipt(id,b.dataset.receipt));
  $('printInvoice').onclick=()=>previewInvoice(id);
  $('invoiceDirectPrint').onclick=()=>printInvoice(id);
  if($('invoiceEmails'))$('invoiceEmails').onclick=()=>openCustomerEmails(id);
@@ -2913,7 +3107,7 @@ function editInvoice(id){
   choose('Customer','customer_id',optionalCustomers())+
   choose('Status','status',statuses.map(s=>[s,displayStatus(s)]))+
   field('Issued','issue_date','date',true)+
-  field('Due','due_date','date')+'</div></section>'+
+  field('Due','due_date','date')+(i.document_type==='quote'?field('Quote Good Through','expires_on','date'):'')+'</div></section>'+
   '<details class="invoice-edit-section"><summary>Event & Delivery</summary><div class="formgrid">'+
   choose('Related Event','event_id',optionalEvents())+invoiceDeliveryFields()+'</div></details>'+
   '<details class="invoice-edit-section"><summary>Totals & Payment Terms</summary><div class="formgrid">'+
@@ -2929,7 +3123,7 @@ function editInvoice(id){
   clientOrderDetailsField()+'</div></details>'+
   '<div class="invoice-edit-footer"><button class="btn" type="submit">Save Changes</button><button class="btn alt" type="button" id="cancelInvoiceEdit">Cancel</button></div></form>'
  );
- for(const key of ['document_type','invoice_number','customer_id','event_id','status','issue_date','due_date','deposit_required','tax_amount','discount_amount','reference_number','payment_terms','payment_methods','notes','client_order_details']){
+ for(const key of ['document_type','invoice_number','customer_id','event_id','status','issue_date','due_date','expires_on','deposit_required','tax_amount','discount_amount','reference_number','payment_terms','payment_methods','notes','client_order_details']){
    const input=$('f_'+key);if(input)input.value=i[key]??'';
  }
  for(const key of ['fulfillment_method','delivery_address_mode','delivery_address','delivery_place_name'])if($('f_'+key))$('f_'+key).value=i[key]??(key==='fulfillment_method'?'not_specified':key==='delivery_address_mode'?'saved':'');
@@ -2944,6 +3138,7 @@ function editInvoice(id){
   tax_amount:Number(val('tax_amount')||0),discount_amount:Number(val('discount_amount')||0),
   reference_number:val('reference_number'),
   payment_terms:val('payment_terms'),payment_methods:val('payment_methods'),notes:val('notes'),client_order_details:opt(val('client_order_details').trim())};
+  if($('f_expires_on'))patch.expires_on=opt(val('expires_on'));
   try{Object.assign(patch,collectInvoiceDeliveryFields())}catch(err){return toast(err.message)}
   if(!patch.invoice_number)return toast('Invoice number is required');
   if(state.invoices.some(x=>x.id!==id&&x.invoice_number.toLowerCase()===patch.invoice_number.toLowerCase()))
@@ -2956,7 +3151,7 @@ function editInvoice(id){
   if(willBeClientVisible&&!state.invoice_items.some(x=>x.invoice_id===id))return toast('Add food or service items before making the invoice visible');
   if((wasClientVisible||willBeClientVisible)&&(
      i.customer_id!==patch.customer_id||i.status!==patch.status||
-     i.due_date!==patch.due_date||i.deposit_required!==patch.deposit_required||
+     i.due_date!==patch.due_date||('expires_on' in patch&&(i.expires_on??null)!==patch.expires_on)||i.deposit_required!==patch.deposit_required||
      i.tax_amount!==patch.tax_amount||i.discount_amount!==patch.discount_amount||
      i.payment_terms!==patch.payment_terms||i.payment_methods!==patch.payment_methods||
      (i.client_order_details??null)!==patch.client_order_details||i.invoice_number!==patch.invoice_number
@@ -2983,14 +3178,14 @@ function addSeveralInvoiceLines(invoiceId){
   '<form id="multiInvoiceLineForm"><div class="invoice-item-panel">'+
   '<div class="actions" style="justify-content:space-between;align-items:center"><h2>Food & Service Items</h2><button class="btn alt" type="button" id="addInvoiceFood">+ Add Item</button></div>'+
   '<div class="invoice-shortcuts"><button type="button" class="btn alt" data-invoice-shortcut="Entree">+ Entrée</button><button type="button" class="btn alt" data-invoice-shortcut="Side dish">+ Side</button>'+
-  '<button type="button" class="btn alt" data-invoice-shortcut="Dessert">+ Dessert</button><button type="button" class="btn alt" data-invoice-shortcut="Delivery">+ Delivery</button></div>'+
-  quoteDeliveryCalculator()+'<div id="invoiceEntries"></div><p class="small" id="invoiceEstimate">New items: $0.00</p></div>'+
+  '<button type="button" class="btn alt" data-invoice-shortcut="Dessert">+ Dessert</button><button type="button" class="btn alt" data-invoice-shortcut="Delivery">+ Delivery</button>'+FOOD_GROUP_BUTTON+'</div>'+
+  quoteDeliveryCalculator()+FOOD_GROUP_PICKER+'<div id="invoiceEntries"></div><p class="small" id="invoiceEstimate">New items: $0.00</p></div>'+
   '<div class="actions"><button type="submit" class="btn" id="saveMultiInvoiceLines">Save All Items</button>'+
   '<button type="button" class="btn alt" id="cancelMultiInvoiceLines">Cancel</button></div></form>');
  wireInvoiceEntries(invoice);
  $('cancelMultiInvoiceLines').onclick=()=>openInvoice(invoiceId);
  $('multiInvoiceLineForm').onsubmit=async e=>{
-  e.preventDefault();const entries=collectInvoiceEntries();
+  e.preventDefault();if(!$('foodGroupPicker').hidden)return toast('Add the food group first, or go back and tap Cancel');const entries=collectInvoiceEntries();
   if(!entries.length)return toast('Enter at least one food or service item');
   if(entries.length>50)return toast('Maximum 50 items in one batch');
   if(entries.some(x=>!x.description||!Number.isFinite(x.quantity)||x.quantity<=0||!Number.isFinite(x.unit_price)||x.unit_price<0||x.unit_price>10000000))return toast('Check every item name, quantity and price');
@@ -3063,34 +3258,69 @@ function recordPayment(id){
  if(pendingInvoicePayments.has(id))return toast('A payment is already being saved for this invoice');
  const invoice=state.invoices.find(x=>x.id===id);if(!invoice)return;
  const remaining=Math.max(0,invoiceTotal(id)-invoicePaid(id));
- const methods=[['Cash','Cash'],['Zelle','Zelle'],['Cash App','Cash App'],['Venmo','Venmo'],['Credit / debit card','Credit / Debit Card'],['Bank transfer / ACH','Bank Transfer / ACH'],['Check','Check'],['Other','Other']];
  openModal('Record Payment · '+invoice.invoice_number,
   '<div class="notice"><strong>Balance remaining: '+money(remaining)+'</strong><p class="small" style="margin:5px 0 0">Record payments only after they have actually been received.</p></div>'+
   '<form id="paymentForm"><div class="formgrid">'+field('Amount Received ($)','amount','number',true)+
-  choose('Payment Method','method_choice',methods)+field('Payment Reference / Confirmation Number','reference')+
-  field('Other Method (If Selected)','method_other')+'</div>'+
+  choose('Payment Method','method_choice',['Venmo','Zelle','Cash App','Apple Pay'].map(x=>[x,x]))+field('Date Received','paid_on','date',true)+field('Confirmation Number (Optional)','reference')+'</div>'+
   (remaining>0?'<button type="button" class="btn alt" id="payRemaining" style="margin-top:8px">Use Remaining Balance · '+money(remaining)+'</button>':'')+
   '<div class="actions" style="margin-top:15px"><button class="btn" id="savePayment" type="submit">Record Received Payment</button>'+
   '<button class="btn alt" type="button" id="cancelPayment">Cancel</button></div></form>');
  $('f_amount').step='0.01';$('f_amount').min='0.01';$('f_amount').inputMode='decimal';
  $('cancelPayment').onclick=()=>openInvoice(id);
  if($('payRemaining'))$('payRemaining').onclick=()=>{$('f_amount').value=remaining.toFixed(2)};
- $('f_method_other').parentElement.style.display='none';
- $('f_method_choice').onchange=()=>{$('f_method_other').parentElement.style.display=$('f_method_choice').value==='Other'?'block':'none'};
+ $('f_paid_on').max=studioToday();$('f_paid_on').value=studioToday();
  $('paymentForm').onsubmit=async e=>{
   e.preventDefault();
   if(pendingInvoicePayments.has(id))return;
   const amount=Number(val('amount'));
-  const method=val('method_choice')==='Other'?val('method_other').trim():val('method_choice');
+  const method=val('method_choice'),paidOn=val('paid_on');
   if(!Number.isFinite(amount)||amount<=0||!method)return toast('Enter a valid received amount and payment method');
+  if(!paidOn||paidOn>studioToday())return toast('Check the date received');
   if(amount>remaining+0.005&&!confirm('This payment exceeds the recorded balance by '+money(amount-remaining)+'. Record it anyway?'))return;
   const btn=$('savePayment');
   pendingInvoicePayments.add(id);
   btn.disabled=true;btn.textContent='Saving…';
-  try{await add('payments',{invoice_id:id,amount,method,reference:val('reference')});if($('savePayment')===btn&&$('modal').classList.contains('open'))openInvoice(id);toast('Payment recorded')}
+  const wasHeld=invoiceMoney(invoice).held;
+  try{
+   const made=await add('payments',{invoice_id:id,amount,method,reference:val('reference'),...(paidOn===studioToday()?{}:{paid_at:datetime(paidOn+'T12:00')})});
+   if($('savePayment')===btn&&$('modal').classList.contains('open')){if(made?.id&&state.payments.some(p=>p.id===made.id))paymentRecorded(id,made.id,wasHeld);else openInvoice(id)}
+   toast('Payment recorded')}
   catch(err){btn.disabled=false;btn.textContent='Record Received Payment';toast('Payment could not be saved: '+err.message)}
   finally{pendingInvoicePayments.delete(id)}
  };
+}
+function receiptParts(id,paymentId){
+ const invoice=state.invoices.find(x=>x.id===id),receipt=invoice&&garnishedReceiptFor(invoice,state.payments.filter(x=>x.invoice_id===id),paymentId);
+ return receipt?{invoice,receipt,customer:state.customers.find(x=>x.id===invoice.customer_id),event:state.events.find(x=>x.id===invoice.event_id),m:garnishedMoneyFacts(invoice,state.invoice_items.filter(x=>x.invoice_id===id),receipt.payments)}:null;
+}
+function paymentRecorded(id,paymentId,wasHeld){
+ const r=receiptParts(id,paymentId);if(!r)return openInvoice(id);
+ const {invoice,receipt:{payment},m,event}=r;
+ openModal('Payment Recorded','<div class="money-done"><i aria-hidden="true">✓</i><div><strong>'+money(payment.amount)+' from '+esc(person(invoice.customer_id))+'</strong><span>'+[payment.method,garnishedDay(payment.paid_at,activeBusiness?.timezone),m.held&&!wasHeld&&event&&!['draft','void'].includes(invoice.status)?'Date is now held':''].filter(Boolean).map(esc).join(' · ')+'</span></div></div>'+
+ moneyFactsList([['Total',money(m.total)],['Paid so far',money(m.paid)],['Balance',money(m.balance)],['Balance due',m.balance?garnishedRestDue(invoice,event,activeBusiness?.timezone):'']])+
+ receiptButtons('View Receipt','Done')+'<p class="small">You’ll see the email before it goes out.</p>');
+ wireReceiptEmail(id,paymentId,()=>paymentRecorded(id,paymentId,wasHeld));
+ $('receiptView').onclick=()=>openReceipt(id,paymentId);$('receiptBack').onclick=()=>openInvoice(id);
+}
+const receiptButtons=(view,back)=>'<div class="money-actions">'+(isStudioOwner()?'<button type="button" class="btn" id="receiptEmail">Email the Receipt</button>':'<span hidden></span>')+'<button type="button" class="btn alt" id="receiptView">'+view+'</button><button type="button" class="btn alt" id="receiptBack">'+back+'</button></div>';
+function wireReceiptEmail(id,paymentId,back){
+ if($('receiptEmail'))$('receiptEmail').onclick=()=>{const blocked=garnishedEmailBlocked('receipt',invoiceEmailRows(id));if(blocked)return toast(blocked);previewCustomerEmail(id,'receipt',{paymentId,back})};
+}
+// One receipt per payment, in the owner's own color, lettering and logo.
+function garnishedReceiptDocument({invoice,receipt,customer,event,m},business){
+ const b=garnishedBrand(business),zone=business?.timezone,p=receipt.payment,thanks=String(business?.invoice_footer||'').trim();
+ const rows=[['From',customer?.name||customer?.company_name],['For',(invoice.document_type==='quote'?'Quote ':'Invoice ')+invoice.invoice_number],['Event',garnishedEventName(event)],['Event date',garnishedDay(event?.event_at,zone)],['Confirmation',p.reference],
+  ['Order total',money(m.total)],['Total paid',money(m.paid)],['Balance',money(m.balance)],['Due by',m.balance?garnishedRestDue(invoice,event,zone):'']].filter(x=>x[1]);
+ return '<article class="doc-receipt"'+(b.saved?' style="--b:'+b.color+';--h:'+GARNISHED_FONTS[b.heading].replace(/"/g,"'")+'"':'')+'><header>'+(b.show.logo?(b.logo?'<img src="'+esc(b.logo)+'" height="56" alt="" style="width:auto;max-width:140px">':'<img src="/assets/garnished-circle-transparent.png" width="55" height="56" alt="Garnished Catering">'):'<strong>'+esc(b.name)+'</strong>')+
+ '<div><h2>Receipt</h2><span>'+esc(receipt.number)+'</span></div></header><div class="dr-big"><span>Payment received</span><strong>'+money(p.amount)+'</strong><span>'+[p.method,garnishedDay(p.paid_at,zone)].filter(Boolean).map(esc).join(' · ')+'</span></div>'+
+ '<dl>'+rows.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl><footer>'+[thanks||'Thank you for choosing Garnished Catering!',b.signoff,[b.phone,b.website].filter(Boolean).join(' · ')].filter(Boolean).map(esc).join('\n')+'</footer></article>';
+}
+function openReceipt(id,paymentId){
+ const r=receiptParts(id,paymentId);if(!r)return toast('Receipt unavailable');
+ const paper=garnishedReceiptDocument(r,activeBusiness);
+ openModal('Receipt '+r.receipt.number,paper+receiptButtons('Print / Save PDF','Back'));
+ wireReceiptEmail(id,paymentId,()=>openReceipt(id,paymentId));
+ $('receiptView').onclick=()=>{$('invoicePrint').innerHTML=paper;printWhenReady()};$('receiptBack').onclick=()=>openInvoice(id);
 }
 // Shared email builder: an exact copy of supabase/functions/_shared/garnished-email.js. Change both together.
 // Garnished emails: default wording, fill-ins and layout. index.html carries an exact copy for its previews;
@@ -3110,10 +3340,16 @@ const GARNISHED_EMAILS={
   note:'This invitation expires in seven days. If you weren’t expecting it, you can ignore this email.',fields:[],facts:[]},
  quote_ready:{name:'Quote Ready',when:'tap',subject:'Your Garnished Catering Quote Is Ready',button:'View My Quote',
   message:'Hi {First Name},\n\nYour quote is ready to look over. You can ask for changes or approve it online.',
-  fields:['First Name','Event','Event Date','Number','Total','Deposit'],facts:['Event','Event Date','Total','Deposit']},
+  fields:['First Name','Event','Event Date','Number','Total','Deposit','Good Through'],facts:['Event','Event Date','Total','Deposit','Good Through']},
+ quote_reminder:{name:'Quote Reminder',when:'tap',subject:'Your Quote Is Still Waiting',button:'View My Quote',
+  message:'Hi {First Name},\n\nJust checking in on your quote. You can ask for changes or approve it online. If you’ve already decided, please reply and let us know.',
+  fields:['First Name','Event','Event Date','Number','Total','Deposit','Good Through'],facts:['Event','Event Date','Total','Deposit','Good Through']},
  approved:{name:'Quote Approved',when:'tap',subject:'Thanks for Approving Your Quote',button:'See How to Pay',
   message:'Hi {First Name},\n\nThank you for approving your quote. To hold your date, pay the 50% deposit or the full amount by Venmo, Zelle, Cash App or Apple Pay.',
   fields:['First Name','Event','Event Date','Number','Total','Deposit','Balance','Due Date'],facts:['Event Date','Deposit','Balance','Due Date']},
+ deposit_reminder:{name:'Deposit Reminder',when:'tap',subject:'Hold Your Date with a 50% Deposit',button:'See How to Pay',
+  message:'Hi {First Name},\n\nA quick reminder that your date isn’t held yet. Pay the 50% deposit or the full amount by Venmo, Zelle, Cash App or Apple Pay. If you’ve already sent it, thank you, and please ignore this note.',
+  fields:['First Name','Event','Event Date','Number','Total','Deposit','Deposit Left','Paid'],facts:['Event','Event Date','Deposit Left','Total']},
  deposit_received:{name:'Deposit Received',when:'tap',subject:'Your Date Is Held',button:'View My Order',
   message:'Hi {First Name},\n\nWe have your deposit, so your date is held. Thank you!',
   fields:['First Name','Event','Event Date','Number','Total','Paid','Balance','Due Date'],facts:['Event Date','Paid','Balance','Due Date']},
@@ -3122,7 +3358,7 @@ const GARNISHED_EMAILS={
   fields:['First Name','Event','Event Date','Number','Total','Paid','Balance','Due Date'],facts:['Event Date','Balance','Due Date']},
  receipt:{name:'Receipt',when:'tap',subject:'Your Garnished Catering Receipt',button:'View My Order',
   message:'Hi {First Name},\n\nThank you. Here’s the receipt for your payment.',
-  fields:['First Name','Event','Number','Payment','Payment Date','Paid By','Total','Paid','Balance'],facts:['Number','Payment','Payment Date','Paid By','Total','Paid','Balance']},
+  fields:['First Name','Event','Number','Receipt Number','Payment','Payment Date','Paid By','Total','Paid','Balance','Due Date'],facts:['Receipt Number','Number','Payment','Payment Date','Paid By','Total','Paid','Balance','Due Date']},
  event_details:{name:'Event Details',when:'tap',subject:'Your Event Details',button:'View My Order',
   message:'Hi {First Name},\n\nYour event is coming up. Please check these details and reply if anything has changed.',
   fields:['First Name','Event','Event Date','Event Time','Guests','Location'],facts:['Event','Event Date','Event Time','Guests','Location']},
@@ -3131,8 +3367,8 @@ const GARNISHED_EMAILS={
   fields:['First Name','Event','Event Date'],facts:[]}
 };
 // Made-up order for previews and tests.
-const GARNISHED_SAMPLE={'First Name':'Maya',Event:'Brooks Family Reunion','Event Date':'Sat, Feb 20, 2027','Event Time':'5:00 PM',Guests:'45',Location:'Sample Hall, 200 Example Ave',Number:'Quote 1058',Total:'$1,418.79',Deposit:'$709.40',Paid:'$709.40',Balance:'$709.39','Due Date':'Sat, Feb 13, 2027',Payment:'$709.40','Payment Date':'Tue, Dec 22, 2026','Paid By':'Venmo',Document:'quote 1058',Today:'Tuesday, December 22','Tasks Due':'2','Invoices Due':'1'};
-const GARNISHED_FACT_LABELS={Number:'Order','Tasks Due':'Tasks due or overdue','Invoices Due':'Unpaid invoices due today or earlier','Event Date':'Date','Event Time':'Time',Deposit:'50% deposit',Balance:'Balance','Due Date':'Balance due by',Paid:'Total paid',Payment:'This payment','Payment Date':'Received','Paid By':'Paid by'};
+const GARNISHED_SAMPLE={'First Name':'Maya',Event:'Brooks Family Reunion','Event Date':'Sat, Feb 20, 2027','Event Time':'5:00 PM',Guests:'45',Location:'Sample Hall, 200 Example Ave',Number:'Quote 1058',Total:'$1,418.79',Deposit:'$709.40',Paid:'$709.40',Balance:'$709.39','Due Date':'Sat, Feb 13, 2027',Payment:'$709.40','Payment Date':'Tue, Dec 22, 2026','Paid By':'Venmo','Receipt Number':'1058-1','Good Through':'Tue, Jan 5, 2027','Deposit Left':'$709.40',Document:'quote 1058',Today:'Tuesday, December 22','Tasks Due':'2','Invoices Due':'1'};
+const GARNISHED_FACT_LABELS={Number:'Order','Tasks Due':'Tasks due or overdue','Invoices Due':'Unpaid invoices due today or earlier','Event Date':'Date','Event Time':'Time',Deposit:'50% deposit','Deposit Left':'Left to hold your date','Good Through':'Good through','Receipt Number':'Receipt',Balance:'Balance','Due Date':'Balance due by',Paid:'Total paid',Payment:'This payment','Payment Date':'Received','Paid By':'Paid by'};
 const GARNISHED_BLANKS={'First Name':'there',Event:'your event','Event Date':'a date to be set',Business:'Garnished Catering',Phone:'(901) 482-3096',Document:'quotes and invoices'};
 const GARNISHED_FONTS={soft:"Cormorant,Georgia,'Times New Roman',serif",bookish:"'Libre Baskerville',Baskerville,Georgia,serif",modern:"Montserrat,Helvetica,Arial,sans-serif"};
 const emailEsc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3172,25 +3408,36 @@ function garnishedRestDue(invoice,event,zone){
  const day=new Intl.DateTimeFormat('en-CA',{timeZone:zone||'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(event.event_at));
  return garnishedDay(new Date(Date.parse(day+'T12:00:00Z')-7*86400000).toISOString().slice(0,10));
 }
+// A quote's last day still counts, by the business's own calendar.
+const garnishedToday=zone=>new Intl.DateTimeFormat('en-CA',{timeZone:zone||'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const garnishedQuoteExpired=(invoice,zone)=>invoice?.document_type==='quote'&&Boolean(invoice.expires_on)&&invoice.expires_on<garnishedToday(zone);
+// A receipt covers one payment. It counts payments in the order they were recorded, so its number and totals never change later.
+function garnishedReceiptFor(invoice,payments,id){
+ const list=[...(payments||[])].sort((a,b)=>String(a.created_at||a.paid_at).localeCompare(String(b.created_at||b.paid_at)));
+ const at=id?list.findIndex(p=>p.id===id):list.length-1;
+ return at<0?null:{payment:list[at],number:invoice.invoice_number+'-'+(at+1),payments:list.slice(0,at+1)};
+}
 const garnishedEventName=event=>/— approved$/.test(event?.title||'')?'':String(event?.title||'').trim();
-function garnishedEmailValues({business,customer,invoice,items,payments,event}){
- const zone=business?.timezone,m=garnishedMoneyFacts(invoice,items,payments);
- const last=[...(payments||[])].sort((a,b)=>String(b.paid_at).localeCompare(String(a.paid_at)))[0];
+function garnishedEmailValues({business,customer,invoice,items,payments,event,receipt}){
+ const zone=business?.timezone,r=receipt||garnishedReceiptFor(invoice||{},payments),last=r?.payment,m=garnishedMoneyFacts(invoice,items,receipt?receipt.payments:payments);
  return {'First Name':String(customer?.first_name||customer?.name||'').trim().split(/\s+/)[0],Event:garnishedEventName(event),'Event Date':garnishedDay(event?.event_at,zone),
   'Event Time':event?.event_at?new Date(event.event_at).toLocaleTimeString('en-US',{timeZone:zone||'America/Chicago',hour:'numeric',minute:'2-digit'}):'',
   Guests:event?.guest_count||'',Location:event?.address||event?.venue||'',Number:invoice?(invoice.document_type==='quote'?'Quote ':'Invoice ')+invoice.invoice_number:'',
-  Total:emailMoney(m.total),Deposit:emailMoney(m.deposit),Paid:emailMoney(m.paid),Balance:emailMoney(m.balance),'Due Date':m.balance>0?garnishedRestDue(invoice,event,zone):'',
+  Total:emailMoney(m.total),Deposit:emailMoney(m.deposit),'Deposit Left':emailMoney(Math.max(0,m.deposit-m.paid)),'Good Through':invoice?.document_type==='quote'?garnishedDay(invoice.expires_on,zone):'','Receipt Number':r?.number||'',Paid:emailMoney(m.paid),Balance:emailMoney(m.balance),'Due Date':m.balance>0?garnishedRestDue(invoice,event,zone):'',
   Payment:last?emailMoney(last.amount):'','Payment Date':garnishedDay(last?.paid_at,zone),'Paid By':last?.method||''};
 }
 // Returns why an email can't go out yet, or '' when it can.
-function garnishedEmailBlocked(kind,{customer,invoice,items,payments,event,approval}){
+function garnishedEmailBlocked(kind,{business,customer,invoice,items,payments,event,approval}){
  const m=garnishedMoneyFacts(invoice,items,payments),passed=event?.event_at&&Date.parse(event.event_at)<Date.now();
  if(!customer?.email)return 'Add the customer’s email first';
  if(!['sent','partial','paid','overdue'].includes(invoice?.status))return 'Share it with the client first';
- return {quote_ready:invoice.document_type!=='quote'?'Only for quotes':approval?'Already approved':!(m.total>0)?'Add items first':'',
+ const quote=invoice.document_type==='quote',open=!quote?'Only for quotes':approval?'Already approved':!(m.total>0)?'Add items first':garnishedQuoteExpired(invoice,business?.timezone)?'Expired. Extend it first':'';
+ const waiting=quote&&!approval&&!(m.paid>0)?'Not approved yet':'';
+ return {quote_ready:open,quote_reminder:open,
+  deposit_reminder:waiting||(!(m.total>0)?'Add items first':m.held?'The deposit is already in':''),
   approved:!approval?'Not approved yet':m.held?'The deposit is already in':'',
   deposit_received:m.held?'':'No 50% deposit recorded yet',
-  balance_reminder:invoice.document_type==='quote'&&!approval?'Not approved yet':m.balance>0?'':'Nothing is owed',
+  balance_reminder:waiting||(m.balance>0?'':'Nothing is owed'),
   receipt:m.paid>0?'':'No payment recorded yet',
   event_details:!event?.event_at?'Add an event date first':passed?'The event has passed':'',
   thank_you:passed?'':'The event hasn’t happened yet'}[kind]??'Unknown email';
@@ -3242,7 +3489,7 @@ function garnishedDocument(d,business,logo){
   '<div class="garnished-invoice-document-number"><h1>'+noun+'</h1><strong>'+esc(i.invoice_number)+'</strong><small>'+esc(displayStatus(i.status))+'</small></div></div>'+
   '<div class="garnished-invoice-document-meta"><section><h2>Bill To</h2><strong>'+esc(d.company||d.name||'Customer not linked')+'</strong>'+
   (d.company&&d.name?'<div>'+esc(d.name)+'</div>':'')+[d.address,d.email,d.phone].filter(Boolean).map(x=>'<div>'+esc(x)+'</div>').join('')+
-  '</section><section><h2>'+noun+' Details</h2>'+row('Issued',fmt(i.issue_date))+(show.deposit?row('Due',fmt(i.due_date)):'')+
+  '</section><section><h2>'+noun+' Details</h2>'+row('Issued',fmt(i.issue_date))+(show.deposit?row('Due',fmt(i.due_date)):'')+(quote&&i.expires_on?row('Good Through',fmt(i.expires_on)):'')+
   (i.reference_number?row('Reference',i.reference_number):'')+(d.event?row('Event',d.event.title):'')+'</section></div>'+
   (d.fulfillment?'<div class="garnished-invoice-service"><strong>Pickup or Delivery</strong><span>'+esc(d.fulfillment)+'</span></div>':'')+
   '<div class="garnished-invoice-lines'+(show.prices?'':' no-prices')+'"><table><thead><tr><th>Description</th><th>Qty</th>'+(show.prices?'<th>Unit Price</th>':'')+'<th>Amount</th></tr></thead><tbody>'+
@@ -3272,7 +3519,7 @@ function garnishedDocument(d,business,logo){
   const facts=[['Event',event],['Date',day],['Guests',d.event?.guest_count],[i.fulfillment_method==='pickup'?'Service':'Delivery',place]].filter(x=>x[1]);
   return '<article class="doc-garden doc-'+b.heading+'"'+style+'><img class="dg-greens" src="/assets/public/greens-right-s.webp" alt="">'+
   '<div class="dg-brand">'+(show.logo?image(58,59):'')+'<div><strong>GARNISH.ED</strong><small>CATERING • 901</small></div></div>'+
-  '<h1>'+(quote?'A Quote for ':'Invoice for ')+esc(name)+'</h1><p class="dg-sub">'+noun+' '+esc(i.invoice_number)+' · Issued '+fmt(i.issue_date)+(i.reference_number?' · Reference '+esc(i.reference_number):'')+'</p>'+
+  '<h1>'+(quote?'A Quote for ':'Invoice for ')+esc(name)+'</h1><p class="dg-sub">'+noun+' '+esc(i.invoice_number)+' · Issued '+fmt(i.issue_date)+(quote&&i.expires_on?' · Good through '+fmt(i.expires_on):'')+(i.reference_number?' · Reference '+esc(i.reference_number):'')+'</p>'+
   (facts.length?'<div class="dg-strip">'+facts.map(([k,v])=>'<div><span>'+k+'</span><strong>'+esc(v)+'</strong></div>').join('')+'</div>':'')+
   '<div>'+[...groups].map(([k,list])=>'<section><h2>'+esc(k)+'</h2>'+list.map(x=>'<div class="dg-line"><b>'+esc(x.description)+'</b><small>'+esc(Number(x.quantity))+(show.prices?' × '+money(x.unit_price):'')+'</small><i></i><em>'+amount(x)+'</em></div>').join('')+'</section>').join('')+(d.items.length?'':'<p class="dg-sub">No items</p>')+'</div>'+
   '<div class="dg-foot'+(notes.length?'':' dg-alone')+'">'+(notes.length?'<div>'+notes.map(([k,v])=>'<p class="dg-note"><b>'+k+'</b>'+esc(v)+'</p>').join('')+'</div>':'')+
@@ -3281,7 +3528,7 @@ function garnishedDocument(d,business,logo){
  }
  const facts=[['Prepared for',[d.name,d.company].filter(Boolean).join(', ')],['Event',[event,day].filter(Boolean).join(', ')],['Guests',d.event?.guest_count],[i.fulfillment_method==='pickup'?'Service':'Delivery',place],['Reference',i.reference_number]].filter(x=>x[1]);
  const lead=open?(show.deposit?money(m.deposit)+' holds your date. The rest is due '+(due||'7 days before your event')+'.':''):quote?money(m.paid)+' paid. '+money(m.balance)+' left'+(show.deposit&&due?', due '+due:'')+'.':m.balance>0?(show.deposit&&due?'Due '+due+'. ':'')+(m.paid>0?money(m.paid)+' paid so far.':''):'Paid in full. Thank you!';
- return '<article class="doc-simple doc-'+b.heading+'"'+style+'><div class="ds-top"><div><strong>'+esc(b.name)+'</strong>'+[b.phone,b.website].filter(Boolean).map(x=>'<br>'+esc(x)).join('')+'</div><div><strong>'+noun+' '+esc(i.invoice_number)+'</strong><br>'+fmt(i.issue_date)+'</div></div>'+
+ return '<article class="doc-simple doc-'+b.heading+'"'+style+'><div class="ds-top"><div><strong>'+esc(b.name)+'</strong>'+[b.phone,b.website].filter(Boolean).map(x=>'<br>'+esc(x)).join('')+'</div><div><strong>'+noun+' '+esc(i.invoice_number)+'</strong><br>'+fmt(i.issue_date)+(quote&&i.expires_on?'<br>Good through '+fmt(i.expires_on):'')+'</div></div>'+
  '<div class="ds-big"><span>'+(quote?'Estimated total':'Balance due')+'</span><strong>'+money(quote?m.total:m.balance)+'</strong><span>'+esc(lead)+'</span></div>'+
  '<dl class="ds-facts">'+facts.map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>'+
  '<table class="ds-items"><tbody>'+(d.items.length?d.items.map(x=>'<tr><td>'+esc(Number(x.quantity))+'</td><td>'+esc(x.description)+'</td><td>'+amount(x)+'</td></tr>').join(''):'<tr><td></td><td>No items</td><td></td></tr>')+'</tbody></table>'+
@@ -3427,7 +3674,7 @@ const EMAIL_GROUPS=[['auto','Sent Automatically'],['invite','Sent When You Invit
 const savedEmail=kind=>(state.garnished_email_templates||[]).find(t=>t.kind===kind);
 function emailsPage(){
  return header('Settings')+studioTabs('settings')+'<div id="emailList">'+EMAIL_GROUPS.map(([when,title])=>'<div class="panel"><h2>'+title+'</h2>'+
- (when==='tap'?'<p class="small">Open a quote or invoice, tap More, then Send an Email.</p>':'')+
+ (when==='tap'?'<p class="small">Use Send Reminder or Email the Receipt, or open a quote or invoice and tap More, then Send an Email.</p>':'')+
  Object.entries(GARNISHED_EMAILS).filter(([,e])=>e.when===when).map(([kind,e])=>{const saved=savedEmail(kind);
   return '<div class="item"><div><strong>'+e.name+'</strong><div class="muted">'+esc((saved||e).subject)+'</div></div>'+(saved?'<span class="pill">Edited</span>':'')+'<button type="button" class="btn alt" data-email-edit="'+kind+'" aria-label="'+(isStudioOwner()?'Edit ':'View ')+e.name+'">'+(isStudioOwner()?'Edit':'View')+'</button></div>'}).join('')+'</div>').join('')+'</div>';
 }
@@ -3483,19 +3730,20 @@ function openCustomerEmails(id){
  $('emailsBack').onclick=()=>openInvoice(id);
  document.querySelectorAll('[data-email-pick]').forEach(b=>b.onclick=()=>previewCustomerEmail(id,b.dataset.emailPick));
 }
-function previewCustomerEmail(id,kind){
- const rows=invoiceEmailRows(id),to=String(rows.customer?.email||'').trim(),mail=garnishedEmail(kind,savedEmail(kind),activeBusiness,garnishedEmailValues(rows),{url:'#',logo:activeBusiness?.logo_url||'/assets/garnished-circle-transparent.png'});
+function previewCustomerEmail(id,kind,{paymentId,back}={}){
+ const rows=invoiceEmailRows(id);if(kind==='receipt')rows.receipt=garnishedReceiptFor(rows.invoice,rows.payments,paymentId);
+ const done=back||(()=>openCustomerEmails(id)),payment=rows.receipt?.payment?.id,to=String(rows.customer?.email||'').trim(),mail=garnishedEmail(kind,savedEmail(kind),activeBusiness,garnishedEmailValues(rows),{url:'#',logo:activeBusiness?.logo_url||'/assets/garnished-circle-transparent.png'});
  openModal(GARNISHED_EMAILS[kind].name,'<p class="email-to"><strong>To</strong> '+esc(rows.customer.name)+', '+esc(to)+'<br><strong>Subject</strong> '+esc(mail.subject)+'</p><div class="email-paper" id="emailPreview"></div>'+
  '<div class="invoice-step-bar email-bar"><button type="button" class="btn" id="emailSend">Send Email</button><button type="button" class="btn alt" id="emailBack">Back</button></div>');
  showEmailPreview($('emailPreview'),mail.html);
  let requestId=uid();const button=$('emailSend');
- $('emailBack').onclick=()=>openCustomerEmails(id);
+ $('emailBack').onclick=done;
  button.onclick=async()=>{
   button.disabled=true;button.textContent='Sending…';
   try{
-   const sent=await callGarnishedEmail({kind,invoice_id:id,recipient:to,request_id:requestId});
-   state.garnished_email_log=[{invoice_id:id,kind,test:false,status:'sent',created_at:now()},...(state.garnished_email_log||[])];
-   toast('Sent to '+sent.recipient);if($('emailSend')===button)openCustomerEmails(id);
+   const sent=await callGarnishedEmail({kind,invoice_id:id,recipient:to,request_id:requestId,...(payment?{payment_id:payment}:{})});
+   state.garnished_email_log=[{invoice_id:id,payment_id:payment||null,kind,test:false,status:'sent',created_at:now()},...(state.garnished_email_log||[])];
+   toast('Sent to '+sent.recipient);if(view==='invoices')render();if($('emailSend')===button&&$('modal').classList.contains('open'))done();
   }catch(err){if(err.answered)requestId=uid();button.disabled=false;button.textContent='Send Email';toast(err.answered?err.message:'No answer from the server. Tap Send again to check; it won’t send twice.')}
  };
 }
@@ -3600,6 +3848,8 @@ function clientReviewActionButtons(i){
  let next='';
  if(i.approval){
   next='<p class="garnished-review-confirmed"><strong>Approved '+esc(new Date(i.approval.approved_at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))+'.</strong> A copy of the '+noun+' and terms was saved when you approved. Later changes aren’t covered.</p>';
+ }else if(i.expired){
+  next='<p class="garnished-review-confirmed"><strong>This quote has expired.</strong> Send us a message and we’ll check your date and prices.</p>';
  }else if(clientCanApprove(i)){
   next='<div class="garnished-client-approval"><h3>Ready to Go Ahead?</h3>'+
    '<details><summary>Read the Terms & Conditions</summary><div class="garnished-approval-terms">'+esc(terms)+'</div></details>'+
@@ -3610,7 +3860,7 @@ function clientReviewActionButtons(i){
  }
  const label=i.approval||noun==='invoice'?'Ask a Question':'Ask a Question or Request Changes';
  return '<section class="garnished-client-review">'+next+
-  '<details class="garnished-client-message"><summary><span>'+label+(messages.length?' · '+messages.length+(messages.length===1?' Message':' Messages'):'')+'</span></summary>'+
+  '<details class="garnished-client-message"'+(i.expired?' open':'')+'><summary><span>'+label+(messages.length?' · '+messages.length+(messages.length===1?' Message':' Messages'):'')+'</span></summary>'+
   (messages.length?'<div class="garnished-review-history">'+messages.map(m=>'<div><strong>'+esc(m.author_role==='team'?'Garnished':'You')+'</strong><small>'+esc(new Date(m.created_at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))+'</small><p>'+esc(m.body)+'</p></div>').join('')+'</div>':'')+
   '<form data-client-message="'+id+'"><label for="clientReview_'+id+'">Your Message</label><textarea id="clientReview_'+id+'" maxlength="2000" rows="3" required></textarea><button type="submit" class="btn alt">Send to Garnished</button></form></details></section>';
 }
@@ -3670,6 +3920,7 @@ async function loadClientPortal(){
 function renderClientPortal(){
  document.documentElement.dataset.mode='client';
  if(!CLIENT_MODE)return;
+ for(const a of clientPortalAccounts)for(const i of a.invoices||[])i.expired=!i.approval&&garnishedQuoteExpired(i,a.business?.timezone);
  $('content').innerHTML=clientPortalHtml(clientPortalAccounts);
  document.querySelectorAll('[data-client-tab]').forEach(b=>b.onclick=()=>{clientPortalTab=b.dataset.clientTab;renderClientPortal()});
  document.querySelectorAll('[data-client-document]').forEach(card=>card.ontoggle=()=>clientOpenCards.set(card.dataset.clientDocument,card.open));
@@ -3712,9 +3963,10 @@ function clientOrderDetailsSection(details){
 }
 const clientOpenCards=new Map();
 function clientCanApprove(i){
- return !i.approval&&['sent','partial','paid','overdue'].includes(i.status)&&Boolean(String(i.approval_terms||'').trim());
+ return !i.approval&&!i.expired&&['sent','partial','paid','overdue'].includes(i.status)&&Boolean(String(i.approval_terms||'').trim());
 }
 function clientStatusPill(i,balance){
+ if(i.expired)return ['overdue','Expired'];
  if(i.document_type==='quote')return i.approval?['approved','Approved']:clientCanApprove(i)?['review','Ready to Approve']:['draft',i.status==='sent'?'Quote':displayStatus(i.status)];
  if(i.status==='void')return ['void','Void'];
  if(i.status==='overdue'&&balance>0)return ['overdue','Payment Overdue'];
@@ -3731,7 +3983,7 @@ function clientDocumentCard(i,index,first,business){
  return '<details class="client-invoice" data-client-invoice-card="'+index+'" data-client-document="'+esc(i.id)+'"'+(open?' open':'')+'><summary><div><h2>'+title+'</h2><span class="pill" data-tone="'+tone+'">'+esc(label)+'</span></div>'+
   '<div class="client-invoice-total">'+(isQuote?'Estimated Total':balance>0?'Balance Due':'Total Paid')+'<strong>'+money(isQuote?total:balance>0?balance:paid)+'</strong></div></summary>'+
   '<div class="client-invoice-body"><div class="client-invoice-document"><h2>'+title+'</h2>'+
-  '<dl class="client-facts">'+fact('Issued',i.issue_date?fmt(i.issue_date):'')+(isQuote||balance>0?fact('Due',i.due_date?fmt(i.due_date):''):'')+delivery+'</dl>'+
+  '<dl class="client-facts">'+fact('Issued',i.issue_date?fmt(i.issue_date):'')+(isQuote||balance>0?fact('Due',i.due_date?fmt(i.due_date):''):'')+(isQuote?fact('Good Through',i.expires_on?fmt(i.expires_on):''):'')+delivery+'</dl>'+
   '<table class="client-lines"><thead><tr><th>Item</th><th>Qty</th><th class="unit">Each</th><th>Amount</th></tr></thead><tbody>'+
   (i.items||[]).map(x=>'<tr><td><strong>'+esc(x.description)+'</strong>'+(x.item_category&&x.item_category!==x.description?'<small>'+esc(displayStatus(x.item_category))+'</small>':'')+'</td><td>'+esc(x.quantity)+'</td><td class="unit">'+money(x.unit_price)+'</td><td>'+money(Number(x.quantity)*Number(x.unit_price))+'</td></tr>').join('')+'</tbody></table>'+
   '<div class="totals">'+(extras?line('Subtotal',money(subtotal)):'')+(Number(i.tax_amount)>0?line('Tax',money(i.tax_amount)):'')+(Number(i.discount_amount)>0?line('Discount','–'+money(i.discount_amount)):'')+

@@ -115,7 +115,7 @@ def check_branding(page, viewport):
     # Email wording: unknown fill-ins are refused, tests carry the draft, Reset removes the saved row.
     page.evaluate("view='emails';render()")
     fits("Emails")
-    expect(page.locator("[data-email-edit]")).to_have_count(11)
+    expect(page.locator("[data-email-edit]")).to_have_count(13)
     page.locator("[data-email-edit=quote_ready]").click()
     fits("Email editor")
     page.locator("#emailSubject").fill("Hello {Frist Name}")
@@ -162,6 +162,274 @@ def check_branding(page, viewport):
     page.evaluate("closeModal();activeBusiness.owner_id='someone-else';view='branding';render()")
     expect(page.locator("#brandSave")).to_have_count(0)
     expect(page.locator("[data-value=simple]")).to_be_disabled()
+    page.unroute("https://*.supabase.co/**", server)
+
+def check_money(page, viewport):
+    """Tabs, reminders, Turn Into Invoice, payments, receipts, expiration and food groups, with a pretend server."""
+    cors = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}
+    calls = []
+    def server(route):
+        request = route.request
+        if request.method == "OPTIONS":
+            return route.fulfill(status=200, headers=cors)
+        path = urlparse(request.url).path
+        if request.method != "GET":
+            calls.append((request.method, path, request.post_data_json if request.post_data else None))
+        if path.endswith("/send-garnished-email"):
+            return route.fulfill(json={"sent": True, "recipient": request.post_data_json["recipient"]}, headers=cors)
+        if path.endswith("/rest/v1/payments") and request.method == "POST":
+            return route.fulfill(json=[{**request.post_data_json, "id": "new-pay"}], headers=cors)
+        route.fulfill(json=[{"id": "x"}], headers=cors)
+    def fits(where):
+        wide = page.evaluate("""() => {const m=document.querySelector('#modal.open #modalBody');
+          return document.documentElement.scrollWidth>innerWidth||Boolean(m&&m.scrollWidth>m.clientWidth)}""")
+        assert not wide, f"{where} scrolls sideways at {viewport['width']}px"
+    def shot(name):
+        page.screenshot(path=f"qa-artifacts/money-{name}-{args.browser}-{viewport['width']}.png")
+    page.goto("http://127.0.0.1:8765/?team=1")
+    page.evaluate(fixture)
+    page.route("https://*.supabase.co/**", server)
+    # A pretend database: saving changes the made-up records the way the real one would.
+    page.evaluate("""() => {
+      window.day=n=>addDays(studioToday(),n);
+      const at=n=>day(n)+'T18:00:00Z',doc=(id,name,type,status,total,more={},paid=[])=>{
+        state.customers.push({id:'c-'+id,name,email:id+'@example.invalid'});
+        state.invoices.push({id,invoice_number:id.toUpperCase(),customer_id:'c-'+id,document_type:type,status,issue_date:day(-9),tax_amount:0,discount_amount:0,deposit_required:0,...more});
+        state.invoice_items.push({id:'i-'+id,invoice_id:id,description:'Sample dinner',quantity:1,unit_price:total,position:0});
+        paid.forEach((amount,n)=>state.payments.push({id:id+'-p'+n,invoice_id:id,amount,method:'Zelle',paid_at:at(-n),created_at:at(n-5)}));
+      };
+      Object.assign(state,{customers:[],invoices:[],invoice_items:[],payments:[],garnished_client_approvals:[{invoice_id:'q3',approved_at:at(-1)}],
+        garnished_email_log:[{invoice_id:'q1',kind:'quote_reminder',test:false,status:'sent',created_at:at(-2)}],
+        events:[{id:'far',title:'Reunion',event_at:at(60),guest_count:45},{id:'late',title:'Lunch',event_at:at(5)}],
+        garnished_food_groups:[{id:'g1',name:'Backyard <BBQ>',items:[{name:'Pulled pork',category:'Entree'},{name:'Baked beans',category:'Side dish'}]}]});
+      doc('d1','Drafty Dan','quote','draft',10);
+      doc('q1','Waiting Wes','quote','sent',200,{expires_on:day(3)});
+      doc('q2','Expired Eve','quote','sent',300,{expires_on:day(-1)});
+      doc('q3','Approved Ann','quote','sent',1000,{event_id:'far',expires_on:day(-1)});
+      doc('v1','Deposit Dee','invoice','sent',500.01,{event_id:'far'},[100]);
+      doc('v2','Balance Bo','invoice','sent',400,{event_id:'late'},[150,50]);
+      doc('v3','Paid Pat','invoice','sent',80,{},[80]);
+      doc('v4','Marked Mo','invoice','paid',80);
+      doc('v5','Void Vi','invoice','void',80);
+      load=async()=>{render()};
+      const realReq=req;
+      req=async(path,method='GET',body)=>{
+        const out=await realReq(path,method,body),id=decodeURIComponent(path).match(/[?&]id=eq\\.([^&]+)/)?.[1];
+        if(path.includes('/rest/v1/invoices?')&&method==='PATCH')Object.assign(state.invoices.find(x=>x.id===id),body);
+        if(path.endsWith('garnished_turn_into_invoice'))state.invoices.find(x=>x.id===body.p_invoice_id).document_type='invoice';
+        if(path.endsWith('/payments')&&method==='POST')state.payments.push({...body,id:'new-pay',paid_at:body.paid_at||new Date().toISOString(),created_at:new Date().toISOString()});
+        if(path.includes('/garnished_food_groups')){const list=state.garnished_food_groups;if(method==='POST')list.push({...body,id:'g2'});if(method==='PATCH')Object.assign(list.find(x=>x.id===id),body);if(method==='DELETE')state.garnished_food_groups=list.filter(x=>x.id!==id)}
+        return out;
+      };
+      invoiceSearchState.tab='';view='invoices';render();
+    }""")
+    rows = page.locator(".money-row:visible")
+    tab = lambda key: page.locator(f".money-tabs [data-money-tab={key}]")
+    # Orders land in the right tab from approval and payments alone, whatever their old status says.
+    assert page.locator(".money-tabs b").all_inner_texts() == ["1", "2", "2", "1", "2"]
+    expect(tab("deposit")).to_have_attribute("aria-pressed", "true")
+    expect(rows).to_have_count(2)
+    expect(rows.filter(has_text="Approved Ann")).to_contain_text("$500.00")
+    # Half of $500.01 is $250.01 rounded up; $100 is already in.
+    expect(rows.filter(has_text="Deposit Dee")).to_contain_text("$150.01")
+    expect(page.locator("#moneySum")).to_contain_text("$650.01")
+    # Tab labels stay inside their boxes.
+    assert page.evaluate("[...document.querySelectorAll('.money-tabs button')].every(b=>b.scrollWidth<=b.clientWidth+1)")
+    fits("Deposit Due"); shot("deposit")
+    tab("waiting").click()
+    expect(rows).to_have_count(2)
+    # The tab just tapped stays readable while the finger or pointer is still on it.
+    expect(tab("waiting")).to_have_css("background-color", "rgb(79, 103, 73)")
+    expect(rows.first).to_contain_text("Expired")
+    expect(rows.first.locator("[data-money-act]")).to_have_text("Extend")
+    expect(rows.last).to_contain_text("Expires in 3 days · Reminded")
+    fits("Waiting"); shot("waiting")
+    tab("balance").click()
+    expect(rows).to_contain_text(["2 days late"])
+    expect(rows).to_contain_text(["$200.00 paid"])
+    fits("Balance Due")
+    tab("paid").click()
+    expect(rows).to_have_count(2)
+    page.locator("#invoiceSearch").fill("void vi")
+    expect(rows).to_have_count(1)
+    expect(rows.locator(".pill")).to_be_visible()
+    page.locator("#invoiceSearch").fill("nobody")
+    expect(page.locator("#invoiceSearchEmpty")).to_be_visible()
+    # Each tab offers its own reminder. Looking never sends; Send does, once, to the customer on the order.
+    for key, name, subject in (("waiting", "Waiting Wes", "Your Quote Is Still Waiting"), ("deposit", "Deposit Dee", "Hold Your Date with a 50% Deposit"),
+                               ("balance", "Balance Bo", "A Reminder About Your Balance")):
+        tab(key).click()
+        before = len(calls)
+        rows.filter(has_text=name).get_by_role("button", name="Send reminder").click()
+        expect(page.locator(".email-to")).to_contain_text(subject)
+        fits(name + " reminder")
+        assert len(calls) == before, "Opening a reminder must not send"
+        page.locator("#emailBack").click()
+        expect(page.locator("#modal")).not_to_have_class("open")
+    tab("deposit").click()
+    rows.filter(has_text="Deposit Dee").get_by_role("button", name="Send reminder").click()
+    expect(page.locator("#emailPreview")).to_contain_text("$150.01")
+    shot("reminder")
+    page.locator("#emailSend").click()
+    expect(page.locator("#toast")).to_have_text("Sent to v1@example.invalid")
+    assert calls[-1][2]["kind"] == "deposit_reminder" and calls[-1][2]["invoice_id"] == "v1" and "payment_id" not in calls[-1][2]
+    expect(rows.filter(has_text="Deposit Dee")).to_contain_text("Reminded")
+    # An expired quote is extended without emailing anyone.
+    tab("waiting").click()
+    page.locator("[data-money-act=extend]").click()
+    expect(page.locator("[data-expire='14']")).to_have_attribute("aria-pressed", "true")
+    page.locator("[data-expire='30']").click()
+    fits("Extend Quote")
+    page.locator("#extendSave").click()
+    expect(page.locator("#toast")).to_contain_text("No email was sent")
+    assert calls[-1][0] == "PATCH" and calls[-1][2] == {"expires_on": page.evaluate("day(30)")}, calls[-1]
+    expect(page.locator("[data-money-act=extend]")).to_have_count(0)
+    # An approved quote leads with Turn Into Invoice, which explains itself first.
+    tab("deposit").click()
+    rows.filter(has_text="Approved Ann").locator(".doc-title strong").click(force=True)
+    expect(page.locator(".invoice-command-bar .btn").first).to_have_text("Turn Into Invoice")
+    expect(page.locator("#modalBody")).to_contain_text("$500.00 more holds the date.")
+    fits("Approved quote"); shot("quote")
+    before = len(calls)
+    page.locator("#turnInvoice").click()
+    expect(page.locator("#modalBody")).to_contain_text("Quote Q3 for Approved Ann becomes Invoice Q3.")
+    expect(page.locator("#modalBody .notice")).to_have_count(0)
+    fits("Turn Into Invoice"); shot("turn")
+    page.locator("#turnCancel").click()
+    assert len(calls) == before, "Cancel must not change anything"
+    page.locator("#turnInvoice").click()
+    page.locator("#turnConfirm").click()
+    expect(page.locator("#modalTitle")).to_have_text("Invoice Q3")
+    assert calls[-1][1].endswith("/rpc/garnished_turn_into_invoice") and calls[-1][2] == {"p_invoice_id": "q3"}
+    expect(page.locator("#turnInvoice")).to_have_count(0)
+    # Turning an unapproved quote is allowed, with a warning.
+    page.evaluate("openInvoice('q1')")
+    page.locator("#invoiceActions").click()
+    page.locator("#turnInvoice").click()
+    expect(page.locator("#modalBody .notice")).to_contain_text("hasn’t approved")
+    # Recording a payment offers only the four ways to pay, then a receipt for that payment.
+    page.evaluate("openInvoice('q3')")
+    page.locator("#addPayment").click()
+    assert page.locator("#f_method_choice option").all_inner_texts() == ["Venmo", "Zelle", "Cash App", "Apple Pay"]
+    fits("Record Payment")
+    page.locator("#f_paid_on").fill(page.evaluate("day(1)"))
+    page.locator("#f_amount").fill("500")
+    page.locator("#paymentForm").evaluate("form => {form.noValidate=true}")
+    page.locator("#savePayment").click()
+    expect(page.locator("#toast")).to_have_text("Check the date received")
+    page.locator("#f_paid_on").fill(page.evaluate("day(-1)"))
+    page.locator("#f_method_choice").select_option("Apple Pay")
+    page.locator("#savePayment").click()
+    expect(page.locator(".money-done")).to_contain_text("$500.00 from Approved Ann")
+    expect(page.locator(".money-done")).to_contain_text("Date is now held")
+    saved = calls[-1][2]
+    assert (saved["amount"], saved["method"], saved["invoice_id"]) == (500, "Apple Pay", "q3") and saved["paid_at"].startswith(page.evaluate("day(-1)")), saved
+    fits("Payment Recorded"); shot("payment")
+    page.locator("#receiptView").click()
+    expect(page.locator("#modalTitle")).to_have_text("Receipt Q3-1")
+    fits("Receipt"); shot("receipt")
+    page.evaluate("() => { window.printCalls=0; window.print=()=>{ window.printCalls++ }; }")
+    page.locator("#receiptView").click()
+    assert page.evaluate("window.printCalls") == 1
+    expect(page.locator("#invoicePrint .doc-receipt")).to_contain_text("Apple Pay")
+    page.locator("#receiptEmail").click()
+    expect(page.locator("#emailPreview")).to_contain_text("Q3-1")
+    page.locator("#emailSend").click()
+    expect(page.locator("#modalTitle")).to_have_text("Receipt Q3-1")
+    assert calls[-1][2]["kind"] == "receipt" and calls[-1][2]["payment_id"] == "new-pay", calls[-1]
+    page.locator("#receiptBack").click()
+    expect(page.locator(".payment-row")).to_contain_text("Receipt emailed")
+    # An earlier receipt keeps its own number and totals after later payments.
+    page.evaluate("openReceipt('v2','v2-p0')")
+    expect(page.locator("#modalTitle")).to_have_text("Receipt V2-1")
+    expect(page.locator("#modalBody .doc-receipt")).to_contain_text("$250.00")
+    # Food groups hold foods only, and every price is typed for the event.
+    page.evaluate("closeModal();view='catalog';render()")
+    fits("Food & Prices"); shot("groups")
+    page.get_by_role("button", name="+ New Group").click()
+    page.locator("#groupName").fill("Taco Bar")
+    page.locator("[data-group-name]").first.fill("Chicken")
+    fits("New Food Group")
+    page.locator("#groupSave").click()
+    expect(page.locator(".group-card")).to_have_count(2)
+    assert calls[-1][2] == {"business_id": "sample-business", "name": "Taco Bar", "items": [{"name": "Chicken", "category": "Entree"}]}, calls[-1]
+    page.get_by_role("button", name="Edit Taco Bar").click()
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator("#groupDelete").click()
+    expect(page.locator(".group-card")).to_have_count(1)
+    page.evaluate("newRecord('invoices')")
+    page.locator("#f_customer_id").select_option("c-q1")
+    page.locator("#f_event_id").select_option("far")
+    page.locator("#invoiceStepNext").click()
+    page.locator("#openFoodGroups").click()
+    expect(page.locator("#foodGroupPicker")).to_contain_text("Backyard <BBQ>")
+    fits("Choose a group")
+    page.locator("#invoiceStepNext").click()
+    expect(page.locator("#toast")).to_contain_text("Add the food group first")
+    page.locator("[data-group-pick]").click()
+    expect(page.locator("#groupGuests")).to_have_value("45")
+    expect(page.locator("#groupPrice")).to_have_value("")
+    page.locator("#groupUse").click()
+    expect(page.locator("#toast")).to_contain_text("Type 0 if it’s included")
+    fits("One price"); shot("one-price")
+    page.locator("#groupPrice").fill("18")
+    page.locator("#groupUse").click()
+    expect(page.locator(".invoice-entry-row")).to_have_count(1)
+    expect(page.locator(".inv-description")).to_have_value("Backyard <BBQ>: Pulled pork, Baked beans")
+    expect(page.locator("#invoiceEstimate")).to_have_text("Estimated Total: $810.00")
+    page.locator("#openFoodGroups").click()
+    page.locator("[data-group-pick]").click()
+    page.locator("[data-group-way=each]").click()
+    expect(page.locator("#groupNote")).to_contain_text("2 foods still need a price")
+    page.locator("[data-group-price]").first.fill("75")
+    expect(page.locator("#groupNote")).to_contain_text("1 food still needs a price")
+    fits("Price each food"); shot("price-each")
+    page.locator("[data-group-price]").last.fill("0")
+    page.locator("#groupUse").click()
+    expect(page.locator(".invoice-entry-row")).to_have_count(3)
+    expect(page.locator("#invoiceEstimate")).to_have_text("Estimated Total: $885.00")
+    # New quotes start good for 14 days; None removes the limit and invoices never have one.
+    page.locator("#invoiceStepNext").click()
+    expect(page.locator("#f_expires_on")).to_have_value(page.evaluate("day(14)"))
+    fits("Expiration"); shot("expires")
+    page.locator("#invoiceExpires [data-expire='0']").click()
+    expect(page.locator("#f_expires_on")).to_have_value("")
+    page.locator("#invoiceExpires [data-expire='7']").click()
+    page.evaluate("document.getElementById('f_document_type').value='invoice';document.getElementById('f_document_type').dispatchEvent(new Event('change'))")
+    expect(page.locator("#invoiceExpires")).to_be_hidden()
+    page.evaluate("document.getElementById('f_document_type').value='quote';document.getElementById('f_document_type').dispatchEvent(new Event('change'))")
+    page.locator("#saveRecordButton").click()
+    expect(page.locator("#toast")).to_have_text("Quote saved")
+    saved = next(c for c in reversed(calls) if c[1].endswith("create_garnished_invoice_with_items"))[2]
+    assert saved["p_invoice"]["expires_on"] == page.evaluate("day(7)") and [x["unit_price"] for x in saved["p_items"]] == [18, 75, 0], saved
+    # The expiration date prints on all three layouts, for quotes only.
+    for layout in ("classic", "garden", "simple"):
+        page.evaluate("l => {activeBusiness.branding={layout:l,show:{}};printInvoice('q1',false)}", layout)
+        expect(page.locator("#invoicePrint")).to_contain_text("Good through", ignore_case=True)
+        page.evaluate("printInvoice('v1',false)")
+        expect(page.locator("#invoicePrint")).not_to_contain_text("Good through", ignore_case=True)
+    page.evaluate("activeBusiness.branding=null")
+    # Managers who aren't the owner can't email; team members without that role can't edit groups.
+    page.evaluate("closeModal();activeBusiness.owner_id='someone-else';view='invoices';invoiceSearchState.tab='balance';render()")
+    expect(page.locator("[data-money-act=remind]")).to_have_count(0)
+    page.evaluate("view='catalog';render()")
+    expect(page.locator("[data-group-edit]")).to_have_count(0)
+    # A client sees that a quote expired and can write, but not approve. An approved one never expires.
+    page.goto("http://127.0.0.1:8765/?client=1")
+    page.evaluate("""() => {
+      document.getElementById('app').style.display='grid';document.getElementById('authBox').style.display='none';
+      const q=(id,more)=>({id,invoice_number:id,document_type:'quote',status:'sent',approval_terms:'Terms',expires_on:'2020-01-01',items:[{description:'Dinner',quantity:1,unit_price:10}],...more});
+      clientPortalAccounts=[{business:{name:'Garnished Catering',timezone:'America/Chicago'},customer:{name:'Avery Ellis'},
+        invoices:[q('old'),q('yes',{approval:{approved_at:'2019-12-30T18:00:00Z',terms_snapshot:'x'}}),q('open',{expires_on:'2099-01-01'})]}];
+      renderClientPortal();document.querySelectorAll('.client-invoice').forEach(x=>{x.open=true});
+    }""")
+    old, yes, still = (page.locator(f"[data-client-document={x}]") for x in ("old", "yes", "open"))
+    expect(old).to_contain_text("This quote has expired.")
+    expect(old.locator("textarea")).to_be_visible()
+    expect(old.locator("[data-client-approve]")).to_have_count(0)
+    expect(yes).not_to_contain_text("expired")
+    expect(still.locator("[data-client-approve]")).to_have_count(1)
+    fits("Expired quote in the client area"); shot("client")
     page.unroute("https://*.supabase.co/**", server)
 
 with sync_playwright() as playwright:
@@ -357,7 +625,7 @@ with sync_playwright() as playwright:
             # New documents start as a quote, and no field was lost when the form became three steps.
             expect(page.locator("#f_document_type")).to_have_value("quote")
             fields = page.evaluate("[...document.querySelectorAll('#recordForm [id^=f_]')].map(x=>x.id.slice(2)).sort()")
-            assert fields == sorted(["document_type", "customer_id", "event_id", "due_date", "fulfillment_method",
+            assert fields == sorted(["document_type", "customer_id", "event_id", "due_date", "expires_on", "fulfillment_method",
                 "delivery_place_name", "delivery_address_mode", "delivery_address", "invoice_number", "issue_date",
                 "deposit_required", "tax_amount", "discount_amount", "reference_number", "payment_terms_preset",
                 "payment_terms", "payment_methods", "notes", "client_order_details"]), fields
@@ -604,6 +872,7 @@ with sync_playwright() as playwright:
             expect(page.locator("#invoicePrint .doc-garden")).to_contain_text("Fictional policy.")
             page.evaluate("clientPortalAccounts[0].business=keepBusiness;renderClientPortal()")
             check_branding(page, viewport)
+            check_money(page, viewport)
             # A used invitation is tried once, then forgotten. Someone who already has access sees no message.
             for mode, key in (("team", "garnished_pending_invite"), ("client", "garnished_client_pending_invite")):
                 for status, member, tries, kept in ((410, True, 1, False), (410, False, 1, False),

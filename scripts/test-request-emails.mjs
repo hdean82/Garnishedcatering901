@@ -97,4 +97,21 @@ for(const [over,input,status] of [[{user:'helper'},{},403],[{user:null},{},401],
 s=await sendEmail({duplicate:true});assert(s.writes.some(w=>w[0]==='garnished_client_invites'&&w[1]==='delete'));
 s=await sendEmail({},{},422);assert.equal(s.status,502);assert(s.error.includes('Nothing was sent'));
 s=await sendEmail({},{},500);assert.equal(s.status,502);assert(!s.error.includes('Nothing was sent'));assert.equal(s.writes.at(-1)[2].status,'unsure');
+// Reminders go only to orders they fit, by the business's own calendar.
+const why=(kind,o={})=>shared.garnishedEmailBlocked(kind,{business:{timezone:'America/Chicago'},customer:{email:'x@example.invalid'},items:[{quantity:1,unit_price:100}],payments:o.paid?[{amount:o.paid}]:[],approval:o.approved?{}:null,
+ invoice:{document_type:o.type||'quote',status:o.status||'sent',expires_on:o.expires||null}});
+const memphis=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago'}).format(new Date());
+for(const [kind,o,blocked] of [['quote_reminder',{},0],['quote_reminder',{expires:memphis},0],['quote_reminder',{expires:'2020-01-01'},1],['quote_ready',{expires:'2020-01-01'},1],['quote_reminder',{approved:1},1],['quote_reminder',{type:'invoice'},1],['quote_reminder',{status:'draft'},1],
+ ['deposit_reminder',{},1],['deposit_reminder',{approved:1},0],['deposit_reminder',{type:'invoice'},0],['deposit_reminder',{type:'invoice',paid:20},0],['deposit_reminder',{type:'invoice',paid:50},1],['deposit_reminder',{type:'invoice',status:'void'},1],
+ ['balance_reminder',{type:'invoice',paid:50},0],['balance_reminder',{type:'invoice',paid:100},1]])assert.equal(Boolean(why(kind,o)),Boolean(blocked),JSON.stringify([kind,o,why(kind,o)]));
+s=await sendEmail({invoices:null});assert.equal(s.status,404);
+// Each payment has its own receipt, whose number and totals don't change when more is paid.
+const twoPayments={garnished_client_access:[{id:'a'}],payments:[{id:id(6),amount:50,paid_at:'2026-12-22T18:00:00Z',method:'Zelle',created_at:'2026-12-22T18:00:00Z'},{id:id(5),amount:50,paid_at:'2026-12-23T18:00:00Z',method:'Venmo',created_at:'2026-12-20T18:00:00Z'}]};
+s=await sendEmail(twoPayments,{kind:'receipt',payment_id:id(5)});
+assert.equal(s.status,200);for(const text of ['Receipt: 1058-1','This payment: $50.00','Paid by: Venmo','Total paid: $50.00','Balance: $50.00'])assert(s.sent[0].text.includes(text),text);
+assert.equal(s.writes.find(w=>w[0]==='garnished_email_log')[2].payment_id,id(5));
+s=await sendEmail(twoPayments,{kind:'receipt'});assert(s.sent[0].text.includes('Receipt: 1058-2')&&s.sent[0].text.includes('Balance: $0.00'));assert.equal(s.writes.find(w=>w[0]==='garnished_email_log')[2].payment_id,id(6));
+s=await sendEmail(twoPayments,{kind:'receipt',payment_id:id(7)});assert.equal(s.status,404);assert.equal(s.sent.length,0);
+s=await sendEmail(twoPayments,{kind:'quote_ready',payment_id:id(5)});assert.equal(s.status,400);assert.equal(s.sent.length,0);
+s=await sendEmail();assert.equal(s.writes.find(w=>w[0]==='garnished_email_log')[2].payment_id,null);
 console.log('Request alert, confirmation, daily reminder, email wording and tapped email checks passed');
