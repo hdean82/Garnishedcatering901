@@ -29,6 +29,9 @@ required = [
     "assets/food-party-board.jpg",
     "assets/food-grazing-table.jpg",
     "assets/justin-buffet.jpg",
+    "assets/pay-venmo.png",
+    "assets/pay-cashapp.png",
+    "assets/pay-zelle.png",
 ]
 if dist.exists():
     shutil.rmtree(dist)

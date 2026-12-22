@@ -467,7 +467,9 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
 .garnished-review-confirmed{margin-top:24px;padding:14px 16px;background:var(--tint);border-left:3px solid var(--rosemary);font-size:14px}
 .client-pay{margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:4px;background:var(--paper)}.client-pay h3{margin:0 0 6px;font-size:16px}.client-pay p{margin:0 0 8px;font-size:14px}
 .client-pay-amounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0}.client-pay-amounts>div{padding:10px 12px;background:var(--wash);border:1px solid var(--line);border-radius:4px}.client-pay-amounts span{display:block;font-size:12px;color:var(--muted)}.client-pay-amounts strong{font:400 20px/1.3 var(--serif);font-variant-numeric:tabular-nums}
-.client-pay-ways{list-style:none;margin:10px 0;padding:0;border-top:1px solid var(--line)}.client-pay-ways li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.client-pay-ways strong{overflow-wrap:anywhere;text-align:right;user-select:all}
+.client-pay-ways{list-style:none;margin:10px 0;padding:0;border-top:1px solid var(--line)}.client-pay-ways li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.client-pay-ways li>div:first-child{min-width:0}.client-pay-ways span{display:block;font-size:12px;color:var(--muted)}.client-pay-ways strong{display:block;overflow-wrap:anywhere;user-select:all}.client-pay-ways small{display:block;font-size:12px;color:var(--muted)}
+.client-pay-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;flex:none}.client-pay-actions .btn{min-height:36px;padding:6px 11px;font-size:13px}
+.client-pay-codes{margin:4px 0 10px;border:1px solid var(--line);border-radius:4px;padding:0 12px}.client-pay-codes>summary{min-height:44px;display:flex;align-items:center;font-weight:600;font-size:14px}.client-pay-codes>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;padding-bottom:12px}.client-pay-codes figure{margin:0;text-align:center}.client-pay-codes img{width:100%;max-width:160px;height:auto;background:#fff;border:1px solid var(--line);border-radius:4px}.client-pay-codes figcaption{font-size:12px;color:var(--muted);margin-top:4px}
 .garnished-client-message{margin-top:20px;border-block:1px solid var(--line)}
 .garnished-client-message[open]{padding-bottom:20px}
 .garnished-client-message .btn{margin-top:12px}
@@ -2801,6 +2803,7 @@ function renderClientPortal(){
  document.querySelectorAll('[data-client-message]').forEach(f=>f.onsubmit=postClientReviewMessage);
  document.querySelectorAll('[data-accept-terms]').forEach(box=>box.onchange=()=>{const btn=document.querySelector('[data-client-approve="'+box.dataset.acceptTerms+'"]');if(btn)btn.disabled=!box.checked});
  document.querySelectorAll('[data-client-approve]').forEach(btn=>btn.onclick=()=>approveClientInvoice(btn.dataset.clientApprove));
+ document.querySelectorAll('[data-pay-copy]').forEach(btn=>btn.onclick=async()=>{try{await navigator.clipboard.writeText(btn.dataset.payCopy);toast('Copied '+btn.dataset.payCopy)}catch{toast(btn.dataset.payCopy)}});
 }
 function printClientInvoiceCopy(index){
  if(!CLIENT_MODE)return;
@@ -2865,18 +2868,30 @@ function clientDocumentCard(i,index,first,business){
   clientReviewActionButtons(i)+clientPayBox(i,business,total,paid,balance)+
   '<button type="button" class="btn alt client-print" data-client-print="'+index+'">Print / Save PDF</button></div></details>';
 }
+function clientPayLinks(name,value){
+ const v=String(value||'').trim(),digits=v.replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'');
+ const tag=v.replace(/^[@$]/,'').replace(/[^A-Za-z0-9_-]/g,'');
+ const link=(href,label)=>'<a class="btn alt" href="'+esc(href)+'" target="_blank" rel="noopener">'+label+'</a>';
+ const copy='<button type="button" class="btn alt" data-pay-copy="'+esc(v)+'">Copy</button>';
+ if(name==='Venmo'&&tag)return link('https://venmo.com/u/'+encodeURIComponent(tag),'Open Venmo')+copy;
+ if(name==='Cash App'&&tag)return link('https://cash.app/$'+encodeURIComponent(tag),'Open Cash App')+copy;
+ if(name==='Apple Pay'&&digits.length===10)return link('sms:+1'+digits,'Open Messages')+copy;
+ return copy;
+}
 function clientPayBox(i,business,total,paid,balance){
  if(!i.approval||balance<=0||i.status==='void')return '';
  const half=Math.round(total*50)/100,deposit=Math.max(Number(i.deposit_required)||0,half),held=paid>=half;
  let due='';
  if(i.event_at){const d=new Date(i.event_at);if(!isNaN(d)){d.setDate(d.getDate()-7);due=d.toLocaleDateString([],{dateStyle:'medium'})}}
- const b=business||{},ways=[['Venmo',b.pay_venmo],['Zelle',b.pay_zelle],['Cash App',b.pay_cashapp],['Apple Pay',b.pay_applepay]].filter(x=>String(x[1]||'').trim());
+ const b=business||{},ways=[['Venmo',b.pay_venmo,'assets/pay-venmo.png','Use the Venmo app.'],['Cash App',b.pay_cashapp,'assets/pay-cashapp.png','Use the Cash App.'],['Zelle',b.pay_zelle,'assets/pay-zelle.png','Use Zelle in your bank’s app.'],['Apple Pay',b.pay_applepay,'','Send Apple Cash in Messages.']].filter(x=>String(x[1]||'').trim());
  const row=(name,value)=>'<div><span>'+name+'</span><strong>'+value+'</strong></div>';
+ const codes=ways.filter(w=>w[2]);
  return '<section class="client-pay"><h3>How to Pay</h3>'+
   '<p>'+(held?'Your date is held. Thank you for your deposit!':'Pay at least 50% to hold your date, or pay in full.')+'</p>'+
   '<div class="client-pay-amounts">'+(held?'':row(paid>0?'Left for 50% Deposit':'50% Deposit',money(Math.max(0,deposit-paid))))+row(held?'Balance Due':paid>0?'Pay the Rest':'Pay in Full',money(balance))+'</div>'+
   '<p class="small">'+(due?'The rest is due by '+esc(due)+', 7 days before your event.':'The rest is due 7 days before your event.')+'</p>'+
-  (ways.length?'<ul class="client-pay-ways">'+ways.map(([name,value])=>'<li><span>'+name+'</span><strong>'+esc(String(value).trim())+'</strong></li>').join('')+'</ul>'+
+  (ways.length?'<ul class="client-pay-ways">'+ways.map(([name,value,,hint])=>'<li><div><span>'+name+'</span><strong>'+esc(String(value).trim())+'</strong><small>'+hint+'</small></div><div class="client-pay-actions">'+clientPayLinks(name,value)+'</div></li>').join('')+'</ul>'+
+   (codes.length?'<details class="client-pay-codes"><summary>Scan a Code Instead</summary><div>'+codes.map(([name,,src])=>'<figure><img src="'+src+'" alt="'+name+' code for Garnished Catering" loading="lazy" width="160" height="160"><figcaption>'+name+'</figcaption></figure>').join('')+'</div></details>':'')+
    '<p class="small">Put '+(i.document_type==='quote'?'quote ':'invoice ')+esc(i.invoice_number)+' in the payment note. Garnished will mark it received.</p>'
    :'<p class="small">Garnished will send you payment details.</p>')+'</section>';
 }
