@@ -29,7 +29,8 @@ Deno.serve(async request=>{
  const now=new Date(),out:{business_id:string,status:string}[]=[];
  for(const business of businesses||[]){
   const clock=localClock(now,business.timezone||"America/Chicago");
-  if(!clock||clock.hour!==business.reminder_digest_hour)continue;
+  // Scheduled runs can start late, so allow three hours; the dispatch record still limits this to one email a day.
+  if(!clock||clock.hour<business.reminder_digest_hour||clock.hour>business.reminder_digest_hour+3)continue;
   const recipient=String(business.reminder_digest_email||"").trim();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient))continue;
   const [{data:tasks,error:tasksError},{data:invoices,error:invoiceError}]=await Promise.all([
@@ -45,15 +46,15 @@ Deno.serve(async request=>{
   if(reserveError){out.push({business_id:business.id,status:reserveError.code==="23505"?"already_processed":"reservation_failed"});continue}
   const plain=[
    "Garnished Catering daily reminder for "+clock.day,"",
-   dueTasks+" tasks are overdue, due in 24 hours, or have reached their reminder date.",
-   dueInvoices+" open invoice records have a due date on or before today.","",
-   "Open your private Studio: https://garnishedcatering901.garnishedcatering.workers.dev/?team=1","",
+   "Tasks due or overdue: "+dueTasks,
+   "Unpaid invoices due today or earlier: "+dueInvoices,"",
+   "Open your private Studio: https://garnishedcatering.com/?team=1","",
    "Please verify payment status before following up with customers."
   ].join("\n");
   try{
    const response=await fetch("https://api.resend.com/emails",{
     method:"POST",headers:{"Authorization":"Bearer "+emailKey,"Content-Type":"application/json","Idempotency-Key":"garnished-digest-"+business.id+"-"+clock.day},
-    body:JSON.stringify({from:sender,to:[recipient],subject:"Garnished Catering: your daily task and invoice reminder",text:plain})
+    body:JSON.stringify({from:sender,to:[recipient],subject:"Garnished Catering: Today’s Tasks and Unpaid Invoices",text:plain})
    });
    if(!response.ok)throw Error("Provider HTTP "+response.status);
    const sent=await response.json().catch(()=>({}));
