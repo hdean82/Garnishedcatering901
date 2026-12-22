@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
+import { garnishedDay, garnishedEmail, loadGarnishedEmail } from "../_shared/garnished-email.js";
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 const serviceUrl=Deno.env.get("SUPABASE_URL")||"";
 const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
@@ -44,17 +45,12 @@ Deno.serve(async request=>{
   if(dueTasks+dueInvoices===0){out.push({business_id:business.id,status:"nothing_due"});continue}
   const {error:reserveError}=await db.from("garnished_reminder_dispatches").insert({business_id:business.id,local_date:clock.day,recipient_email:recipient,status:"reserved"});
   if(reserveError){out.push({business_id:business.id,status:reserveError.code==="23505"?"already_processed":"reservation_failed"});continue}
-  const plain=[
-   "Garnished Catering daily reminder for "+clock.day,"",
-   "Tasks due or overdue: "+dueTasks,
-   "Unpaid invoices due today or earlier: "+dueInvoices,"",
-   "Open your private Studio: https://garnishedcatering.com/?team=1","",
-   "Please verify payment status before following up with customers."
-  ].join("\n");
+  const saved=await loadGarnishedEmail(db,business.id,"daily_reminder");
+  const mail=garnishedEmail("daily_reminder",saved.template,saved.business,{Today:garnishedDay(clock.day,"",{weekday:"long",month:"long",day:"numeric"}),"Tasks Due":String(dueTasks),"Invoices Due":String(dueInvoices)},{url:"https://garnishedcatering.com/?team=1"});
   try{
    const response=await fetch("https://api.resend.com/emails",{
     method:"POST",headers:{"Authorization":"Bearer "+emailKey,"Content-Type":"application/json","Idempotency-Key":"garnished-digest-"+business.id+"-"+clock.day},
-    body:JSON.stringify({from:sender,to:[recipient],subject:"Garnished Catering: Today’s Tasks and Unpaid Invoices",text:plain})
+    body:JSON.stringify({from:sender,to:[recipient],...mail})
    });
    if(!response.ok)throw Error("Provider HTTP "+response.status);
    const sent=await response.json().catch(()=>({}));

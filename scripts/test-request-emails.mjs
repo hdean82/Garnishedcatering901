@@ -2,9 +2,11 @@
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import assert from 'node:assert/strict';
+import * as shared from '../supabase/functions/_shared/garnished-email.js';
+const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const load=(name,env,db,fetch)=>{
- let handler;const code=stripTypeScriptTypes(readFileSync(new URL('../supabase/functions/'+name+'/index.ts',import.meta.url),'utf8').replace(/^import .*\n/,''));
- new Function('createClient','Deno','fetch','console',code)(()=>db,{env:{get:k=>env[k]},serve:f=>{handler=f}},fetch,{warn(){},error(){}});
+ let handler;const code=stripTypeScriptTypes(read('supabase/functions/'+name+'/index.ts').replace(/^import .*\n/gm,''));
+ new Function('createClient','Deno','fetch','console',...Object.keys(shared),code)(()=>db,{env:{get:k=>env[k]},serve:f=>{handler=f}},fetch,{warn(){},error(){}},...Object.values(shared));
  return handler;
 };
 const base={SUPABASE_URL:'https://db.invalid',SUPABASE_SERVICE_ROLE_KEY:'k'},mail={RESEND_API_KEY:'fake',GARNISHED_FROM_EMAIL:'Garnished <hello@example.invalid>'};
@@ -44,4 +46,55 @@ assert.equal((await remind(hour+1)).sent.length,0);
 if(hour>3)assert.equal((await remind(hour-4)).sent.length,0);
 assert.equal((await remind(hour,{reserved:true})).sent.length,0);
 r=await remind(hour,{secret:'wrong'});assert.equal(r.status,401);assert.equal(r.sent.length,0);
-console.log('Request alert, customer confirmation and daily reminder checks passed');
+// The Studio preview uses an exact copy of the shared email builder.
+const page=read('index.html'),builder=read('supabase/functions/_shared/garnished-email.js').split('// Loads saved wording and branding.')[0].replaceAll('export ','');
+assert(page.includes(builder),'index.html and _shared/garnished-email.js have different email builders');
+// Every email fills in completely, before and after branding is saved, and blanks never show braces.
+const brand={name:'Garnished Catering',phone:'(901) 482-3096',website:'garnishedcatering.com',accent_color:'#6a3550',branding:{heading:'soft',signoff:'Warmly,\nJustin <b>',instagram:'@garnishedcatering901',facebook:'https://facebook.com/garnishedcatering901',show:{}}};
+for(const kind of Object.keys(shared.GARNISHED_EMAILS))for(const [business,values] of [[{},{}],[brand,shared.GARNISHED_SAMPLE]]){
+ assert.equal(shared.garnishedEmailProblem(kind,shared.GARNISHED_EMAILS[kind]),'');
+ const m=shared.garnishedEmail(kind,null,business,values,{url:'https://garnishedcatering.com/?a=1&b=2'});
+ assert(!/[{}]|undefined|null/.test(m.subject+m.text+m.html),kind);
+ if(business.branding)assert(m.html.includes('#6a3550')&&m.html.includes('Justin &lt;b&gt;')&&m.html.includes('https://www.instagram.com/garnishedcatering901'));
+ else assert(m.html.includes('#3e552d'));
+}
+const odd=shared.garnishedEmail('quote_ready',{subject:'Hi {First Name}\r\nBcc: x',message:'<script>{Event}',button:''},{},{'First Name':'<Maya>',Event:'{Total}'},{url:'https://garnishedcatering.com/'});
+assert(!/[\r\n]/.test(odd.subject)&&!odd.html.includes('<script>')&&!odd.html.includes('<Maya>')&&odd.text.includes('{Total}')&&!odd.html.includes('<a href'));
+assert(shared.garnishedEmailProblem('quote_ready',{subject:'Hi {Frist Name}',message:'x'}).includes('{Frist Name}'));
+// 50% holds the date; the rest is due 7 days before, by the business's own calendar.
+const money=shared.garnishedMoneyFacts({tax_amount:126.04},[{quantity:1,unit_price:1292.75}],[{amount:709.4}]);
+assert.deepEqual([money.total,money.half,money.deposit,money.balance,money.held],[1418.79,709.4,709.4,709.39,true]);
+assert.equal(shared.garnishedRestDue({},{event_at:'2027-02-21T01:00:00Z'},'America/Chicago'),'Sat, Feb 13, 2027');
+// Send an email: owner only, right customer, one tap = one email, tests go only to the owner.
+const id=n=>'00000000-0000-4000-8000-00000000000'+n;
+const sendEmail=async(over={},input={},ok=200)=>{
+ const rows={businesses:{id:id(1),owner_id:'owner',email:'team@example.invalid',...brand,timezone:'America/Chicago'},garnished_email_templates:null,
+  invoices:{id:id(2),invoice_number:'1058',document_type:'quote',status:'sent',customer_id:id(3),event_id:id(4),tax_amount:0,discount_amount:0,deposit_required:0},
+  customers:{id:id(3),name:'Maya Brooks',email:'maya@example.invalid'},invoice_items:[{quantity:2,unit_price:50}],payments:[],events:{title:'Brooks Reunion',event_at:'2099-02-21T00:00:00Z'},
+  garnished_client_approvals:null,garnished_client_access:[],garnished_client_invites:null,recent:[],user:'owner',count:0,...over};
+ const writes=[],from=t=>{
+  let op='read',counting=false;
+  const c={select:(_,o)=>{counting=Boolean(o?.head);return c},insert:row=>{op='insert';writes.push([t,'insert',row]);return c},update:row=>{op='update';writes.push([t,'update',row]);return c},delete:()=>{op='delete';writes.push([t,'delete']);return c},
+   eq:()=>c,in:()=>c,is:()=>c,gt:()=>c,gte:()=>c,order:()=>c,limit:()=>c,maybeSingle:()=>c,single:()=>c,
+   then:(f,g)=>Promise.resolve(op==='insert'?(t==='garnished_email_log'&&over.duplicate?{error:{code:'23505'}}:{data:{id:'new-'+t,code:'private-code',expires_at:'2099-01-01T12:00:00Z'}}):counting?{count:rows.count}:{data:t==='garnished_email_log'?rows.recent:rows[t]}).then(f,g)};
+  return c;
+ };
+ const sent=[],h=load('send-garnished-email',{...base,...mail},{from,auth:{getUser:async()=>({data:{user:rows.user?{id:rows.user,email:'Owner@example.invalid'}:null}})}},async(u,o)=>{sent.push({key:o.headers['Idempotency-Key'],...JSON.parse(o.body)});return {ok:ok===200,status:ok,json:async()=>({id:'m'})}});
+ const res=await h(new Request('https://f.invalid',{method:'POST',headers:{origin:'https://garnishedcatering.com',authorization:'Bearer t'},body:JSON.stringify({business_id:id(1),request_id:id(9),kind:'quote_ready',invoice_id:id(2),recipient:'maya@example.invalid',...input})}));
+ return {...await res.json(),status:res.status,sent,writes};
+};
+let s=await sendEmail();
+assert.equal(s.status,200);assert.deepEqual(s.sent[0].to,['maya@example.invalid']);assert.equal(s.sent[0].reply_to,'team@example.invalid');
+assert(s.sent[0].text.startsWith('Hi Maya,')&&s.sent[0].text.includes('Total: $100.00')&&s.sent[0].text.includes('50% deposit: $50.00')&&s.sent[0].text.includes('invite=private-code'));
+assert.equal(s.writes.find(w=>w[0]==='garnished_email_log')[1],'insert');assert.equal(s.writes.at(-1)[2].status,'sent');
+s=await sendEmail({garnished_client_access:[{id:'a'}]});assert(s.sent[0].text.includes('?client=1&show=invoices')&&!s.sent[0].text.includes('invite='));
+s=await sendEmail({},{test:true,template:{subject:'Hello {First Name}',message:'Total {Total}',button:'Open'},recipient:'maya@example.invalid'});
+assert.deepEqual(s.sent[0].to,['owner@example.invalid']);assert.equal(s.sent[0].subject,'Test: Hello Maya');assert(!s.writes.some(w=>w[0]==='garnished_client_invites'));
+for(const [over,input,status] of [[{user:'helper'},{},403],[{user:null},{},401],[{},{recipient:'other@example.invalid'},409],[{recent:[{id:'x'}]},{},409],[{duplicate:true},{},409],[{count:100},{},429],
+ [{},{kind:'client_invite'},400],[{},{kind:'constructor'},400],[{},{kind:'deposit_received'},400],[{},{kind:'balance_reminder'},400],[{},{kind:'thank_you'},400],[{garnished_client_approvals:{id:'a'}},{},400],[{},{test:true,template:{subject:'{Nope}',message:'x',button:''}},400]]){
+ s=await sendEmail(over,input);assert.equal(s.status,status,JSON.stringify([over,input,s.error]));assert.equal(s.sent.length,0);assert(s.error);
+}
+s=await sendEmail({duplicate:true});assert(s.writes.some(w=>w[0]==='garnished_client_invites'&&w[1]==='delete'));
+s=await sendEmail({},{},422);assert.equal(s.status,502);assert(s.error.includes('Nothing was sent'));
+s=await sendEmail({},{},500);assert.equal(s.status,502);assert(!s.error.includes('Nothing was sent'));assert.equal(s.writes.at(-1)[2].status,'unsure');
+console.log('Request alert, confirmation, daily reminder, email wording and tapped email checks passed');
