@@ -136,10 +136,13 @@ with sync_playwright() as playwright:
             shots = Path("qa-artifacts")
             shots.mkdir(exist_ok=True)
             page.screenshot(path=str(shots / f"home-{args.browser}-{viewport['width']}.png"), full_page=True)
+            import base64  # TEMP preview, branch only
+            if args.browser == "chromium": print("SHOT home", viewport['width'], base64.b64encode(page.screenshot(type="jpeg", quality=55, full_page=True)).decode())
             path.first.click()
             expect(page.get_by_role("heading", name="Quote Requests")).to_be_visible()
             expect(page.locator(".inquiry-next").first).to_be_visible()
             page.screenshot(path=str(shots / f"requests-{args.browser}-{viewport['width']}.png"), full_page=True)
+            if args.browser == "chromium": print("SHOT requests", viewport['width'], base64.b64encode(page.screenshot(type="jpeg", quality=55, full_page=True)).decode())
             page.evaluate("view='invoices';render()")
             search = page.locator("#invoiceSearch")
             search.fill("Quote 1042")
