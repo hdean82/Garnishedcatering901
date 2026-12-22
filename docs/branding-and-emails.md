@@ -15,3 +15,5 @@
 - The balance is due 7 days before the event, in the business's time zone.
 
 Functions are deployed as a one-line import of `index.ts` at an exact commit on GitHub, so what runs is what was tested. To update one, push first, then redeploy with the new commit id. Keep "verify JWT" off for `submit-garnished-inquiry` and `garnished-daily-reminders`, and on for the rest.
+
+The client invite's earlier design ("Good food. Beautifully gathered.") was live but not in the repo; it is kept in commit d6992fa.

@@ -8,7 +8,7 @@ export const GARNISHED_EMAILS={
   message:'Here’s what needs attention today, {Today}.',note:'Check payment status before following up with customers.',
   fields:['Today','Tasks Due','Invoices Due'],facts:['Tasks Due','Invoices Due']},
  client_invite:{name:'Client Invite',when:'invite',subject:'Your Garnished Catering {Document}',button:'Open My Account',
-  message:'You’re invited to your own private Garnished Catering account, where you can see your {Document}, ask for changes and approve after reading the terms.',
+  message:'We’re glad you’re here! You can find your {Document} in your own private account. Take a look when you have a moment. If there’s a dish you’d like to swap or a detail we missed, leave us a message there.',
   note:'This private invitation expires in seven days. Check Spam or Junk if you don’t see our emails.',fields:['First Name','Document'],facts:[]},
  team_invite:{name:'Team Invite',when:'invite',subject:'You’re Invited to {Business}',button:'Accept Invitation',
   message:'The owner of {Business} has invited you to join the team Studio.',
