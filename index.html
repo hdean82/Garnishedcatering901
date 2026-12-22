@@ -1542,10 +1542,10 @@ function settingsPage(){
  group('Region',false,[['Time Zone','timezone','timezone'],['Currency','currency_code','currency']])+
  '<p class="small">Changes apply to new quotes and invoices. Existing ones keep their own terms.</p>'+
  (owner?'<button class="btn" type="submit">Save Settings</button>':'')+'</form></div>'+
- '<div class="panel"><details class="fold"><summary>Daily Reminder Email</summary><form id="reminderDigestForm"><p class="small">A morning list of due tasks and open invoices for your team. This isn’t switched on yet: you can save your choices, but no email is sent.</p>'+
+ '<div class="panel"><details class="fold"><summary>Daily Reminder Email</summary><form id="reminderDigestForm"><p class="small">A daily email with the number of tasks and unpaid invoices due. Days with nothing due are skipped.</p>'+
  '<label for="reminderDigestEmail">Send It To</label><input id="reminderDigestEmail" type="email" maxlength="254" autocomplete="off" value="'+esc(b.reminder_digest_email||'')+'"'+off+' placeholder="team@example.com">'+
  '<label for="reminderDigestHour">Time</label><select id="reminderDigestHour"'+off+'>'+Array.from({length:24},(_,h)=>'<option value="'+h+'" '+(Number(b.reminder_digest_hour??8)===h?'selected':'')+'>'+(h%12||12)+':00 '+(h<12?'AM':'PM')+'</option>').join('')+'</select>'+
- '<label class="account-show-password"><input id="reminderDigestEnabled" type="checkbox" '+(b.reminder_digest_enabled?'checked':'')+off+'> Send this email once it’s switched on</label>'+
+ '<label class="account-show-password"><input id="reminderDigestEnabled" type="checkbox" '+(b.reminder_digest_enabled?'checked':'')+off+'> Send Me This Email</label>'+
  (owner?'<button class="btn" type="submit">Save Reminder Choices</button>':'')+'</form></details></div>'+
  '<div class="panel"><div class="panel-head"><h2>Use It Like an App</h2><button class="btn alt" id="homeInstall">Add to Home Screen</button></div><p class="small">App version '+esc(GARNISHED_BUILD)+'</p></div>';
 }
@@ -1566,14 +1566,14 @@ async function saveReminderDigestPreferences(e){
  const hour=Number($('reminderDigestHour').value);
  if(enabled&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast('Enter an internal recipient email');
  if(email.length>254||!Number.isInteger(hour)||hour<0||hour>23)return toast('Check reminder email and time');
- if(enabled&&!confirm('Save Daily Email Preferences For '+email+'? This records your opt-in, but no email will be sent until the separate scheduled service is activated.'))return;
+ if(enabled&&!confirm('Send the daily reminder to '+email+'?'))return;
  const button=e.target.querySelector('button[type="submit"]');
  if(button)button.disabled=true;
  try{
   const patch={reminder_digest_enabled:enabled,reminder_digest_email:email||null,reminder_digest_hour:hour};
   await req('/rest/v1/businesses?id=eq.'+encodeURIComponent(businessId),'PATCH',patch);
   activeBusiness={...activeBusiness,...patch};
-  toast('Reminder preferences saved. Automated delivery is not yet activated.');
+  toast(enabled?'Daily reminder is on':'Daily reminder is off');
  }catch(err){toast('Could not save reminders: '+err.message)}
  finally{if(button)button.disabled=false}
 }

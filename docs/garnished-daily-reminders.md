@@ -1,5 +1,7 @@
 # Garnished daily reminders
 
+**Live since 2026-12-22 and scheduled by Supabase, not GitHub. See [request-emails.md](request-emails.md). The setup notes below are history.**
+
 Safely designed for **internal** daily email digests, never customer outreach.
 
 * Database migration was already applied to Garnished Catering Supabase.
