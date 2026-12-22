@@ -3383,23 +3383,23 @@ function wireBranding(){
  $('brandColor').oninput=e=>{d.color=e.target.value.toLowerCase();paint()};$('brandColor').onchange=()=>render();
  $('brandMore').onclick=()=>{openModal('Preview','<div class="invoice-screen-frame"><div class="'+(brandView==='quote'||brandView==='invoice'?'invoice-screen-preview':'')+'" id="brandFull"></div></div>');if(brandView==='quote'||brandView==='invoice')$('brandFull').classList.add('brand-full');paintBrandPreview($('brandFull'),true)};
  if($('brandLogoFile'))$('brandLogoFile').onchange=async e=>{
-  try{const file=await shrinkLogo(e.target.files[0]);if(d.picture)URL.revokeObjectURL(d.picture);d.file=file;d.picture=URL.createObjectURL(file);if(view==='branding')render()}
-  catch{toast('That picture couldn’t be opened. Try a PNG or JPG.')}
+  try{const logo=await shrinkLogo(e.target.files[0]);d.file=logo.file;d.picture=logo.url;if(view==='branding')render()}
+  catch(err){console.warn('Logo:',err);toast('That picture couldn’t be opened. Try a PNG or JPG.')}
  };
  if($('brandLogoReset'))$('brandLogoReset').onclick=()=>{d.file=null;d.picture='';d.logo_url='';render()};
  if($('brandUndo'))$('brandUndo').onclick=()=>{brandDraft=null;render();toast('Changes undone')};
  page.querySelector('form').onsubmit=saveBranding;
  paint();
 }
+// Reads the picture as text rather than a temporary link, which Safari can leave hanging.
 async function shrinkLogo(file){
- const url=URL.createObjectURL(file);
- try{
-  const image=new Image();image.src=url;await image.decode();
-  const scale=Math.min(1,480/Math.max(image.naturalWidth,image.naturalHeight)),canvas=document.createElement('canvas');
-  canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
-  canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
-  return await new Promise((done,fail)=>canvas.toBlob(x=>x?done(x):fail(Error('No picture')),'image/png'));
- }finally{URL.revokeObjectURL(url)}
+ const picture=await new Promise((done,fail)=>{const reader=new FileReader();reader.onload=()=>done(reader.result);reader.onerror=()=>fail(reader.error);reader.readAsDataURL(file)});
+ const image=new Image();await new Promise((done,fail)=>{image.onload=done;image.onerror=()=>fail(Error('Not a picture'));image.src=picture});
+ const scale=Math.min(1,480/Math.max(image.naturalWidth,image.naturalHeight)),canvas=document.createElement('canvas');
+ canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+ canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+ const url=canvas.toDataURL('image/png');
+ return {url,file:new Blob([Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0))],{type:'image/png'})};
 }
 async function saveBranding(e){
  e.preventDefault();
@@ -3419,7 +3419,7 @@ async function saveBranding(e){
   }
   const patch=brandPatch(d),saved=await req('/rest/v1/businesses?id=eq.'+encodeURIComponent(businessId),'PATCH',patch);
   if(Array.isArray(saved)&&!saved.length)throw Error('no change was made');
-  activeBusiness={...activeBusiness,...patch};if(d.picture)URL.revokeObjectURL(d.picture);brandDraft=null;
+  activeBusiness={...activeBusiness,...patch};brandDraft=null;
   if(view==='branding')render();toast('Branding saved');
  }catch(err){toast('Couldn’t save branding: '+err.message);button.disabled=false;button.textContent='Save Branding'}
 }
