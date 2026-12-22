@@ -122,6 +122,8 @@ def run(browser, width):
             toggle=p.locator('#teamMenuToggle')
             if toggle.is_visible() and toggle.get_attribute('aria-expanded')!='true':
                 toggle.click()
+            if not item.is_visible():
+                p.locator('#nav .studio-nav-more summary').click()
             item.click()
 
         def inquiries(p):
