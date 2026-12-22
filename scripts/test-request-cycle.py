@@ -239,16 +239,26 @@ def run(browser, width):
         assert events[0]['event_at'] is None and events[0]['status'] == 'inquiry'
         expect(manager.locator('#f_delivery_address')).to_have_value('')
         expect(manager.locator('#f_delivery_address')).to_be_enabled()
-        manager.locator('#f_document_type').select_option('quote')
+        expect(manager.locator('#f_document_type')).to_have_value('quote')
+        manager.locator('#invoiceStepNext').click()
+        expect(manager.locator('#invoiceDeliveryError')).to_contain_text('Enter the street address')
+        expect(manager.locator('.inv-description').first).to_be_hidden()
+        manager.locator('#f_fulfillment_method').select_option('pickup')
+        expect(manager.locator('#f_delivery_address')).to_be_disabled()
+        manager.locator('#invoiceStepNext').click()
         if not manager.locator('.inv-description').count():
             manager.locator('#addInvoiceFood').click()
         manager.locator('.inv-description').first.fill('Fictional dinner')
         manager.locator('.inv-price').first.fill('75')
+        manager.locator('#invoiceStepNext').click()
+        # Changing back to delivery without an address still can't be saved.
+        manager.evaluate("document.getElementById('f_fulfillment_method').value='delivery';document.getElementById('f_fulfillment_method').dispatchEvent(new Event('change'))")
         manager.locator('#saveRecordButton').click()
         expect(manager.locator('#invoiceDeliveryError')).to_contain_text('Enter the street address')
         assert not saved_fulfillment, 'Delivery without a street address must not save'
         manager.locator('#f_fulfillment_method').select_option('pickup')
-        expect(manager.locator('#f_delivery_address')).to_be_disabled()
+        manager.locator('#invoiceStepNext').click()
+        manager.locator('#invoiceStepNext').click()
         manager.locator('#saveRecordButton').click()
         expect(manager.locator('#editInvoice')).to_be_visible()
         assert saved_fulfillment == ['pickup']

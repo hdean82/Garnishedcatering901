@@ -1,12 +1,14 @@
 """Browser regression checks against the staged build and fictional records."""
 import argparse
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import expect, sync_playwright
 
 parser = argparse.ArgumentParser()
 parser.add_argument("browser", choices=["chromium", "firefox", "webkit"])
 parser.add_argument("--executable")
+parser.add_argument("--width", type=int, help="check one screen width only, so widths can run side by side")
 args = parser.parse_args()
 
 fixture = """() => {
@@ -35,7 +37,8 @@ fixture = """() => {
 
 with sync_playwright() as playwright:
     browser = getattr(playwright, args.browser).launch(executable_path=args.executable)
-    for viewport in [{"width": 1280, "height": 900}, {"width": 390, "height": 844}, {"width": 320, "height": 740}]:
+    for viewport in [v for v in [{"width": 1280, "height": 900}, {"width": 430, "height": 932}, {"width": 390, "height": 844}, {"width": 320, "height": 740}]
+                     if args.width in (None, v["width"])]:
         context = browser.new_context(viewport=viewport, timezone_id="Asia/Tokyo", locale="en-US")
         context.route("**/*", lambda route: route.continue_()
                       if route.request.url.startswith("http://127.0.0.1:8765/") else route.abort())
@@ -209,16 +212,67 @@ with sync_playwright() as playwright:
                 footer.scroll_into_view_if_needed()
                 expect(footer).to_be_in_viewport()
             page.evaluate("closeModal();newRecord('invoices')")
-            page.locator(".invoice-more summary").click()
-            check_studio_editor("#recordForm", "button[type=submit]")
+            next_step = page.locator("#invoiceStepNext")
+            save = page.locator("#saveRecordButton")
+            def step_open(number):
+                for n in (1, 2, 3):
+                    section = page.locator(f'[data-invoice-step="{n}"]')
+                    expect(section).to_be_visible() if n == number else expect(section).to_be_hidden()
+                assert page.evaluate("""() => {
+                  const pane=document.getElementById('modalBody');
+                  return pane.scrollWidth<=pane.clientWidth && document.documentElement.scrollWidth<=innerWidth;
+                }"""), f"Step {number} scrolls sideways at {viewport['width']}px"
+                bar = page.locator(".invoice-step-bar")
+                expect(bar).to_be_in_viewport(ratio=1)
+            # New documents start as a quote, and no field was lost when the form became three steps.
+            expect(page.locator("#f_document_type")).to_have_value("quote")
+            fields = page.evaluate("[...document.querySelectorAll('#recordForm [id^=f_]')].map(x=>x.id.slice(2)).sort()")
+            assert fields == sorted(["document_type", "customer_id", "event_id", "due_date", "fulfillment_method",
+                "delivery_place_name", "delivery_address_mode", "delivery_address", "invoice_number", "issue_date",
+                "deposit_required", "tax_amount", "discount_amount", "reference_number", "payment_terms_preset",
+                "payment_terms", "payment_methods", "notes", "client_order_details"]), fields
+            step_open(1)
+            expect(save).to_be_hidden()
+            next_step.click()
+            step_open(2)
+            # Food is needed before the review, whether tapping Next or the step itself.
+            next_step.click()
+            expect(page.locator("#toast")).to_have_text("Add at least one food or service item")
+            page.locator('.invoice-steps [data-invoice-go="3"]').click()
+            step_open(2)
+            page.locator(".inv-description").fill("Fictional platter")
+            page.locator(".inv-price").fill("12.50")
+            page.locator('[data-invoice-step="2"] .invoice-more summary').click()
             for selector, value in [("#f_deposit_required", "25.50"), ("#f_tax_amount", "13.13"),
                                     ("#f_discount_amount", "5.25")]:
                 field = page.locator(selector)
                 field.fill(value)
                 assert field.evaluate("input => input.checkValidity()"), selector
+            page.locator(".inv-qty").fill("10")
+            expect(page.locator("#invoiceEstimate")).to_have_text("Estimated Total: $132.88")
+            next_step.click()
+            step_open(3)
+            expect(page.locator("#invoiceReview")).to_contain_text("Fictional platter × 10")
+            expect(page.locator("#invoiceReview")).to_contain_text("$132.88")
+            expect(save).to_have_text("Save Quote")
+            page.locator('[data-invoice-step="3"] .invoice-more summary').click()
+            check_studio_editor("#recordForm", "button[type=submit]")
+            # A missing number inside a closed section is opened and shown, not silently ignored.
+            page.locator("#f_invoice_number").fill("")
+            page.locator('[data-invoice-step="3"] .invoice-more summary').click()
+            save.click()
+            expect(page.locator("#f_invoice_number")).to_be_focused()
+            page.locator("#invoiceStepBack").click()
+            page.locator("#invoiceStepBack").click()
+            step_open(1)
             expect(page.locator("#quoteMileagePanel")).to_be_hidden()
-            page.locator("#f_document_type").select_option("quote")
             page.locator("#f_fulfillment_method").select_option("delivery")
+            next_step.click()
+            expect(page.locator("#invoiceDeliveryError")).to_contain_text("No saved address found")
+            page.locator("#f_delivery_address_mode").select_option("custom")
+            page.locator("#f_delivery_address").fill("100 Fictional Street")
+            next_step.click()
+            step_open(2)
             mileage = page.locator("#quoteDeliveryMiles")
             apply_delivery = page.locator("#applyQuoteDelivery")
             expect(apply_delivery).to_be_disabled()
@@ -231,8 +285,114 @@ with sync_playwright() as playwright:
                 expect(line).to_have_count(1)
                 expect(line.locator(".inv-price")).to_have_value(charge)
                 expect(line.locator(".inv-category")).to_have_value("Delivery")
+            page.locator("#invoiceStepBack").click()
             page.locator("#f_fulfillment_method").select_option("pickup")
+            next_step.click()
             expect(page.locator("#quoteMileagePanel")).to_be_hidden()
+            next_step.click()
+            expect(page.locator("#toast")).to_contain_text("Remove the calculated delivery line")
+
+            # Copy Last Quote fills a new draft for a repeat customer and leaves the old quote alone.
+            page.evaluate("""() => {
+              closeModal();
+              const old=state.invoices.find(x=>x.id==='quote');
+              Object.assign(old,{issue_date:'2026-11-01',due_date:'2026-11-20',reference_number:'OLD-PO',event_id:'event',
+                fulfillment_method:'delivery',delivery_address_mode:'custom',delivery_address:'200 Fictional Avenue',
+                delivery_place_name:'Sample Hall',payment_terms:'Fictional terms',deposit_required:50});
+              state.customers.push({id:'first-timer',name:'Jordan Vale'});
+              state.invoice_items.push({id:'x2',invoice_id:'quote',quantity:3,unit_price:4.5,description:'Sample side',item_category:'Family recipe',position:1});
+              window.beforeCopy=JSON.stringify([state.invoices,state.invoice_items]);
+              newRecord('invoices');
+            }""")
+            copy = page.locator("#copyLastQuoteButton")
+            expect(copy).to_be_hidden()
+            page.locator("#f_customer_id").select_option("first-timer")
+            expect(copy).to_be_hidden()
+            page.locator("#f_customer_id").select_option("customer")
+            copy.click()
+            expect(page.locator("#copyLastQuote")).to_contain_text("Copied from Quote 1042")
+            step_open(1)
+            expect(page.locator("#f_delivery_address")).to_have_value("200 Fictional Avenue")
+            # One customer's address never follows to another customer.
+            page.locator("#f_customer_id").select_option("first-timer")
+            expect(page.locator("#f_delivery_address")).to_have_value("")
+            page.evaluate("newRecord('invoices')")
+            page.locator("#f_customer_id").select_option("customer")
+            copy.click()
+            next_step.click()
+            step_open(2)
+            expect(page.locator(".invoice-entry-row")).to_have_count(2)
+            next_step.click()
+            step_open(3)
+            expect(page.locator("#invoiceReview")).to_contain_text("$171.38")
+            page.screenshot(path=str(shots / f"review-{args.browser}-{viewport['width']}.png"))
+            sent = []
+            def stop_save(route):
+                if route.request.method != "OPTIONS":
+                    sent.append((route.request.method, route.request.url, route.request.post_data_json))
+                route.fulfill(json={"message": "Fictional stop"}, status=400, headers={
+                    "access-control-allow-origin": "*", "access-control-allow-headers": "*"})
+            page.route("**/rest/v1/**", stop_save)
+            save.click()
+            expect(page.locator("#toast")).to_contain_text("Fictional stop")
+            expect(save).to_be_enabled()
+            assert len(sent) == 1 and sent[0][0] == "POST", sent
+            assert sent[0][1].endswith("/rpc/create_garnished_invoice_with_items"), sent
+            draft, lines = sent[0][2]["p_invoice"], sent[0][2]["p_items"]
+            assert draft["document_type"] == "quote" and draft["customer_id"] == "customer"
+            assert draft["invoice_number"] not in ("", "1042") and "id" not in draft and "status" not in draft
+            assert (draft["event_id"], draft["due_date"], draft["reference_number"]) == (None, None, "")
+            assert (draft["notes"], draft["client_order_details"]) == ("", None)
+            assert (draft["tax_amount"], draft["discount_amount"], draft["deposit_required"]) == (13.13, 5.25, 50)
+            assert (draft["payment_terms"], draft["delivery_address"]) == ("Fictional terms", "200 Fictional Avenue")
+            assert [(x["description"], x["quantity"], x["unit_price"], x["item_category"]) for x in lines] == [
+                ("Sample dinner", 2, 75, "Other"), ("Sample side", 3, 4.5, "Family recipe")], lines
+            assert page.evaluate("JSON.stringify([state.invoices,state.invoice_items])===beforeCopy"), "Copying changed the old quote"
+            page.unroute("**/rest/v1/**", stop_save)
+            page.evaluate("editCustomer('customer')")
+            page.locator("#customerCopyQuote").click()
+            expect(page.locator("#f_customer_id")).to_have_value("customer")
+            expect(page.locator("#copyLastQuote")).to_contain_text("Copied from Quote 1042")
+
+            # Call, Text and Email mark a request Contacted only while it is New or Seen.
+            page.evaluate("""() => {
+              closeModal();
+              window.keepState=[state.garnished_inquiries,inquiryInbox];inquiryInbox=newInquiryInbox();
+              state.garnished_inquiries=['new','seen','contacted','quoted','booked','closed'].map(status=>({id:'r-'+status,status,
+                contact_name:'Sample '+status,event_type:'Dinner',email:'sample@example.invalid',phone:'9015550100',created_at:'2026-11-20T18:00:00Z'}));
+              document.addEventListener('click',e=>{if(e.target.closest('.contact-actions a'))e.preventDefault()});
+              view='inquiries';render();
+            }""")
+            rows = page.evaluate("state.garnished_inquiries")
+            contacted = []
+            def inbox(route):
+                request = route.request
+                cors = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}
+                if request.method == "PATCH":
+                    query = parse_qs(urlparse(request.url).query)
+                    status = request.post_data_json["status"]
+                    row = next(x for x in rows if "eq." + x["id"] == query["id"][0])
+                    allowed = {"contacted": ("in.(new,seen)", ("new", "seen")), "seen": ("eq.new", ("new",))}[status]
+                    assert query["status"] == [allowed[0]] and query["business_id"] == ["eq.sample-business"], query
+                    if status == "contacted":
+                        contacted.append(row["id"])
+                    changed = row["status"] in allowed[1]
+                    if changed:
+                        row["status"] = status
+                    return route.fulfill(json=[row] if changed else [], headers=cors)
+                route.fulfill(json=rows if "/garnished_inquiries" in request.url else [], headers=cors)
+            page.route("**/rest/v1/**", inbox)
+            for status, way in (("new", "Call"), ("seen", "Text"), ("contacted", "Email"), ("quoted", "Call"),
+                                ("booked", "Text"), ("closed", "Email")):
+                page.evaluate("id => openGarnishedInquiry(id)", "r-" + status)
+                page.locator(".contact-actions").get_by_role("link", name=way, exact=True).click()
+                want = "contacted" if status in ("new", "seen") else status
+                expect(page.locator("#inquiryStatusSelect")).to_have_value(want)
+                page.evaluate("async()=>{await new Promise(r=>setTimeout(r,60));await inquiryInbox.pending}")
+                assert next(x for x in rows if x["id"] == "r-" + status)["status"] == want, status
+            assert contacted == ["r-new", "r-seen"], contacted
+            page.unroute("**/rest/v1/**", inbox)
+            page.evaluate("closeModal();[state.garnished_inquiries,inquiryInbox]=keepState")
             page.evaluate("closeModal();state.invoices.find(x=>x.id==='quote').fulfillment_method='delivery';addSeveralInvoiceLines('quote')")
             expect(page.locator("#quoteMileagePanel")).to_be_visible()
             page.evaluate("closeModal();state.invoices.find(x=>x.id==='quote').status='sent';addSeveralInvoiceLines('quote')")
@@ -271,6 +431,29 @@ with sync_playwright() as playwright:
             expect(page.locator("form[data-client-message]")).to_be_visible()
             expect(page.locator(".garnished-review-history")).to_contain_text("Here’s your quote.")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            # The client area shares the garden look on screen, while its printed copy keeps the original one.
+            look = """() => {const c=getComputedStyle(document.documentElement);
+              return [c.getPropertyValue('--rosemary').trim(),c.getPropertyValue('--serif').startsWith('Cormorant')]}"""
+            assert page.evaluate(look) == ["#4f6749", True]
+            page.emulate_media(media="print")
+            assert page.evaluate(look) == ["#3e552d", False]
+            page.emulate_media(media="screen")
+            page.screenshot(path=str(shots / f"client-{args.browser}-{viewport['width']}.png"), full_page=True)
+            # An approved quote still shows how to pay, and the box fits.
+            page.evaluate("""() => {
+              const account=clientPortalAccounts[0],quote=account.invoices[0];
+              window.keepAccount=[account.business,{...quote}];
+              account.business={...account.business,pay_venmo:'@Sample-Garnished',pay_cashapp:'$SampleGarnished',pay_zelle:'sample@example.invalid',pay_applepay:'9015550100'};
+              Object.assign(quote,{approval:{approved_at:'2026-12-02T18:00:00Z',terms_snapshot:'x'},items:[{description:'Sample dinner',quantity:2,unit_price:75}]});
+              renderClientPortal();
+            }""")
+            expect(page.locator(".client-pay-amounts")).to_contain_text("$75.00")
+            expect(page.locator(".client-pay-ways li")).to_have_count(4)
+            expect(page.get_by_role("link", name="Open Venmo")).to_have_attribute("href", "https://venmo.com/u/Sample-Garnished")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            # Quantity and amount keep a gap between them on the narrowest phones.
+            assert page.evaluate("parseFloat(getComputedStyle(document.querySelector('.client-lines td:last-child')).paddingLeft)") >= 10
+            page.evaluate("[clientPortalAccounts[0].business,clientPortalAccounts[0].invoices[0]]=keepAccount;renderClientPortal()")
             details = page.locator(".client-invoice-document .client-order-details")
             expect(details).to_contain_text("Please use the side entrance.")
             expect(details.locator("p")).to_contain_text("Ask for <the host>.")
@@ -300,4 +483,5 @@ with sync_playwright() as playwright:
 import subprocess
 import sys
 command=[sys.executable, str(Path(__file__).with_name("test-request-cycle.py")), args.browser]
-subprocess.run(command, check=True)
+if args.width is None:
+    subprocess.run(command, check=True)
