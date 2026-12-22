@@ -20,7 +20,7 @@ Deno.serve(async req=>{
  for(const a of access){
   const {data:customer}=await db.from("customers").select("id,name,company_name,address").eq("id",a.customer_id).eq("business_id",a.business_id).maybeSingle();
   if(!customer)continue;
-  const {data:business}=await db.from("businesses").select("name,phone,email,client_approval_terms").eq("id",a.business_id).maybeSingle();
+  const {data:business}=await db.from("businesses").select("name,phone,email,client_approval_terms,pay_venmo,pay_zelle,pay_cashapp,pay_applepay").eq("id",a.business_id).maybeSingle();
   const {data:invoices}=await db.from("invoices").select("id,invoice_number,status,document_type,issue_date,due_date,deposit_required,tax_amount,discount_amount,event_id,fulfillment_method,delivery_address_mode,delivery_address,delivery_place_name,client_order_details").eq("business_id",a.business_id).eq("customer_id",a.customer_id).in("status",["sent","partial","paid","overdue"]).order("issue_date",{ascending:false}).limit(100);
   if(invoices===null)return reply({error:"Unable to load client invoices"},500);
   const ids=(invoices||[]).map(i=>i.id);
@@ -36,7 +36,7 @@ Deno.serve(async req=>{
    messages=mr.data||[];approvals=ar.data||[];
    const eventIds=[...new Set((invoices||[]).map(i=>i.event_id).filter(Boolean))];
    if(eventIds.length){
-    const result=await db.from("events").select("id,address").eq("business_id",a.business_id).in("id",eventIds);
+    const result=await db.from("events").select("id,address,event_at").eq("business_id",a.business_id).in("id",eventIds);
     if(result.error)return reply({error:"Unable to load event delivery locations"},500);
     events=result.data||[];
    }
@@ -45,6 +45,7 @@ Deno.serve(async req=>{
    id:i.id,business_id:a.business_id,customer_id:a.customer_id,
    invoice_number:i.invoice_number,status:i.status,document_type:i.document_type||"invoice",issue_date:i.issue_date,due_date:i.due_date,deposit_required:i.deposit_required,
    approval_terms:business?.client_approval_terms||null,
+   event_at:events.find(e=>e.id===i.event_id)?.event_at||null,
    review_messages:messages.filter(m=>m.invoice_id===i.id).map(({id,author_role,body,created_at})=>({id,author_role,body,created_at})),
    approval:approvals.find(a=>a.invoice_id===i.id)||null,
    tax_amount:i.tax_amount,discount_amount:i.discount_amount,client_order_details:i.client_order_details,

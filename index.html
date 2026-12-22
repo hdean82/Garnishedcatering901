@@ -465,6 +465,9 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
 .garnished-approval-check{display:flex;align-items:flex-start;gap:12px;font-weight:500;font-size:14px;line-height:1.55;margin-bottom:18px}
 .garnished-client-approval>.btn{min-height:52px;width:100%;font-size:16px}
 .garnished-review-confirmed{margin-top:24px;padding:14px 16px;background:var(--tint);border-left:3px solid var(--rosemary);font-size:14px}
+.client-pay{margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:4px;background:var(--paper)}.client-pay h3{margin:0 0 6px;font-size:16px}.client-pay p{margin:0 0 8px;font-size:14px}
+.client-pay-amounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0}.client-pay-amounts>div{padding:10px 12px;background:var(--wash);border:1px solid var(--line);border-radius:4px}.client-pay-amounts span{display:block;font-size:12px;color:var(--muted)}.client-pay-amounts strong{font:400 20px/1.3 var(--serif);font-variant-numeric:tabular-nums}
+.client-pay-ways{list-style:none;margin:10px 0;padding:0;border-top:1px solid var(--line)}.client-pay-ways li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.client-pay-ways strong{overflow-wrap:anywhere;text-align:right;user-select:all}
 .garnished-client-message{margin-top:20px;border-block:1px solid var(--line)}
 .garnished-client-message[open]{padding-bottom:20px}
 .garnished-client-message .btn{margin-top:12px}
@@ -1554,7 +1557,7 @@ function settingsPage(){
  return header('Settings')+studioTabs('settings')+
  '<div class="panel">'+(owner?'':'<p class="notice">Only the owner can change these settings.</p>')+'<form id="settingsForm">'+
  group('Business Details',true,[['Business Name','name','text'],['Phone','phone','tel'],['Email','email','email'],['Address','address','text'],['Website','website','url'],['Service Area','service_area','text'],['Hours and Availability','business_hours','textarea'],['Business Description','business_description','textarea']])+
- group('Quotes & Invoices',false,[['Client Approval Terms & Conditions','client_approval_terms','textarea'],['Payment Terms','default_payment_terms','textarea'],['Payment Methods','default_payment_methods','textarea'],['Cancellation Policy','cancellation_policy','textarea'],['Thank-You Note on Invoices','invoice_footer','textarea'],['Tax Registration Note (Optional)','tax_registration','text']])+
+ group('Quotes & Invoices',false,[['Client Approval Terms & Conditions','client_approval_terms','textarea'],['Payment Terms','default_payment_terms','textarea'],['Payment Methods','default_payment_methods','textarea'],['Venmo Username','pay_venmo','text'],['Zelle Phone or Email','pay_zelle','text'],['Cash App $Cashtag','pay_cashapp','text'],['Apple Pay Phone or Email','pay_applepay','text'],['Cancellation Policy','cancellation_policy','textarea'],['Thank-You Note on Invoices','invoice_footer','textarea'],['Tax Registration Note (Optional)','tax_registration','text']])+
  group('Region',false,[['Time Zone','timezone','timezone'],['Currency','currency_code','currency']])+
  '<p class="small">Changes apply to new quotes and invoices. Existing ones keep their own terms.</p>'+
  (owner?'<button class="btn" type="submit">Save Settings</button>':'')+'</form></div>'+
@@ -1568,7 +1571,7 @@ function settingsPage(){
 function catalogPage(){return header('Settings')+studioTabs('settings')+menuCatalogPanel()}
 async function saveBusinessSettings(e){
  e.preventDefault();if(activeBusiness?.owner_id!==session?.user?.id)return toast('Only the owner can update settings');
- const keys=['name','phone','email','address','website','service_area','business_description','business_hours','invoice_footer','client_approval_terms','default_payment_terms','default_payment_methods','cancellation_policy','tax_registration','timezone','currency_code'],patch={};
+ const keys=['name','phone','email','address','website','service_area','business_description','business_hours','invoice_footer','client_approval_terms','default_payment_terms','default_payment_methods','pay_venmo','pay_zelle','pay_cashapp','pay_applepay','cancellation_policy','tax_registration','timezone','currency_code'],patch={};
  for(const key of keys){const el=$('setting_'+key);if(el)patch[key]=el.value.trim();}
  if(!patch.name)return toast('Business name is required');
  try{await req('/rest/v1/businesses?id=eq.'+encodeURIComponent(businessId),'PATCH',patch);activeBusiness={...activeBusiness,...patch};await load();toast('Business settings saved')}
@@ -2768,7 +2771,7 @@ function clientStatusPill(i,balance){
  if(i.status==='overdue'&&balance>0)return ['overdue','Payment Overdue'];
  return balance>0?['sent','Balance Due']:['paid','Paid'];
 }
-function clientDocumentCard(i,index,first){
+function clientDocumentCard(i,index,first,business){
  const {subtotal,total,paid,balance}=clientInvoiceFigures(i),isQuote=i.document_type==='quote';
  const [tone,label]=clientStatusPill(i,balance),title=(isQuote?'Quote ':'Invoice ')+esc(i.invoice_number);
  const open=clientOpenCards.has(i.id)?clientOpenCards.get(i.id):first||clientCanApprove(i);
@@ -2786,8 +2789,23 @@ function clientDocumentCard(i,index,first){
   (isQuote?line('Estimated Total',money(total),true):(paid>0||extras?line('Total',money(total)):'')+(paid>0?line('Paid','–'+money(paid)):'')+line('Balance Due',money(balance),true))+
   (Number(i.deposit_required)>0?line('Deposit Requested',money(i.deposit_required)):'')+'</div>'+
   clientOrderDetailsSection(i.client_order_details)+'</div>'+
-  clientReviewActionButtons(i)+
+  clientReviewActionButtons(i)+clientPayBox(i,business,total,paid,balance)+
   '<button type="button" class="btn alt client-print" data-client-print="'+index+'">Print / Save PDF</button></div></details>';
+}
+function clientPayBox(i,business,total,paid,balance){
+ if(!i.approval||balance<=0||i.status==='void')return '';
+ const half=Math.round(total*50)/100,deposit=Math.max(Number(i.deposit_required)||0,half),held=paid>=half;
+ let due='';
+ if(i.event_at){const d=new Date(i.event_at);if(!isNaN(d)){d.setDate(d.getDate()-7);due=d.toLocaleDateString([],{dateStyle:'medium'})}}
+ const b=business||{},ways=[['Venmo',b.pay_venmo],['Zelle',b.pay_zelle],['Cash App',b.pay_cashapp],['Apple Pay',b.pay_applepay]].filter(x=>String(x[1]||'').trim());
+ const row=(name,value)=>'<div><span>'+name+'</span><strong>'+value+'</strong></div>';
+ return '<section class="client-pay"><h3>How to Pay</h3>'+
+  '<p>'+(held?'Your date is held. Thank you for your deposit!':'Pay at least 50% to hold your date, or pay in full.')+'</p>'+
+  '<div class="client-pay-amounts">'+(held?'':row(paid>0?'Left for 50% Deposit':'50% Deposit',money(Math.max(0,deposit-paid))))+row(held?'Balance Due':paid>0?'Pay the Rest':'Pay in Full',money(balance))+'</div>'+
+  '<p class="small">'+(due?'The rest is due by '+esc(due)+', 7 days before your event.':'The rest is due 7 days before your event.')+'</p>'+
+  (ways.length?'<ul class="client-pay-ways">'+ways.map(([name,value])=>'<li><span>'+name+'</span><strong>'+esc(String(value).trim())+'</strong></li>').join('')+'</ul>'+
+   '<p class="small">Put '+(i.document_type==='quote'?'quote ':'invoice ')+esc(i.invoice_number)+' in the payment note. Garnished will mark it received.</p>'
+   :'<p class="small">Garnished will send you payment details.</p>')+'</section>';
 }
 function clientPortalHtml(accounts){
  const all=accounts.flatMap(account=>(account.invoices||[]).map(invoice=>({account,invoice}))).map((entry,index)=>({...entry,index}));
@@ -2802,7 +2820,7 @@ function clientPortalHtml(accounts){
   // Anything waiting for approval comes first, then newest first.
   const waiting=x=>x.invoice.document_type==='quote'&&clientCanApprove(x.invoice)?1:0;
   const sorted=[...all].sort((a,b)=>waiting(b)-waiting(a)||String(b.invoice.issue_date||'').localeCompare(String(a.invoice.issue_date||'')));
-  html+=sorted.map((x,n)=>clientDocumentCard(x.invoice,x.index,n===0)).join('')||
+  html+=sorted.map((x,n)=>clientDocumentCard(x.invoice,x.index,n===0,x.account.business)).join('')||
    '<section class="panel"><p>'+(accounts.length?'No quotes or invoices have been shared with you yet.':'No client account is linked to this email. If Garnished sent you an invitation, open that link and sign in with the email it was sent to.')+'</p></section>';
  }
  return html+'<p class="garnished-client-help">Need help? Call <a href="tel:'+esc(String(business.phone||'(901) 482-3096').replace(/[^\d+]/g,''))+'">'+esc(business.phone||'(901) 482-3096')+'</a> or email <a href="mailto:'+esc(business.email||'garnishedcatering@gmail.com')+'">'+esc(business.email||'garnishedcatering@gmail.com')+'</a>.</p>';
