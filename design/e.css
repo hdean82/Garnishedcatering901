@@ -1,0 +1,72 @@
+/* E. Garden Light: calm sage plaster, window light and leaf shadows falling over framed prints. Small type, lots of air */
+:root{--w1:#d3dac7;--w2:#c5cfb7;--w3:#e6eadd;--dk:#1f2c20;--mid:#3f5440}
+body{background:var(--w1)}
+.site-header{background:var(--w1);border:0}
+.nav-cta,.garnished-public .garnished-primary-link{border-radius:0;background:var(--dk);border-color:var(--dk);font-weight:500;padding-inline:30px}
+.nav-cta:hover,.garnished-public .garnished-primary-link:hover{background:var(--mid);border-color:var(--mid)}
+.garnished-public{background:var(--w1);color:#36453a}
+.garnished-public :is(h1,h2,h3){color:var(--dk)}
+.garnished-public h2{font-size:clamp(29px,3vw,44px);letter-spacing:-.02em}
+.garnished-public .garnished-secondary-link{font-weight:500;text-decoration-color:var(--dk);text-decoration-thickness:1px}
+.garnished-hero,.garnished-menu,.garnished-story,.garnished-cta,.garnished-inquiry-section{position:relative;isolation:isolate}
+.garnished-hero{display:flex;flex-direction:column;min-height:0;padding:clamp(56px,6vw,96px) 24px clamp(90px,10vw,160px);background:linear-gradient(160deg,#dbe1d0,var(--w2))}
+.garnished-hero::after{content:"";position:absolute;z-index:3;inset:-84px 0 0;background:url(greens/e-window.webp) 60% 0/cover no-repeat;pointer-events:none;mix-blend-mode:multiply}
+.garnished-hero-copy{align-items:center;text-align:center;padding:0;position:relative;z-index:4}
+.garnished-hero h1{font-size:clamp(40px,4.9vw,74px);line-height:1.12;letter-spacing:-.03em}
+.garnished-lede{max-width:34em;font-size:17px;margin:22px 0 28px;color:#24332a}
+.garnished-hero-actions{justify-content:center}
+.garnished-hero-photo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,48px);width:100%;max-width:1180px;margin:clamp(50px,5.4vw,84px) auto 0;align-items:center}
+.garnished-hero-photo>img:first-child,.garnished-hero-photo::before,.garnished-hero-photo::after{content:"";position:static;width:100%;height:auto;aspect-ratio:4/5;border:clamp(9px,1.5vw,24px) solid #fbfbf6;box-shadow:0 0 0 1px #0f1a100f,0 34px 44px -18px #18251a80,0 6px 12px #18251a33;background:center/cover}
+.garnished-hero-photo>img:first-child{content:url(assets/food-smoked-ribs.jpg);order:2;aspect-ratio:4/5.4;object-fit:cover;object-position:66% 50%}
+.garnished-hero-photo::before{background-image:url(assets/food-party-board.jpg);background-position:58% 50%;order:1}
+.garnished-hero-photo::after{background-image:url(assets/food-seafood-tray.jpg);order:3}
+.garnished-seal{display:none}
+.garnished-food{background:var(--w3)}.garnished-food .garnished-wrap{max-width:1180px}.garnished-food h2{text-align:center}
+.garnished-food ul{gap:clamp(40px,5vw,72px) clamp(20px,4vw,56px)}
+.garnished-food li,.garnished-food li:nth-child(-n+2){grid-column:span 4;text-align:center}
+.garnished-food li img,.garnished-food li:nth-child(-n+2) img{aspect-ratio:1!important;border:clamp(8px,1.1vw,17px) solid #fdfdf9;box-shadow:0 24px 34px -18px #18251a66,0 3px 8px #18251a24}
+.garnished-food strong{margin-top:22px;font-size:17px}
+.garnished-menu{background:linear-gradient(200deg,var(--w1),var(--w2));overflow:hidden}
+.garnished-menu::after{content:"";position:absolute;z-index:3;inset:0;background:url(greens/e-soft.webp) 100% 0/min(100%,1100px) auto no-repeat;pointer-events:none;mix-blend-mode:multiply;opacity:.62}
+.garnished-menu-card{border:0;background:#fbfbf6;max-width:1060px;margin:auto;padding:clamp(56px,7vw,104px) clamp(26px,6vw,88px);box-shadow:0 50px 70px -30px #18251a73,0 4px 12px #18251a26}.garnished-menu-card::before{display:none}
+.garnished-menu-list h3{border:0;padding:0;font-size:20px;color:var(--mid)}
+.garnished-menu-list li{font-size:14.5px}.menu-note{font-weight:500;color:var(--mid)}
+.garnished-steps{background:var(--w3)}.garnished-steps .garnished-wrap{max-width:1060px}.garnished-steps h2{text-align:center}
+.garnished-steps li{text-align:center}.garnished-steps li::before{border:0;box-shadow:none;background:none;width:auto;height:auto;font-size:30px;color:var(--mid);margin-bottom:14px}.garnished-steps h3{font-size:18px}
+.garnished-story{background:linear-gradient(170deg,var(--w2),var(--w1));overflow:hidden}
+.garnished-story::after{content:"";position:absolute;z-index:3;inset:0;background:url(greens/e-window.webp) 0 0/cover no-repeat;transform:scaleX(-1);pointer-events:none;mix-blend-mode:multiply;opacity:.55}
+.garnished-story .garnished-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(40px,8vw,120px);position:relative;z-index:1}
+.garnished-story .garnished-wrap>*{grid-column:2}.garnished-story h2{margin-top:60px}
+.garnished-story img{grid-column:1!important;grid-row:1/9;float:none;width:100%;margin:0;border:clamp(10px,1.7vw,28px) solid #fbfbf6;box-shadow:0 44px 54px -22px #18251a8c,0 6px 12px #18251a33}
+.garnished-story-sub{color:var(--mid);font-weight:500}.garnished-story p{color:#25342a}
+.garnished-reviews{background:var(--w3)}.garnished-reviews .garnished-wrap{max-width:1180px}
+.garnished-reviews ul{gap:clamp(30px,5vw,72px)}
+.garnished-reviews li{border:0;background:none;padding:0;text-align:center}.garnished-reviews blockquote{font-size:16.5px;line-height:1.8}.garnished-reviews figcaption{color:var(--mid);font-weight:500}
+.garnished-cta{background:#2f4232;overflow:hidden;padding-block:clamp(110px,12vw,190px)!important}
+.garnished-cta::after{content:"";position:absolute;z-index:-1;inset:0;background:url(greens/e-window.webp) 50% 0/cover no-repeat;filter:brightness(0);opacity:.75}
+.garnished-cta .garnished-primary-link{background:#f3f5ea;border-color:#f3f5ea;color:var(--dk)}.garnished-public .garnished-cta h2{color:#fff}
+.garnished-public .garnished-cta .garnished-primary-link:hover{color:#fff}.garnished-public .garnished-cta .garnished-primary-link{background:#f3f5ea;border-color:#f3f5ea}.garnished-public .garnished-cta .garnished-secondary-link{color:#fff;text-decoration-color:#fff}
+.garnished-public-footer{background:var(--dk)}
+.garnished-inquiry-section{background:linear-gradient(160deg,#dbe1d0,var(--w2));overflow:hidden}
+.garnished-inquiry-section::after{content:"";position:absolute;z-index:3;inset:0;background:url(greens/e-window.webp) 0 0/max(1500px,100%) auto no-repeat;transform:scaleX(-1);pointer-events:none;mix-blend-mode:multiply;opacity:.8}
+.garnished-inquiry-hero{position:relative;z-index:4}
+.garnished-inquiry-intro h1{font-size:clamp(34px,3.8vw,56px)}.garnished-inquiry-contact{border-color:#7f8f7b}
+.garnished-inquiry-panel{border:0;background:#fbfbf6;box-shadow:0 50px 70px -30px #18251a80}
+.garnished-inquiry-panel input:not([type=checkbox]),.garnished-inquiry-panel select,.garnished-inquiry-panel textarea,.garnished-inquiry-panel .garnished-inquiry-date-frame{border-radius:0}
+@media(max-width:760px){
+ .garnished-hero{padding:46px 18px 80px}.garnished-hero h1{font-size:clamp(34px,10.4vw,46px)}.garnished-lede{font-size:16px}.garnished-hero-actions{align-items:center}
+ .garnished-hero::after{background-position:74% 0}
+ .garnished-hero-photo{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:44px}.garnished-hero-photo>img:first-child{order:0;grid-column:1/-1;aspect-ratio:1/1.06;height:auto;border-width:14px}
+ .garnished-food ul{gap:32px 18px}.garnished-food li:nth-child(n){grid-column:span 6}.garnished-food strong{font-size:15px;margin-top:16px}
+ .garnished-menu-card{padding:48px 20px}.garnished-menu-list{gap:36px 14px}.garnished-menu-list li{font-size:14px}
+ .garnished-steps li{display:block}.garnished-story .garnished-wrap{display:block}.garnished-story h2{margin-top:44px}
+ .garnished-reviews ul{gap:40px}.garnished-reviews li{padding:0}
+}
+@media(max-width:430px){.garnished-menu-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.garnished-hero::after{opacity:.62}
+.garnished-hero h1,.garnished-lede,.garnished-public .garnished-hero .garnished-secondary-link{color:#152117}
+.garnished-menu::after{opacity:.4}.garnished-story::after{opacity:.36}.garnished-inquiry-section::after{opacity:.5}
+.garnished-inquiry-intro>p{color:#1d2a20}
+@media(min-width:761px){.garnished-hero::after{background-position:0 0;background-size:max(118%,1500px) auto}}
+@media(max-width:760px){.garnished-hero::after{opacity:.5;background-position:52% 0;background-size:auto 900px}.garnished-menu::after{opacity:.3}.garnished-story::after{opacity:.25}.garnished-inquiry-section::after{opacity:.35}}
+.garnished-inquiry-page .garnished-inquiry-section::after{background-size:cover;background-position:60% 0}

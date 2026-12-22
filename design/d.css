@@ -1,0 +1,82 @@
+/* D. Watercolor: airy ivory pages, light Cormorant type, arched photos with a fine gold line, loose watercolor olive and eucalyptus */
+@font-face{font-family:Cormorant;src:url(fonts/cormorant-garamond-latin-300-normal.woff2);font-weight:300}
+@font-face{font-family:Cormorant;src:url(fonts/cormorant-garamond-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:Cormorant;src:url(fonts/cormorant-garamond-latin-400-italic.woff2);font-weight:400;font-style:italic}
+:root{--cg:Cormorant,"Libre Baskerville",serif;--iv:#fcfcf8;--st:#eef1e8;--sg:#6d8468;--dk:#2c3b2f;--au:#c09a58;--au2:#8b6828}
+body{background:var(--iv)}.site-header{background:var(--iv);border:0}
+.garnished-public{background:var(--iv);color:#4b584c}
+.garnished-public :is(h1,h2,h3){font-family:var(--cg);font-weight:300;color:var(--dk)}
+.garnished-public h2{font-size:clamp(42px,5.2vw,78px);line-height:1.02;letter-spacing:-.02em}
+.nav-cta,.garnished-public .garnished-primary-link{border-radius:14px;background:#566d52;border-color:#566d52;padding-inline:28px;font-weight:500}
+.nav-cta:hover,.garnished-public .garnished-primary-link:hover{background:var(--dk);border-color:var(--dk)}
+.garnished-public .garnished-secondary-link{font-weight:500;color:var(--dk);text-decoration-color:var(--au);text-decoration-thickness:1px}
+.garnished-hero{position:relative;isolation:isolate;max-width:1440px;margin:auto;min-height:min(820px,calc(100svh - 84px));grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center}
+.garnished-hero-copy{padding:40px 10px 60px clamp(20px,7vw,110px)}
+.garnished-hero h1{font-size:clamp(56px,7.9vw,122px);line-height:.94;letter-spacing:-.035em}
+.garnished-lede{font-size:17.5px;margin:32px 0 36px}
+.garnished-hero-photo{align-self:center;justify-self:center;width:min(78%,480px);aspect-ratio:4/5.5;margin-block:40px}
+.garnished-hero-photo>img:first-child{content:url(assets/food-party-board.jpg);border-radius:999px 999px 0 0;object-position:58% 50%}
+.garnished-hero-photo::before{content:"";position:absolute;inset:-16px;border:1px solid var(--au);border-radius:999px 999px 0 0}
+.garnished-hero-photo::after{content:"";position:absolute;left:-29%;bottom:-6%;width:52%;aspect-ratio:1;border-radius:50%;border:9px solid var(--iv);background:url(assets/food-pulled-pork.jpg) 46% 50%/cover}
+.garnished-seal{display:none}
+.garnished-hero::before{content:"";position:absolute;z-index:-1;right:-6vw;top:-40px;width:min(66vw,900px);aspect-ratio:1000/1100;background:url(greens/d-right.webp) center/contain no-repeat}
+.garnished-food{position:relative;isolation:isolate}
+.garnished-food::before{content:"";position:absolute;z-index:-1;left:0;top:-180px;width:min(46vw,640px);aspect-ratio:1000/1300;background:url(greens/d-left.webp) 0 100%/contain no-repeat;opacity:.9}
+.garnished-food h2,.garnished-steps h2{text-align:center}
+.garnished-food .garnished-wrap{max-width:1180px}
+.garnished-food ul{gap:56px clamp(18px,3.4vw,48px);margin-top:clamp(40px,5vw,70px)}
+.garnished-food li,.garnished-food li:nth-child(-n+2){grid-column:span 4;text-align:center}
+.garnished-food li:nth-child(3n+2){transform:translateY(46px)}
+.garnished-food li img,.garnished-food li:nth-child(-n+2) img{aspect-ratio:4/5!important;border-radius:999px 999px 0 0}
+.garnished-food strong{font:400 clamp(20px,1.9vw,27px)/1.15 var(--cg);color:var(--dk);margin-top:18px}
+.garnished-menu{background:var(--st);margin-top:46px;position:relative;isolation:isolate}
+.garnished-menu-card{background:none;border:0;padding:0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(40px,8vw,130px)}.garnished-menu-card::before{display:none}
+.garnished-menu-head{text-align:left;margin:0;max-width:none}.garnished-menu-head p{font-size:16.5px;text-wrap:pretty;max-width:26em}
+.garnished-menu-head::after{content:"";display:block;margin-top:46px;aspect-ratio:4/5;border-radius:999px 999px 0 0;background:url(assets/food-hot-buffet.jpg) 30% 60%/cover;outline:1px solid var(--au);outline-offset:13px;margin-left:14px;max-width:400px}
+.garnished-menu-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:54px 40px;align-content:center}
+.garnished-menu-list h3{font-style:italic;font-weight:400;font-size:38px;color:#54704f;border:0;padding:0;margin-bottom:16px}
+.garnished-menu-list ul{border-left:1px solid var(--au);padding-left:24px}
+.garnished-menu-list li{position:relative;font:400 20px/1.25 var(--cg);color:var(--dk);padding:8px 0}
+.garnished-menu-list li::before{content:"";position:absolute;left:-28px;top:17px;width:7px;height:7px;border-radius:50%;background:var(--au)}
+.menu-note{font:500 13px/1.6 var(--sans);color:var(--au2)}
+.garnished-steps{background:url(greens/d-sprig.webp) 50% 52px/clamp(260px,30vw,420px) auto no-repeat;padding-top:clamp(180px,17vw,230px)!important}
+.garnished-steps li{text-align:center}.garnished-steps li::before{border:0;box-shadow:none;width:auto;height:auto;font:italic 400 62px/1 var(--cg);color:var(--au);margin-bottom:14px}
+.garnished-steps h3{font-size:30px;font-weight:400}.garnished-steps p{max-width:24em;margin-inline:auto}
+.garnished-story{background:var(--iv);padding-top:20px!important;position:relative;isolation:isolate}
+.garnished-story .garnished-wrap{max-width:1160px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:clamp(40px,7vw,110px);align-content:center}
+.garnished-story .garnished-wrap>*{grid-column:2}.garnished-story h2{margin-top:50px}
+.garnished-story img{grid-column:1!important;grid-row:1/9;float:none;width:100%;margin:0;border-radius:34px;aspect-ratio:4/5}
+.garnished-story::before{content:"";position:absolute;z-index:-1;right:0;bottom:-60px;width:min(36vw,520px);aspect-ratio:1000/1300;background:url(greens/d-left.webp) 0 100%/contain no-repeat;transform:scaleX(-1);opacity:.4}
+.garnished-story-sub{font:italic 400 25px/1.3 var(--cg);color:var(--au2)}.garnished-story-sign{font:italic 400 30px/1.25 var(--cg);color:#54704f}
+.garnished-reviews{background:var(--st);position:relative}
+.garnished-reviews li{border:0;border-radius:26px;background:var(--iv);padding:40px 34px}.garnished-reviews blockquote{font:italic 400 22px/1.42 var(--cg);color:var(--dk)}.garnished-reviews figcaption{color:var(--au2);font-weight:500}
+.garnished-cta{background:var(--sg);position:relative;isolation:isolate;overflow:hidden}
+.garnished-cta .garnished-wrap{max-width:1120px;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);column-gap:clamp(40px,7vw,110px);text-align:left;align-content:center}
+.garnished-cta .garnished-wrap>*{grid-column:2}.garnished-cta .garnished-wrap::before{content:"";grid-column:1;grid-row:1/5;aspect-ratio:4/4.9;border-radius:999px 999px 0 0;background:url(assets/food-grazing-table.jpg) 40% 50%/cover;outline:1px solid #ffffffb3;outline-offset:13px}
+.garnished-public .garnished-cta h2{color:#fff;align-self:end}.garnished-cta p{color:#fff;margin:20px 0 28px;text-wrap:pretty;font-size:17px}.garnished-cta .actions{justify-content:flex-start;align-self:start}
+.garnished-public .garnished-cta .garnished-primary-link{background:#fff;border-color:#fff;color:var(--dk)}.garnished-public .garnished-cta .garnished-secondary-link{color:#fff;text-decoration-color:#fff}
+.garnished-public-footer{background:var(--dk)}.garnished-public-footer strong{font:400 25px/1.2 var(--cg)}
+.garnished-inquiry-section{position:relative;isolation:isolate;overflow:hidden}
+.garnished-inquiry-section::before{content:"";position:absolute;z-index:-1;left:0;bottom:0;width:min(46vw,660px);aspect-ratio:1000/1300;background:url(greens/d-left.webp) 0 100%/contain no-repeat}
+.garnished-inquiry-section::after{content:"";position:absolute;z-index:-1;right:0;top:0;width:min(40vw,560px);aspect-ratio:1000/1100;background:url(greens/d-right.webp) 100% 0/contain no-repeat}
+.garnished-inquiry-intro h1{font-size:clamp(48px,6vw,88px);line-height:.98;letter-spacing:-.03em}.garnished-inquiry-contact{border-color:var(--au)}.garnished-inquiry-contact a{font:400 26px/1.3 var(--cg);text-decoration-color:var(--au)}
+.garnished-inquiry-panel{border:0;border-radius:28px;background:#fffffff5;box-shadow:0 30px 80px -40px #2c3b2f80}
+.garnished-public .garnished-inquiry-panel h2{font-size:38px;font-weight:400}
+.garnished-inquiry-panel input:not([type=checkbox]),.garnished-inquiry-panel select,.garnished-inquiry-panel textarea,.garnished-inquiry-panel .garnished-inquiry-date-frame{border-radius:12px}
+@media(max-width:760px){
+ .garnished-hero{grid-template-columns:minmax(0,1fr)}.garnished-hero-copy{padding:44px 22px 8px}.garnished-hero h1{font-size:clamp(50px,16.4vw,72px)}.garnished-lede{font-size:16.5px;margin:22px 0 24px}
+ .garnished-hero::before{width:120vw;right:-30vw;top:330px}.garnished-hero-photo{width:66%;margin:44px 24px 60px auto}.garnished-hero-photo>img:first-child{position:absolute;height:100%}.garnished-hero-photo::before{inset:-11px}
+ .garnished-food ul{gap:26px 16px}.garnished-food li:nth-child(n){grid-column:span 6;transform:none}.garnished-food li:nth-child(even){transform:translateY(30px)}.garnished-food::before{width:80vw;top:-60px;opacity:.45}
+ .garnished-menu-card{grid-template-columns:minmax(0,1fr)}.garnished-menu-head::after{max-width:none;margin:40px 46px 0}.garnished-menu-list{gap:38px 16px}.garnished-menu-list h3{font-size:32px}.garnished-menu-list ul{padding-left:15px}.garnished-menu-list li{font-size:18px;padding:6px 0}.garnished-menu-list li::before{left:-19px;top:14px}
+ .garnished-steps li{display:block}.garnished-story .garnished-wrap{display:block}.garnished-story img{margin:0 0 34px}.garnished-story::before{width:60vw;opacity:.25}
+ .garnished-reviews li{padding:28px 24px}
+ .garnished-cta .garnished-wrap{display:block;text-align:center}.garnished-cta .garnished-wrap::before{display:block;margin:14px 46px 50px}.garnished-cta .actions{justify-content:center}
+ .garnished-inquiry-section::after{width:62vw;opacity:.55}.garnished-inquiry-section::before{display:none}.garnished-inquiry-hero.garnished-wrap{padding-inline:14px}.garnished-inquiry-intro{padding-inline:6px}
+}
+@media(max-width:430px){.garnished-menu-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:761px){
+ .garnished-hero::before{right:-9vw;top:-70px;width:min(58vw,820px)}
+ .garnished-inquiry-section::before{width:min(27vw,390px)}.garnished-inquiry-hero{min-height:860px}
+ .garnished-story::before{width:min(21vw,300px);bottom:-20px;opacity:.55}
+}
+@media(max-width:760px){.garnished-hero::before{top:430px}.garnished-inquiry-section::after{width:44vw;opacity:.5}.garnished-inquiry-intro{padding-top:34px}.garnished-story::before{display:none}}

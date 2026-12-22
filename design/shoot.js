@@ -1,6 +1,6 @@
 // node shoot.js MOCK_DIR OUT_DIR [a b c]
 const {chromium}=require('playwright'),path=require('path');(async()=>{const[,,dir,out,...ds]=process.argv;const b=await chromium.launch();
-await Promise.all((ds.length?ds:['a','b','c']).flatMap(d=>['home','contact'].flatMap(m=>[[1440,900],[390,844],[320,640],[430,932]].map(async([w,h])=>{
+await Promise.all((ds.length?ds:['d','e','f']).flatMap(d=>['home','contact'].flatMap(m=>[[1440,900],[390,844],[320,640],[430,932]].map(async([w,h])=>{
  const p=await b.newPage({viewport:{width:w,height:h},deviceScaleFactor:2});
  await p.route('http://x/**',r=>r.fulfill({path:path.join(dir,new URL(r.request().url()).pathname)}));
  await p.goto(`http://x/${d}-${m}.html`,{waitUntil:'load'});
