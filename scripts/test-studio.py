@@ -90,6 +90,7 @@ def check_branding(page, viewport):
     for name in ("Quote", "Invoice", "Receipt", "Email"):
         page.locator(".brand-view-tabs").get_by_role("button", name=name, exact=True).click()
         fits(name + " preview")
+    page.on("console", lambda message: message.type == "warning" and print(message.text))
     page.locator("#brandLogoFile").set_input_files("dist/assets/garnished-circle-transparent.png")
     expect(page.locator("#brandLogoReset")).to_be_visible()
     fits("Branding with a new logo")
