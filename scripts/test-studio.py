@@ -35,6 +35,60 @@ fixture = """() => {
   view='invoices';render();
 }"""
 
+def check_sign_in(page, viewport):
+    """Enter signs in on the team and client pages, once per try, and a wrong password keeps what was typed."""
+    cors = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}
+    tries, held = [], []
+    def server(route):
+        if route.request.method == "OPTIONS":
+            return route.fulfill(status=200, headers=cors)
+        if "/auth/v1/" not in route.request.url:
+            return route.fulfill(json=[], headers=cors)
+        tries.append((route.request.url, route.request.post_data_json))
+        held.append(route)
+    page.route("https://*.supabase.co/**", server)
+    for mode in ("team", "client"):
+        page.goto(f"http://127.0.0.1:8765/?{mode}=1")
+        address, email, password, error = page.url, page.locator("#email"), page.locator("#password"), page.locator("#authError")
+        expect(password).to_have_attribute("enterkeyhint", "go")
+        # Nothing is sent until both boxes are filled in.
+        email.fill("avery@example.invalid")
+        email.press("Enter")
+        expect(error).to_contain_text("at least 8 characters")
+        assert not tries, tries
+        # Show Password only shows it; it never signs in.
+        password.fill("fictional-password")
+        page.locator("#togglePassword").click()
+        expect(password).to_have_attribute("type", "text")
+        assert not tries, tries
+        for box in (password, email):
+            box.press("Enter")
+            expect(page.locator("#login")).to_be_disabled()
+            box.press("Enter")
+            page.wait_for_timeout(100)
+            assert len(tries) == 1 and "/auth/v1/token?grant_type=password" in tries[0][0], tries
+            assert tries[0][1] == {"email": "avery@example.invalid", "password": "fictional-password"}
+            held.pop().fulfill(status=400, json={"msg": "Fictional wrong password"}, headers=cors)
+            expect(error).to_have_text("Fictional wrong password")
+            expect(page.locator("#login")).to_be_enabled()
+            expect(email).to_have_value("avery@example.invalid")
+            expect(password).to_have_value("fictional-password")
+            assert page.url == address, page.url
+            tries.clear()
+            error.evaluate("el => {el.textContent=''}")
+        assert not page.evaluate("document.documentElement.scrollWidth>innerWidth"), f"{mode} sign-in scrolls sideways at {viewport['width']}px"
+    # A right password opens the Studio.
+    page.goto("http://127.0.0.1:8765/?team=1")
+    page.locator("#email").fill("avery@example.invalid")
+    page.locator("#password").fill("fictional-password")
+    page.locator("#password").press("Enter")
+    expect(page.locator("#login")).to_be_disabled()
+    held.pop().fulfill(json={"access_token": "x", "refresh_token": "y", "user": {"id": "sample-owner"}}, headers=cors)
+    expect(page.locator("#app")).to_be_visible()
+    expect(page.locator("#authBox")).to_be_hidden()
+    page.evaluate("localStorage.clear()")
+    page.unroute("https://*.supabase.co/**", server)
+
 def check_branding(page, viewport):
     """Branding, the three layouts, email wording and tapped emails, with a pretend server."""
     cors = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}
@@ -100,6 +154,17 @@ def check_branding(page, viewport):
           return [input.files.length,file?.type,file?.size,step,typeof input.onchange,Boolean(brandDraft?.picture),view].join(' / ')}"""))
         raise
     fits("Branding with a new logo")
+    # A big photo is shrunk to a PNG under the 1 MB limit; a file that isn't a picture is refused and the logo stays.
+    big = page.evaluate("""async () => {
+      const c=document.createElement('canvas');c.width=3000;c.height=1500;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,3000,1500);
+      g.addColorStop(0,'#3e552d');g.addColorStop(1,'#f0d860');x.fillStyle=g;x.fillRect(0,0,3000,1500);
+      const out=await shrinkLogo(await new Promise(done=>c.toBlob(done,'image/jpeg'))),i=new Image();i.src=out.url;await i.decode();
+      return [i.naturalWidth,i.naturalHeight,out.file.type,out.file.size]}""")
+    assert big[:3] == [480, 240, "image/png"] and big[3] < 1048576, big
+    chosen = page.locator("#brandLogo").get_attribute("src")
+    page.locator("#brandLogoFile").set_input_files({"name": "notes.txt", "mimeType": "text/plain", "buffer": b"Not a picture"})
+    expect(page.locator("#toast")).to_contain_text("couldn’t be opened")
+    assert page.locator("#brandLogo").get_attribute("src") == chosen
     page.locator("#brandSave").click()
     expect(page.locator("#toast")).to_have_text("Branding saved")
     upload, saved = calls[-2], calls[-1]
@@ -871,6 +936,7 @@ with sync_playwright() as playwright:
             page.get_by_role("button", name="Print / Save PDF").first.click()
             expect(page.locator("#invoicePrint .doc-garden")).to_contain_text("Fictional policy.")
             page.evaluate("clientPortalAccounts[0].business=keepBusiness;renderClientPortal()")
+            check_sign_in(page, viewport)
             check_branding(page, viewport)
             check_money(page, viewport)
             # A used invitation is tried once, then forgotten. Someone who already has access sees no message.
