@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
+import { garnishedEmail, loadGarnishedEmail } from "../_shared/garnished-email.js";
 const ORIGINS = new Set(["https://garnishedcatering.com","https://garnishedcatering901.netlify.app","https://garnishedcatering901.garnishedcatering.workers.dev"]);
 const headersFor=(origin)=>({"Access-Control-Allow-Origin":ORIGINS.has(origin)?origin:"https://garnishedcatering901.netlify.app","Vary":"Origin","Access-Control-Allow-Headers":"authorization,apikey,content-type","Access-Control-Allow-Methods":"POST,OPTIONS","Content-Type":"application/json"});
 const reply=(data,status=200,origin="")=>new Response(JSON.stringify(data),{status,headers:headersFor(origin)});
@@ -36,8 +37,8 @@ Deno.serve(async req=>{
  const fromEmail=Deno.env.get("GARNISHED_FROM_EMAIL");
  let errorMessage="";
  if(resendKey&&fromEmail){
-  const safeName=business.name.replace(/[<>&"]/g,"");
-  const msg={from:fromEmail,to:[email],subject:"You're invited to "+business.name,html:`<div style="background:#f7f7f2;padding:32px;font-family:Arial,sans-serif;color:#24382c"><div style="max-width:560px;margin:auto;background:white;border:1px solid #d8e1da;border-radius:16px;padding:32px;text-align:center"><h1 style="font-family:Georgia,serif;font-weight:normal">GARNISH.ED</h1><p style="letter-spacing:2px;color:#66846c">CATERING 901</p><h2>You're invited to the team</h2><p>The owner of ${safeName} has invited you to join the shared business workspace.</p><p><a href="${link}" style="display:inline-block;background:#31583d;padding:14px 24px;border-radius:9px;color:white;text-decoration:none">Accept invitation</a></p><p style="font-size:12px;color:#68776d">This invitation expires in seven days. If you weren't expecting it, you can ignore this email.</p></div></div>`};
+  const saved=await loadGarnishedEmail(admin,businessId,"team_invite");
+  const msg={from:fromEmail,to:[email],...garnishedEmail("team_invite",saved.template,saved.business||business,{},{url:link})};
   const sent=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+resendKey,"Content-Type":"application/json"},body:JSON.stringify(msg)});
   if(sent.ok)deliveryMethod="resend";else errorMessage="Email provider rejected the invitation. Check sender verification and configuration.";
  } else {

@@ -35,6 +35,135 @@ fixture = """() => {
   view='invoices';render();
 }"""
 
+def check_branding(page, viewport):
+    """Branding, the three layouts, email wording and tapped emails, with a pretend server."""
+    cors = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}
+    calls, answers = [], []
+    def server(route):
+        request = route.request
+        if request.method == "OPTIONS":
+            return route.fulfill(status=200, headers=cors)
+        body = None if "/storage/" in request.url or not request.post_data else request.post_data_json
+        if request.method != "GET":  # Background refreshes only read.
+            calls.append((request.method, urlparse(request.url).path, body))
+        if "/functions/v1/send-garnished-email" in request.url:
+            status, answer = answers.pop(0)
+            return route.abort() if status is None else route.fulfill(status=status, json=answer, headers=cors)
+        route.fulfill(json=[{"id": "x"}], headers=cors)
+    def fits(where):
+        wide = page.evaluate("""() => {const m=document.querySelector('#modal.open #modalBody');
+          return document.documentElement.scrollWidth>innerWidth||Boolean(m&&m.scrollWidth>m.clientWidth)}""")
+        assert not wide, f"{where} scrolls sideways at {viewport['width']}px"
+    page.goto("http://127.0.0.1:8765/?team=1")
+    page.evaluate(fixture)
+    page.route("https://*.supabase.co/**", server)
+    preview = page.locator("#brandPreview")
+    # Nothing changes until branding is saved: Classic, the original green and the original closing line.
+    page.evaluate("printInvoice('quote',false)")
+    paper = page.locator("#invoicePrint")
+    expect(paper.locator(".garnished-invoice-document footer")).to_have_text("Thank you for choosing Garnished Catering!")
+    assert paper.locator(".garnished-invoice-document").get_attribute("style") is None
+    expect(paper).not_to_contain_text("Cancellation Policy")
+    page.evaluate("activeBusiness.cancellation_policy='Fictional <b>policy</b>.';printInvoice('quote',false)")
+    expect(paper).to_contain_text("Fictional <b>policy</b>.")
+    page.evaluate("view='branding';render()")
+    # It must also fit in the wider backup lettering shown until the fonts load.
+    backup = page.add_style_tag(content='*{font-family:"DejaVu Sans",Verdana,sans-serif!important}')
+    fits("Branding in backup lettering")
+    backup.evaluate("tag => tag.remove()")
+    fits("Branding")
+    expect(page.locator("[data-brand-pick=layout][data-value=classic]")).to_have_attribute("aria-pressed", "true")
+    page.locator("[data-value=simple]").click()
+    expect(preview.locator(".doc-simple")).to_contain_text("$709.40 holds your date. The rest is due Feb 13, 2027.")
+    expect(page.get_by_role("switch", name="Logo")).to_be_disabled()
+    page.locator("[data-value=garden]").click()
+    expect(preview.locator(".doc-garden")).to_contain_text("A Quote for Maya Brooks")
+    expect(preview).to_contain_text("Fictional <b>policy</b>.")
+    page.get_by_role("switch", name="Cancellation Policy").uncheck()
+    expect(preview).not_to_contain_text("Fictional")
+    page.get_by_role("switch", name="Price of Each Item").uncheck()
+    expect(preview).not_to_contain_text("$9.50")
+    page.get_by_role("button", name="Plum").click()
+    page.locator("#brandColor").evaluate("el => {el.value='#f0d860';el.dispatchEvent(new Event('input'))}")
+    expect(page.locator("#brandContrast")).to_contain_text("dark text")
+    page.get_by_role("button", name="Plum").click()
+    for name in ("Quote", "Invoice", "Receipt", "Email"):
+        page.locator(".brand-view-tabs").get_by_role("button", name=name, exact=True).click()
+        fits(name + " preview")
+    page.on("console", lambda message: message.type == "warning" and print(message.text))
+    page.locator("#brandLogoFile").set_input_files("dist/assets/garnished-circle-transparent.png")
+    try:
+        expect(page.locator("#brandLogoReset")).to_be_visible()
+    except AssertionError:
+        print(page.evaluate("""async () => {const input=document.getElementById('brandLogoFile'),file=input.files[0];
+          const step=await Promise.race([file?shrinkLogo(file).then(x=>'shrunk '+x.file.size,e=>'failed '+e):'no file',new Promise(d=>setTimeout(()=>d('hung'),3000))]);
+          return [input.files.length,file?.type,file?.size,step,typeof input.onchange,Boolean(brandDraft?.picture),view].join(' / ')}"""))
+        raise
+    fits("Branding with a new logo")
+    page.locator("#brandSave").click()
+    expect(page.locator("#toast")).to_have_text("Branding saved")
+    upload, saved = calls[-2], calls[-1]
+    assert upload[1].startswith("/storage/v1/object/garnished-branding/sample-business/logo-"), upload
+    assert saved[0] == "PATCH" and saved[2]["accent_color"] == "#6a3550" and saved[2]["phone"] == "(901) 482-3096", saved
+    assert (saved[2]["branding"]["layout"], saved[2]["branding"]["show"]["policy"], saved[2]["branding"]["show"]["prices"]) == ("garden", False, False)
+    assert saved[2]["logo_url"].endswith(upload[1].split("/")[-1])
+    page.evaluate("printInvoice('invoice',false)")
+    expect(paper.locator(".doc-garden")).to_contain_text("Invoice for Avery Ellis")
+    # Totals, 50% and the 7-day rule stay right on a real order.
+    expect(paper.locator(".dg-pay")).to_contain_text("$60.00")
+    expect(paper.locator(".dg-pay")).to_contain_text("Balance due Nov 23, 2026")
+    # Email wording: unknown fill-ins are refused, tests carry the draft, Reset removes the saved row.
+    page.evaluate("view='emails';render()")
+    fits("Emails")
+    expect(page.locator("[data-email-edit]")).to_have_count(11)
+    page.locator("[data-email-edit=quote_ready]").click()
+    fits("Email editor")
+    page.locator("#emailSubject").fill("Hello {Frist Name}")
+    page.locator("#emailSave").click()
+    expect(page.locator("#toast")).to_contain_text("{Frist Name} can’t be filled in")
+    page.locator("#emailSubject").fill("Hello ")
+    page.locator('[data-email-field="First Name"]').click()
+    expect(page.locator("#emailSubject")).to_have_value("Hello {First Name}")
+    expect(page.locator("#emailPreview h1")).to_have_text("Hello Maya")
+    answers.append((200, {"sent": True, "recipient": "owner@example.invalid"}))
+    page.locator("#emailTest").click()
+    expect(page.locator("#toast")).to_have_text("Test sent to owner@example.invalid")
+    assert calls[-1][2]["test"] is True and calls[-1][2]["template"]["subject"] == "Hello {First Name}" and "recipient" not in calls[-1][2]
+    page.locator("#emailSave").click()
+    expect(page.locator("#toast")).to_have_text("Email saved")
+    expect(page.locator("#emailList .pill")).to_have_count(1)
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator("[data-email-edit=quote_ready]").click()
+    page.locator("#emailReset").click()
+    expect(page.locator("#emailList .pill")).to_have_count(0)
+    assert calls[-1][0] == "DELETE"
+    # A customer email goes out only after Preview and Send, and a lost answer retries with the same id.
+    page.evaluate("view='invoices';render();openInvoice('invoice')")
+    page.locator("#invoiceActions").click()
+    expect(page.locator("#invoiceSendPortalEmail")).to_have_text("Invite to Client Area")
+    page.locator("#invoiceEmails").click()
+    fits("Send an Email")
+    expect(page.locator(".email-pick").filter(has_text="Deposit Received")).to_contain_text("No 50% deposit recorded yet")
+    before = len(calls)
+    page.get_by_role("button", name="Preview Balance Reminder").click()
+    fits("Email preview")
+    expect(page.locator(".email-to")).to_contain_text("avery@example.invalid")
+    expect(page.locator("#emailPreview")).to_contain_text("$60.00")
+    assert len(calls) == before, "Opening the preview must not send"
+    answers.extend([(None, None), (200, {"sent": True, "recipient": "avery@example.invalid"})])
+    page.locator("#emailSend").click()
+    expect(page.locator("#toast")).to_contain_text("it won’t send twice")
+    page.locator("#emailSend").click()
+    expect(page.locator("#toast")).to_have_text("Sent to avery@example.invalid")
+    first, second = calls[-2][2], calls[-1][2]
+    assert first["request_id"] == second["request_id"] and second["recipient"] == "avery@example.invalid" and "test" not in second
+    expect(page.locator(".email-pick").filter(has_text="Balance Reminder")).to_contain_text("Sent")
+    # Helpers can look but not change.
+    page.evaluate("closeModal();activeBusiness.owner_id='someone-else';view='branding';render()")
+    expect(page.locator("#brandSave")).to_have_count(0)
+    expect(page.locator("[data-value=simple]")).to_be_disabled()
+    page.unroute("https://*.supabase.co/**", server)
+
 with sync_playwright() as playwright:
     browser = getattr(playwright, args.browser).launch(executable_path=args.executable)
     for viewport in [v for v in [{"width": 1280, "height": 900}, {"width": 430, "height": 932}, {"width": 390, "height": 844}, {"width": 320, "height": 740}]
@@ -465,6 +594,16 @@ with sync_playwright() as playwright:
             expect(page.get_by_role("heading", name="My Account", exact=True)).to_be_visible()
             page.get_by_role("button", name="Quotes & Invoices", exact=True).click()
             expect(page.get_by_role("heading", name="My Quotes & Invoices")).to_be_visible()
+            # The client's printed copy uses the chosen layout and shows the policy.
+            page.evaluate("""() => {
+              const b=clientPortalAccounts[0].business;window.keepBusiness={...b};
+              Object.assign(b,{branding:{layout:'garden',show:{}},accent_color:'#6a3550',cancellation_policy:'Fictional policy.'});renderClientPortal();
+            }""")
+            expect(page.locator(".client-invoice-document").first).to_contain_text("Fictional policy.")
+            page.get_by_role("button", name="Print / Save PDF").first.click()
+            expect(page.locator("#invoicePrint .doc-garden")).to_contain_text("Fictional policy.")
+            page.evaluate("clientPortalAccounts[0].business=keepBusiness;renderClientPortal()")
+            check_branding(page, viewport)
             # A used invitation is tried once, then forgotten. Someone who already has access sees no message.
             for mode, key in (("team", "garnished_pending_invite"), ("client", "garnished_client_pending_invite")):
                 for status, member, tries, kept in ((410, True, 1, False), (410, False, 1, False),

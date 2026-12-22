@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
+import { garnishedEmail, loadGarnishedEmail } from "../_shared/garnished-email.js";
 const ORIGINS = new Set(["https://garnishedcatering.com","https://garnishedcatering901.garnishedcatering.workers.dev","https://garnishedcatering901.netlify.app"]);
 const headers=o=>({"Access-Control-Allow-Origin":ORIGINS.has(o)?o:"https://garnishedcatering901.garnishedcatering.workers.dev","Access-Control-Allow-Headers":"authorization,apikey,content-type","Access-Control-Allow-Methods":"POST,OPTIONS","Content-Type":"application/json","Vary":"Origin"});
 Deno.serve(async req=>{
@@ -42,8 +43,8 @@ Deno.serve(async req=>{
  let delivery="manual",warning="Invitation email not delivered. Copy the invitation link from Client Access.";
  const resendKey=Deno.env.get("RESEND_API_KEY"),fromEmail=Deno.env.get("GARNISHED_FROM_EMAIL");
  if(resendKey&&fromEmail){
-  const safeName=business.name.replace(/[<>&"']/g,"");
-  const content={from:fromEmail,to:[email],subject:documentTitle?"Your Garnished Catering "+documentTitle:"Your Garnished Catering client account",html:`<div style="background:#f5f6f1;padding:24px;font-family:Arial,sans-serif;color:#25382d"><div style="max-width:540px;margin:auto;background:white;padding:32px;border:1px solid #dce6dd;border-radius:12px"><h2 style="font-family:Georgia,serif">GARNISH.ED</h2><p>${safeName} has invited you to privately review ${documentTitle||"your catering documents"} in your own secure customer account. You can request changes or approve after reading the terms.</p><p><a style="display:inline-block;background:#315a40;padding:13px 20px;color:white;border-radius:8px;text-decoration:none" href="${link}">Open my client account</a></p><small>This private invitation expires in seven days. Check Spam or Junk if you don't see our emails.</small></div></div>`};
+  const saved=await loadGarnishedEmail(db,businessId,"client_invite");
+  const content={from:fromEmail,to:[email],reply_to:"garnishedcatering@gmail.com",...garnishedEmail("client_invite",saved.template,saved.business||business,{"First Name":String(customer.name||"").trim().split(/\s+/)[0],Document:documentTitle||"quotes and invoices"},{url:link})};
   try{const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+resendKey,"Content-Type":"application/json"},body:JSON.stringify(content)});if(r.ok){delivery="resend";warning=""}}catch{}
  }else{
   const {error}=await db.auth.admin.inviteUserByEmail(email,{redirectTo:link});

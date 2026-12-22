@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
+import { garnishedEmail, loadGarnishedEmail } from "../_shared/garnished-email.js";
 const BUSINESS_ID="20ca7762-5613-4bab-a9b4-2bece2ef234e";
 const ALLOWED=new Set(["https://garnishedcatering.com","https://www.garnishedcatering.com","https://garnishedcatering901.garnishedcatering.workers.dev"]);
 const str=(v:unknown,max:number)=>typeof v==="string"?v.trim().slice(0,max):"";
@@ -10,7 +11,7 @@ const longDate=(d:string)=>new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{
 const layout=(title:string,inner:string)=>'<div style="background:#f5f6f0;padding:24px 12px;font-family:Montserrat,Helvetica,Arial,sans-serif;color:#151712"><div style="max-width:560px;margin:auto;background:#fff;border-top:3px solid #151712;padding:28px"><p style="margin:0 0 20px;font-family:Georgia,serif;letter-spacing:2px">GARNISH.ED <span style="font-size:11px">CATERING &bull; 901</span></p><h1 style="margin:0 0 16px;font:400 24px Georgia,serif">'+title+'</h1>'+inner+'</div></div>';
 const button=(url:string,label:string)=>'<p style="margin:24px 0 0"><a href="'+url+'" style="display:inline-block;background:#3e552d;color:#fff;padding:13px 22px;border-radius:3px;text-decoration:none;font-weight:600">'+label+'</a></p>';
 // Emails are a courtesy on top of the saved request: a failure here never affects the customer's submission.
-async function sendRequestEmails(record:Record<string,any>,id:string,confirmCustomer:boolean){
+async function sendRequestEmails(db:any,record:Record<string,any>,id:string,confirmCustomer:boolean){
  const key=Deno.env.get("RESEND_API_KEY"),from=Deno.env.get("GARNISHED_FROM_EMAIL");
  if(!key||!from){console.warn("Request emails are not configured");return}
  const when=record.event_date?longDate(record.event_date):"Date Not Set Yet";
@@ -25,11 +26,9 @@ async function sendRequestEmails(record:Record<string,any>,id:string,confirmCust
   html:layout("New Quote Request",'<table style="width:100%;border-collapse:collapse;font-size:15px">'+rows.map(([k,v])=>'<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #dcdfd2;color:#5b6052;vertical-align:top;white-space:nowrap">'+k+'</td><td style="padding:8px 0;border-bottom:1px solid #dcdfd2;white-space:pre-line">'+esc(v)+'</td></tr>').join("")+'</table><p style="font-size:14px;line-height:1.6;margin:18px 0 0">Reply to this email to write back to the customer.</p>'+button(STUDIO_URL,"Open the Studio"))})];
  if(confirmCustomer){
   // Anyone can type any address into the form, so this email repeats no free text and only a plain-looking name.
-  const hello=/^[\p{L}][\p{L}' -]{0,39}$/u.test(record.first_name)?"Hi "+record.first_name+",":"Hello,";
-  const lines=["Thanks for reaching out to Garnished Catering. We have your request and we’ll follow up about availability, menu options and pricing.","Event: "+record.event_type+"\nDate: "+when+"\nGuests: "+record.guest_count,"This isn’t a booking yet. If anything changes, just reply to this email or call (901) 482-3096."];
-  jobs.push(post("confirmation",{to:[record.email],reply_to:OWNER_EMAIL,subject:"We Got Your Catering Request",
-   text:hello+"\n\n"+lines.join("\n\n")+"\n\nGarnished Catering",
-   html:layout("We Got Your Request",[hello,...lines,"Garnished Catering"].map(t=>'<p style="font-size:16px;line-height:1.6;margin:0 0 16px;white-space:pre-line">'+esc(t)+'</p>').join(""))}));
+  const name=/^[\p{L}][\p{L}' -]{0,39}$/u.test(record.first_name)?record.first_name:"";
+  jobs.push(loadGarnishedEmail(db,BUSINESS_ID,"request_received").then(({business,template})=>post("confirmation",{to:[record.email],reply_to:OWNER_EMAIL,
+   ...garnishedEmail("request_received",template,business,{"First Name":name,Event:record.event_type,"Event Date":when,Guests:record.guest_count},{url:"https://garnishedcatering.com/"})})));
  }
  for(const result of await Promise.allSettled(jobs))if(result.status==="rejected")console.error(String(result.reason?.message||"email failed"));
 }
@@ -87,7 +86,7 @@ Deno.serve(async req=>{
  if(error||!saved)return send({error:"Could not save inquiry. Please contact us by phone or email."},500);
  // One confirmation per address per day, so the form can't be used to flood someone's inbox.
  const {count:sameDay,error:sameDayError}=await client.from("garnished_inquiries").select("id",{count:"exact",head:true}).eq("email",email).gte("created_at",new Date(Date.now()-86400000).toISOString());
- const work=sendRequestEmails(record,saved.id,!sameDayError&&(sameDay||0)<=1).catch(()=>console.error("Request emails failed"));
+ const work=sendRequestEmails(client,record,saved.id,!sameDayError&&(sameDay||0)<=1).catch(()=>console.error("Request emails failed"));
  const runtime=(globalThis as any).EdgeRuntime;
  if(runtime?.waitUntil)runtime.waitUntil(work);else await work;
  return send({received:true});
