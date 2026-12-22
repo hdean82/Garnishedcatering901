@@ -137,7 +137,7 @@ def run(browser, width):
         p = pages['public']
         assert p.goto(BASE+'/').ok
         expect(p.locator('#garnishedHeroTitle')).to_be_visible()
-        p.locator('.garnished-hero-actions').get_by_role('link',name='Request a quote').click()
+        p.locator('.garnished-hero-actions').get_by_role('link',name='Request a Quote').click()
         expect(p.locator('#garnishedInquiryForm')).to_be_visible()
         submit = p.locator('#garnishedInquirySubmit')
         submit.click()
@@ -151,7 +151,7 @@ def run(browser, width):
         submit.click()
         assert not attempts, 'Missing service must not reach the request handler'
         p.locator('#inqService').select_option('Drop-off delivery')
-        expect(p.locator('#inqLocationLabel')).to_have_text('Event city or ZIP *')
+        expect(p.locator('#inqLocationLabel')).to_have_text('Event City or ZIP *')
         submit.click()
         assert not attempts, 'Delivery must not be sent without a location'
         p.locator('#inqLocation').fill('   ')
@@ -279,21 +279,21 @@ def run(browser, width):
         assert saved_fulfillment == ['pickup','not_specified']
         assert invoices[0]['delivery_address'] is None
         client = sign_in('customer','/?client=1')
-        expect(client.get_by_role('heading',name='My quotes & invoices')).to_be_visible()
+        expect(client.get_by_role('heading',name='My Quotes & Invoices')).to_be_visible()
         expect(client.locator('#inquiryAlert')).to_be_hidden()
         expect(client.get_by_role('heading',name='Quote QA1042')).to_be_visible()
         expect(client.get_by_text('Fictional note: use the side entrance.',exact=True)).to_be_visible()
-        expect(client.get_by_role('button',name='Approve quote',exact=True)).to_be_disabled()
+        expect(client.get_by_role('button',name='Approve Quote',exact=True)).to_be_disabled()
         client.locator('[data-accept-terms]').check()
-        expect(client.get_by_role('button',name='Approve quote',exact=True)).to_be_enabled()
+        expect(client.get_by_role('button',name='Approve Quote',exact=True)).to_be_enabled()
         client.locator('.garnished-client-message summary').click()
-        client.get_by_label('Your message',exact=True).fill('Fictional request to move the start time.')
+        client.get_by_label('Your Message',exact=True).fill('Fictional request to move the start time.')
         client.get_by_role('button',name='Send to Garnished',exact=True).click()
-        expect(client.locator('.garnished-client-message summary')).to_contain_text('1 message')
+        expect(client.locator('.garnished-client-message summary')).to_contain_text('1 Message')
         assert len(client_messages) == 1 and client_messages[0]['author_role'] == 'client'
         client.locator('[data-accept-terms]').check()
         client.once('dialog', lambda dialog: dialog.accept())
-        client.get_by_role('button',name='Approve quote',exact=True).click()
+        client.get_by_role('button',name='Approve Quote',exact=True).click()
         expect(client.locator('.garnished-review-confirmed')).to_contain_text('Approved')
         assert quote['approval']['terms_snapshot'] == 'Fictional terms.'
         assert seen_updates == ['owner'],seen_updates

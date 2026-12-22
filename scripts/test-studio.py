@@ -52,12 +52,12 @@ with sync_playwright() as playwright:
             # A new client reaches the short request form without an account.
             page.goto("http://127.0.0.1:8765/")
             hero = page.locator(".garnished-hero-actions")
-            expect(hero.get_by_role("link", name="Request a quote")).to_have_attribute("href", "/contact")
-            expect(hero.get_by_role("link", name="View my quote or invoice")).to_have_attribute("href", "/?client=1")
+            expect(hero.get_by_role("link", name="Request a Quote")).to_have_attribute("href", "/contact")
+            expect(hero.get_by_role("link", name="View My Quote or Invoice")).to_have_attribute("href", "/?client=1")
             # The local file server lacks Cloudflare’s path fallback.
             page.goto("http://127.0.0.1:8765/?contact=1")
             form = page.locator("#garnishedInquiryForm")
-            submit = form.get_by_role("button", name="Send quote request")
+            submit = form.get_by_role("button", name="Send Quote Request")
             policy = form.locator("#inqDeliveryPricing")
             expect(policy).to_be_hidden()
             form.locator("#inqService").select_option("Drop-off delivery")
@@ -232,11 +232,11 @@ with sync_playwright() as playwright:
                 window.print=()=>{};
                 renderClientPortal();
             }""")
-            expect(page.get_by_role("heading", name="My quotes & invoices")).to_be_visible()
-            approver = page.get_by_role("button", name="Approve quote", exact=True)
+            expect(page.get_by_role("heading", name="My Quotes & Invoices")).to_be_visible()
+            approver = page.get_by_role("button", name="Approve Quote", exact=True)
             expect(approver).to_be_disabled()
             expect(page.locator("form[data-client-message]")).not_to_be_visible()
-            page.get_by_text("Read the terms & conditions", exact=True).click()
+            page.get_by_text("Read the Terms & Conditions", exact=True).click()
             expect(page.locator(".garnished-approval-terms")).to_have_text("Fictional review terms")
             page.locator('[data-accept-terms="quote"]').check()
             expect(approver).to_be_enabled()
@@ -250,10 +250,10 @@ with sync_playwright() as playwright:
             page.get_by_role("button", name="Print / Save PDF").click()
             expect(page.locator("#invoicePrint")).to_contain_text("Please use the side entrance.")
             expect(page.locator("#invoicePrint")).not_to_contain_text("Private studio note")
-            page.get_by_role("button", name="My account", exact=True).click()
-            expect(page.get_by_role("heading", name="My account", exact=True)).to_be_visible()
-            page.get_by_role("button", name="Quotes & invoices", exact=True).click()
-            expect(page.get_by_role("heading", name="My quotes & invoices")).to_be_visible()
+            page.get_by_role("button", name="My Account", exact=True).click()
+            expect(page.get_by_role("heading", name="My Account", exact=True)).to_be_visible()
+            page.get_by_role("button", name="Quotes & Invoices", exact=True).click()
+            expect(page.get_by_role("heading", name="My Quotes & Invoices")).to_be_visible()
             assert not errors, errors
         except Exception:
             artifacts = Path("qa-artifacts")
