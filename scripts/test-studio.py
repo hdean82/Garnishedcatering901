@@ -464,6 +464,43 @@ with sync_playwright() as playwright:
             expect(page.get_by_role("heading", name="My Account", exact=True)).to_be_visible()
             page.get_by_role("button", name="Quotes & Invoices", exact=True).click()
             expect(page.get_by_role("heading", name="My Quotes & Invoices")).to_be_visible()
+            # A used invitation is tried once, then forgotten. Someone who already has access sees no message.
+            for mode, key in (("team", "garnished_pending_invite"), ("client", "garnished_client_pending_invite")):
+                for status, member, tries, kept in ((410, True, 1, False), (410, False, 1, False),
+                                                    (403, True, 1, False), (503, True, 1, True), (401, True, 2, False)):
+                    claims = []
+                    def invite_api(route):
+                        url, cors = route.request.url, {"access-control-allow-origin": "*", "access-control-allow-headers": "*"}
+                        if route.request.method == "OPTIONS":
+                            return route.fulfill(status=200, headers=cors)
+                        if "/claim-garnished-" in url:
+                            claims.append(url)
+                            # 401 means the sign-in timed out: it is renewed, then the claim is repeated.
+                            answer = 410 if status == 401 and len(claims) == 2 else status
+                            return route.fulfill(status=answer, json={"error": "Fictional used invitation"}, headers=cors)
+                        body = []
+                        if "/auth/v1/token" in url:
+                            body = {"access_token": "renewed", "user": {"id": "sample-owner"}}
+                        elif "/businesses?" in url and member:
+                            body = [{"id": "sample-business", "owner_id": "sample-owner", "name": "Sample"}]
+                        elif "client-portal-data" in url:
+                            body = {"accounts": [{"business": {"name": "Sample"}, "customer": {"name": "Avery Ellis"}, "invoices": []}] if member else []}
+                        route.fulfill(json=body, headers=cors)
+                    page.route("https://*.supabase.co/**", invite_api)
+                    page.evaluate("""key => {localStorage.setItem(key,'fictional-code');
+                      localStorage.setItem('garnished_session',JSON.stringify({access_token:'x',refresh_token:'y',user:{id:'sample-owner'}}))}""", key)
+                    page.goto(f"http://127.0.0.1:8765/?{mode}=1")
+                    expect(page.locator("#content h1").first).to_be_visible()
+                    case = (mode, status, member)
+                    if member:
+                        page.wait_for_timeout(150)
+                        expect(page.locator("#toast")).to_be_hidden()
+                    else:
+                        expect(page.locator("#toast")).to_have_text("Invitation: Fictional used invitation")
+                    assert len(claims) == tries, (case, claims)
+                    assert bool(page.evaluate("key => localStorage.getItem(key)", key)) == kept, case
+                    page.evaluate("localStorage.clear()")
+                    page.unroute("https://*.supabase.co/**", invite_api)
             assert not errors, errors
         except Exception:
             artifacts = Path("qa-artifacts")

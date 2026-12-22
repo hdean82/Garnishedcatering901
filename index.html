@@ -1161,23 +1161,33 @@ async function load(){
   }
  }
 }
-async function claimTeamInvite(code){
- const res=await fetch(SUPABASE_API_URL+'/functions/v1/claim-garnished-team-invite',{method:'POST',headers:authHeader(),body:JSON.stringify({invitation_code:code})});
+async function claimInvite(kind,code,fallback){
+ const send=()=>fetch(SUPABASE_API_URL+'/functions/v1/claim-garnished-'+kind+'-invite',{method:'POST',headers:authHeader(),body:JSON.stringify({invitation_code:code})});
+ let res=await send();
+ if(res.status===401&&await refreshSession())res=await send();
  const data=await res.json().catch(()=>({}));
- if(!res.ok||!data.accepted)throw Error(data.error||'Team invitation could not be accepted');
+ if(!res.ok||!data.accepted)throw Object.assign(Error(data.error||fallback),{status:res.status});
  return true;
 }
-async function acceptPendingInvite(){
- const code=new URLSearchParams(location.search).get('invite')||safeStore.getItem('garnished_pending_invite');
- if(!code||!session?.access_token)return;
- safeStore.setItem('garnished_pending_invite',code);
+function claimTeamInvite(code){return claimInvite('team',code,'Team invitation could not be accepted')}
+// An invitation that can never work again is forgotten, so it isn't retried at every sign-in.
+// Returns a message only for the caller to show to someone who still has no access.
+async function acceptSavedInvite(kind,storeKey,mode,accepted){
+ const code=new URLSearchParams(location.search).get('invite')||safeStore.getItem(storeKey);
+ if(!code||!session?.access_token)return '';
+ safeStore.setItem(storeKey,code);
+ const forget=()=>{safeStore.removeItem(storeKey);history.replaceState(null,'',location.pathname+'?'+mode+'=1')};
  try{
-  await claimTeamInvite(code);
-  safeStore.removeItem('garnished_pending_invite');
-  history.replaceState(null,'',location.pathname);
-  toast('Invitation accepted — welcome to Garnished Catering');
- }catch(e){toast('Invitation: '+e.message)}
+  await claimInvite(kind,code,'This invitation could not be accepted');
+  forget();toast(accepted);return '';
+ }catch(err){
+  if([400,409,410].includes(err.status))forget();
+  // The link may belong to another email address, so it stays in the address bar for the right sign-in.
+  else if(err.status===403)safeStore.removeItem(storeKey);
+  return 'Invitation: '+err.message;
+ }
 }
+function acceptPendingInvite(){return acceptSavedInvite('team','garnished_pending_invite','team','Invitation accepted — welcome to Garnished Catering')}
 function joinWorkspace(){openModal('Join a Shared Workspace',`<p>Paste the one-time code sent by the Garnished Catering workspace owner.</p><form id="joinForm"><label>Invitation Code</label><input id="joinCode" required placeholder="Paste your code"><button class="btn" style="margin-top:12px">Join Workspace</button></form>`);$('joinForm').onsubmit=async e=>{e.preventDefault();try{await claimTeamInvite($('joinCode').value.trim());closeModal();await load();toast('You joined the Garnished Catering team')}catch(err){toast('Could not join: '+err.message)}}}
 function teamPage(){
  const owner=activeBusiness?.owner_id===session?.user?.id,now=new Date();
@@ -3042,18 +3052,7 @@ async function requestPasswordReset(){
  finally{btn.disabled=false;btn.textContent='Forgot Password?'}
 }
 
-async function acceptClientInvite(){
- const supplied=new URLSearchParams(location.search).get('invite');
- const invite=supplied||safeStore.getItem('garnished_client_pending_invite');
- if(!invite)return;
- safeStore.setItem('garnished_client_pending_invite',invite);
- try{
-  const res=await fetch(SUPABASE_API_URL+'/functions/v1/claim-garnished-client-invite',{method:'POST',headers:authHeader(),body:JSON.stringify({invitation_code:invite})});const response=await res.json().catch(()=>({}));if(!res.ok||!response.accepted)throw Error(response.error||'Could not accept invitation');
-  safeStore.removeItem('garnished_client_pending_invite');
-  history.replaceState(null,'',location.pathname+'?client=1');
-  toast('Client account connected');
- }catch(err){toast('Client invitation: '+err.message)}
-}
+function acceptClientInvite(){return acceptSavedInvite('client','garnished_client_pending_invite','client','Client account connected')}
 let clientPortalTab='invoices',clientPortalAccounts=[];
 
 function teamReviewPage(){
@@ -3541,7 +3540,7 @@ function showAuth(){const loggedIn=Boolean(session?.access_token);document.body.
  $('publicLanding').style.display=PUBLIC_HOME?'block':'none';$('contactLanding').style.display=CONTACT_MODE?'block':'none';
  if(CONTACT_MODE){$('authBox').style.display='none';$('app').style.display='none';$('signout').classList.add('hide');return;}
  if(PUBLIC_HOME){$('authBox').style.display='none';$('app').style.display='none';$('signout').classList.add('hide');return;}
-if(CLIENT_MODE){$('app').classList.add('client-portal');$('portalSwitch').href='/contact';$('portalSwitch').textContent='Request a Quote Instead';$('modeBadge').textContent='Client Portal';$('authBox').style.display=loggedIn?'none':'block';$('app').style.display=loggedIn?'grid':'none';$('signup').style.display=(new URLSearchParams(location.search).has('invite')||safeStore.getItem('garnished_client_pending_invite'))?'':'none';$('signout').classList.toggle('hide',!loggedIn);if(loggedIn){$('nav').style.display='none';acceptClientInvite().then(loadClientPortal)}else{$('authBox').querySelector('h1').textContent='View Your Quote or Invoice';$('authBox').querySelector('h1+p').textContent='Sign in with the email address where you received your Garnished invitation.'}return;}$('authBox').style.display=loggedIn?'none':'block';$('app').style.display=loggedIn?'grid':'none';$('signout').classList.toggle('hide',!loggedIn);$('modeBadge').textContent='Studio';if(loggedIn)acceptPendingInvite().then(()=>load())}
+if(CLIENT_MODE){$('app').classList.add('client-portal');$('portalSwitch').href='/contact';$('portalSwitch').textContent='Request a Quote Instead';$('modeBadge').textContent='Client Portal';$('authBox').style.display=loggedIn?'none':'block';$('app').style.display=loggedIn?'grid':'none';$('signup').style.display=(new URLSearchParams(location.search).has('invite')||safeStore.getItem('garnished_client_pending_invite'))?'':'none';$('signout').classList.toggle('hide',!loggedIn);if(loggedIn){$('nav').style.display='none';acceptClientInvite().then(async message=>{await loadClientPortal();if(message&&session&&!clientPortalAccounts.length)toast(message)})}else{$('authBox').querySelector('h1').textContent='View Your Quote or Invoice';$('authBox').querySelector('h1+p').textContent='Sign in with the email address where you received your Garnished invitation.'}return;}$('authBox').style.display=loggedIn?'none':'block';$('app').style.display=loggedIn?'grid':'none';$('signout').classList.toggle('hide',!loggedIn);$('modeBadge').textContent='Studio';if(loggedIn)acceptPendingInvite().then(async message=>{await load();if(message&&session&&!businessId)toast(message)})}
 function clientReturnUrl(){
  const code=CLIENT_MODE?(new URLSearchParams(location.search).get('invite')||safeStore.getItem('garnished_client_pending_invite')):(new URLSearchParams(location.search).get('invite')||safeStore.getItem('garnished_pending_invite'));
  return location.origin+(CLIENT_MODE?'/?client=1'+(code?'&invite='+encodeURIComponent(code):''):'/?team=1'+(code?'&invite='+encodeURIComponent(code):''));
