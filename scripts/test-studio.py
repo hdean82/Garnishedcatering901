@@ -282,7 +282,7 @@ def check_money(page, viewport):
         const out=await realReq(path,method,body),id=decodeURIComponent(path).match(/[?&]id=eq\\.([^&]+)/)?.[1];
         if(path.includes('/rest/v1/invoices?')&&method==='PATCH')Object.assign(state.invoices.find(x=>x.id===id),body);
         if(path.endsWith('garnished_turn_into_invoice'))state.invoices.find(x=>x.id===body.p_invoice_id).document_type='invoice';
-        if(path.endsWith('/payments')&&method==='POST')state.payments.push({...body,id:'new-pay',paid_at:body.paid_at||new Date().toISOString(),created_at:new Date().toISOString()});
+        if(path.endsWith('/payments')&&method==='POST')state.payments.push({...body,id:body.id||'new-pay',paid_at:body.paid_at||new Date().toISOString(),created_at:new Date().toISOString()});
         if(path.includes('/garnished_food_groups')){const list=state.garnished_food_groups;if(method==='POST')list.push({...body,id:'g2'});if(method==='PATCH')Object.assign(list.find(x=>x.id===id),body);if(method==='DELETE')state.garnished_food_groups=list.filter(x=>x.id!==id)}
         return out;
       };
@@ -401,7 +401,7 @@ def check_money(page, viewport):
     expect(page.locator("#emailPreview")).to_contain_text("Q3-1")
     page.locator("#emailSend").click()
     expect(page.locator("#modalTitle")).to_have_text("Receipt Q3-1")
-    assert calls[-1][2]["kind"] == "receipt" and calls[-1][2]["payment_id"] == "new-pay", calls[-1]
+    assert calls[-1][2]["kind"] == "receipt" and calls[-1][2]["payment_id"] == saved["id"], calls[-1]
     page.locator("#receiptBack").click()
     expect(page.locator(".payment-row")).to_contain_text("Receipt emailed")
     # An earlier receipt keeps its own number and totals after later payments.
@@ -495,6 +495,78 @@ def check_money(page, viewport):
     expect(yes).not_to_contain_text("expired")
     expect(still.locator("[data-client-approve]")).to_have_count(1)
     fits("Expired quote in the client area"); shot("client")
+    page.unroute("https://*.supabase.co/**", server)
+
+def check_fixes(page, viewport):
+    """Unsent client messages, expired sign-ins and links, half cents and a payment that gets no answer."""
+    cors = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}
+    mode, posted = {"pay": "silent"}, []
+    def server(route):
+        request = route.request
+        if request.method == "OPTIONS":
+            return route.fulfill(status=200, headers=cors)
+        path = urlparse(request.url).path
+        if "/auth/v1/token" in path:
+            return route.fulfill(status=400, json={"error": "invalid_grant"}, headers=cors)
+        if path.endswith("/rest/v1/payments") and request.method == "POST":
+            posted.append(request.post_data_json)
+            if mode["pay"] == "silent":
+                return route.abort()
+            return route.fulfill(status=409, json={"message": "duplicate key value violates unique constraint"}, headers=cors)
+        if "/auth/v1/user" in path:
+            return route.fulfill(status=401, json={}, headers=cors)
+        route.fulfill(status=401, json={"message": "JWT expired"}, headers=cors)
+    page.route("https://*.supabase.co/**", server)
+    # A used or expired email link says so.
+    for query in ("?client=1", "?team=1"):
+        page.goto("about:blank")
+        page.goto(f"http://127.0.0.1:8765/{query}#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid")
+        expect(page.locator("#authError")).to_contain_text("expired or was already used")
+        assert "#" not in page.url, page.url
+    page.goto("about:blank")
+    page.goto("http://127.0.0.1:8765/#error=access_denied&error_code=otp_expired")
+    expect(page.locator("#authError")).to_contain_text("expired or was already used")
+    page.goto("about:blank")
+    page.goto("http://127.0.0.1:8765/?team=1#access_token=old&type=recovery")
+    expect(page.locator("#authError")).to_contain_text("expired or was already used")
+    # A typed message stays through Refresh, Approve and switching tabs.
+    page.goto("http://127.0.0.1:8765/?client=1")
+    page.evaluate("""() => {
+      document.getElementById('app').style.display='grid';document.getElementById('authBox').style.display='none';
+      session={access_token:'t',refresh_token:'r',user:{id:'u'}};
+      clientPortalAccounts=[{business:{name:'Garnished Catering',timezone:'America/Chicago'},customer:{name:'Avery Ellis'},
+        invoices:[{id:'open',invoice_number:'7',document_type:'quote',status:'sent',approval_terms:'Terms',expires_on:'2099-01-01',items:[{description:'Dinner',quantity:1,unit_price:100.01}]}]}];
+      renderClientPortal();
+    }""")
+    card = page.locator("[data-client-document=open]")
+    card.locator(".garnished-client-message summary").click()
+    card.locator("textarea").fill("Could we add rolls?")
+    page.evaluate("renderClientPortal()")
+    expect(card.locator("textarea")).to_be_visible()
+    expect(card.locator("textarea")).to_have_value("Could we add rolls?")
+    # A short client page starts right under the header.
+    top = page.evaluate("""() => {const keep=clientPortalAccounts;clientPortalAccounts=[];renderClientPortal();
+      const y=document.querySelector('#app>main').getBoundingClientRect().top-document.getElementById('app').getBoundingClientRect().top;
+      clientPortalAccounts=keep;renderClientPortal();return y}""")
+    assert top < 2, top
+    # A sign-in that can't be renewed says so, and the message is still there afterward.
+    page.evaluate("loadClientPortal()")
+    expect(page.locator("#authError")).to_contain_text("Your sign-in expired")
+    assert page.evaluate("clientDrafts.get('open')") == "Could we add rolls?"
+    page.screenshot(path=f"qa-artifacts/fix-expired-{args.browser}-{viewport['width']}.png")
+    # No answer on a payment frees the button; the second try uses the same id.
+    page.goto("http://127.0.0.1:8765/?team=1")
+    page.evaluate(fixture)
+    page.evaluate("() => { load=async()=>{}; session.access_token='t'; recordPayment('invoice'); }")
+    page.locator("#f_amount").fill("10")
+    page.locator("#savePayment").click()
+    expect(page.locator("#toast")).to_contain_text("won’t be saved twice")
+    expect(page.locator("#savePayment")).to_be_enabled()
+    page.screenshot(path=f"qa-artifacts/fix-payment-{args.browser}-{viewport['width']}.png")
+    mode["pay"] = "duplicate"
+    page.locator("#savePayment").click()
+    expect(page.locator("#toast")).to_have_text("Payment recorded")
+    assert posted[0]["id"] == posted[-1]["id"], posted
     page.unroute("https://*.supabase.co/**", server)
 
 with sync_playwright() as playwright:
@@ -939,6 +1011,7 @@ with sync_playwright() as playwright:
             check_sign_in(page, viewport)
             check_branding(page, viewport)
             check_money(page, viewport)
+            check_fixes(page, viewport)
             # A used invitation is tried once, then forgotten. Someone who already has access sees no message.
             for mode, key in (("team", "garnished_pending_invite"), ("client", "garnished_client_pending_invite")):
                 for status, member, tries, kept in ((410, True, 1, False), (410, False, 1, False),
