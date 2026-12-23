@@ -21,7 +21,7 @@ def run(browser, width):
     failed_invoices, failed_inquiries = set(), set()
     row = {'id':'qa-business','owner_id':'owner','name':'Fictional Garnished Studio','timezone':'America/Chicago'}
     member = {'business_id':'qa-business','user_id':'manager','role':'manager'}
-    quote = {'id':'qa-quote','invoice_number':'QA1042','document_type':'quote','status':'sent',
+    quote = {'id':'qa-quote','seen':'v1','invoice_number':'QA1042','document_type':'quote','status':'sent',
              'client_order_details':'Fictional note: use the side entrance.', 'approval_terms':'Fictional terms.',
              'business_id':'qa-business','customer_id':'qa-client','review_messages':client_messages,
              'items':[{'description':'Fictional dinner','quantity':2,'unit_price':75}]}
@@ -92,7 +92,7 @@ def run(browser, width):
             client_messages.append({'created_at':datetime.now(timezone.utc).isoformat(),**req.post_data_json})
             return respond(client_messages,201)
         if u.path == '/functions/v1/garnished-quote-link' and req.method=='POST' and role=='customer':
-            assert req.post_data_json == {'action':'approve_account','invoice_id':'qa-quote','accept':True}
+            assert req.post_data_json == {'action':'approve_account','invoice_id':'qa-quote','accept':True,'seen':'v1'}
             quote['approval'] = {'approved_at':datetime.now(timezone.utc).isoformat(),'terms_snapshot':'Fictional terms.'}
             return respond({'approved':True})
         if u.path.endswith('/garnished-client-portal-data') and role=='customer':

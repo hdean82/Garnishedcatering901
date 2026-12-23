@@ -24,8 +24,12 @@ Deno.serve(async req=>{
   const {data:invoices}=await db.from("invoices").select("id,invoice_number,status,document_type,issue_date,due_date,expires_on,deposit_required,tax_amount,discount_amount,event_id,fulfillment_method,delivery_address_mode,delivery_address,delivery_place_name,client_order_details,payment_terms,payment_methods,reference_number").eq("business_id",a.business_id).eq("customer_id",a.customer_id).in("status",["sent","partial","paid","overdue"]).order("issue_date",{ascending:false}).limit(100);
   if(invoices===null)return reply({error:"Unable to load client invoices"},500);
   const ids=(invoices||[]).map(i=>i.id);
-  let items=[],payments=[],events=[],messages=[],approvals=[],history=[];
+  let items=[],payments=[],events=[],messages=[],approvals=[],history=[],prints=[];
   if(ids.length){
+   // Read before the food and prices, so an approval is refused if either changes after this page loads.
+   const sr=await db.rpc("garnished_quote_fingerprints",{p_ids:ids});
+   if(sr.error)return reply({error:"Unable to load client invoices"},500);
+   prints=sr.data||[];
    const ir=await db.from("invoice_items").select("invoice_id,item_category,description,quantity,unit_price,position").eq("business_id",a.business_id).in("invoice_id",ids).order("position",{ascending:true});
    const pr=await db.from("payments").select("invoice_id,amount,paid_at,method").eq("business_id",a.business_id).in("invoice_id",ids);
    if(ir.error||pr.error)return reply({error:"Unable to load invoice details"},500);
@@ -49,7 +53,7 @@ Deno.serve(async req=>{
    event_at:events.find(e=>e.id===i.event_id)?.event_at||null,event_title:events.find(e=>e.id===i.event_id)?.title||null,guest_count:events.find(e=>e.id===i.event_id)?.guest_count||null,
    payment_terms:i.payment_terms,payment_methods:i.payment_methods,reference_number:i.reference_number,
    review_messages:messages.filter(m=>m.invoice_id===i.id).map(({id,author_role,body,created_at})=>({id,author_role,body,created_at})),
-   approval:approvals.find(a=>a.invoice_id===i.id)||null,
+   approval:approvals.find(a=>a.invoice_id===i.id)||null,seen:prints.find(p=>p.invoice_id===i.id)?.seen||"",
    previous_approved_at:history.find(h=>h.invoice_id===i.id)?.approved_at||null,
    tax_amount:i.tax_amount,discount_amount:i.discount_amount,client_order_details:i.client_order_details,
    fulfillment_method:i.fulfillment_method,delivery_place_name:i.delivery_place_name,

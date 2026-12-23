@@ -2,6 +2,7 @@
 
 - **Tabs** (Quotes & Invoices) are worked out from approval and recorded payments by `moneyTab`, not from the saved status: Drafts; Waiting (quote with no approval or payment); Deposit Due (under 50% paid); Balance Due (50% or more); Paid. Search covers every tab, and Void is a link under the list.
 - **Turn Into Invoice** calls `garnished_turn_into_invoice` (owner and managers). It changes the same record, so the number, food, messages, payments and approval stay. The rest is due 7 days before the event, or today when the event is closer. No email is sent.
+- **Home**: an approved quote leaves Quotes and counts in Payments Due for its deposit, with a Do Next line until 50% is in.
 - **Send Reminder** (owner only) opens the right email to look over: Quote, Deposit or Balance Reminder. Nothing sends until Send is tapped.
 - **Expiration**: `invoices.expires_on`, quotes only; blank means no limit. New quotes start at 14 days. The last day counts, in the business's time zone. The database refuses approval after that until the date is extended. An approved quote never expires.
 - **Payments**: Venmo, Zelle, Cash App or Apple Pay, with the date received. A database trigger marks a shared invoice Partially Paid or Paid. Quotes, drafts and void invoices keep their status, and older records were not changed.
