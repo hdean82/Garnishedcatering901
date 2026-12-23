@@ -1,6 +1,7 @@
 """Browser regression checks against the staged build and fictional records."""
 import argparse
 from pathlib import Path
+import traceback
 from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import expect, sync_playwright
@@ -87,7 +88,15 @@ def check_sign_in(page, viewport):
     expect(page.locator("#app")).to_be_visible()
     expect(page.locator("#authBox")).to_be_hidden()
     page.evaluate("localStorage.clear()")
-    page.unroute("https://*.supabase.co/**", server)
+    # A sign-in without staff access gets no staff menu, and can sign out.
+    page.route("https://*.supabase.co/**", lambda route: route.fulfill(status=200, headers=cors) if route.request.method == "OPTIONS" else route.fulfill(json=[], headers=cors))
+    page.evaluate("localStorage.setItem('garnished_session',JSON.stringify({access_token:'x',refresh_token:'y',user:{id:'u'}}))")
+    page.goto("http://127.0.0.1:8765/?team=1")
+    expect(page.locator("#content")).to_contain_text("does not currently have staff access")
+    expect(page.locator(".team-mobile-bar")).to_be_hidden()
+    expect(page.locator("#noAccessSignout")).to_be_visible()
+    page.evaluate("localStorage.clear()")
+    page.unroute("https://*.supabase.co/**")
 
 def check_branding(page, viewport):
     """Branding, the three layouts, email wording and tapped emails, with a pretend server."""
@@ -575,6 +584,13 @@ def check_fixes(page, viewport):
     expect(page.locator("#modalBody")).to_contain_text("Waiting for a new approval")
     expect(page.locator("#modalBody")).to_contain_text("Approved total was $100.00, now $120.00")
     page.screenshot(path=f"qa-artifacts/reapprove-team-{args.browser}-{viewport['width']}.png")
+    # Editing food warns about approving again only while there is an approval.
+    for approved in (False, True):
+        page.evaluate("""approved => {state.invoices[0].status='sent';
+          state.garnished_client_approvals=approved?[{invoice_id:'r',approved_at:'2026-12-01T18:00:00Z'}]:[];openInvoice('r')}""", approved)
+        page.locator('[data-editline="i"]').click()
+        warning = expect(page.locator("#invoiceLineEditor .notice"))
+        (warning.to_contain_text if approved else warning.not_to_contain_text)("approve again")
     # No answer on a payment frees the button; the second try uses the same id.
     page.goto("http://127.0.0.1:8765/?team=1")
     page.evaluate(fixture)
@@ -1072,6 +1088,7 @@ with sync_playwright() as playwright:
                     page.unroute("https://*.supabase.co/**", invite_api)
             assert not errors, errors
         except Exception:
+            traceback.print_exc()
             artifacts = Path("qa-artifacts")
             artifacts.mkdir(exist_ok=True)
             name = f"{args.browser}-{viewport['width']}"

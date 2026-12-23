@@ -1254,15 +1254,15 @@ async function load(){
   inquiryInbox=newInquiryInbox();state=emptyState();studioCoreStatus='loading';
   if(!b.length){
    businessId=null;activeBusiness=null;updateInquiryAlert();
-   $('app').style.display='grid';$('nav').innerHTML='';$('nav').style.display='none';
+   $('app').style.display='grid';$('nav').innerHTML='';$('nav').style.display='none';document.querySelector('.team-mobile-bar').style.display='none';
    $('content').innerHTML='<div class="panel"><h1>Garnished Catering Studio</h1><p>This sign-in does not currently have staff access to the Garnished Catering workspace.</p>'+
-    '<div class="actions"><button class="btn alt" id="joinWorkspace">Join with Team Invitation Code</button><a class="btn alt" href="/?client=1">Go to my client account</a><a class="btn alt" href="/">Garnished home</a></div>'+
+    '<div class="actions"><button class="btn alt" id="joinWorkspace">Join with Team Invitation Code</button><a class="btn alt" href="/?client=1">Go to my client account</a><a class="btn alt" href="/">Garnished home</a><button class="btn alt" type="button" id="noAccessSignout">Sign Out</button></div>'+
     '<p class="small">Only invited team members can see internal business information.</p></div>';
-   $('joinWorkspace').onclick=()=>joinWorkspace();return;
+   $('joinWorkspace').onclick=()=>joinWorkspace();$('noAccessSignout').onclick=()=>$('signout').click();return;
   }
   businessId=b[0].id;activeBusiness=b[0];const box=inquiryInbox;
   const scope=encodeURIComponent(businessId);
-  $('nav').style.display='';
+  $('nav').style.display='';document.querySelector('.team-mobile-bar').style.display='';
   render();
   const inbox=refreshGarnishedInquiries();
   const core=async()=>{
@@ -3215,7 +3215,7 @@ function editInvoiceLine(invoiceId,lineId,trigger){
  const categories=invoiceCategoryOptions();
  if(item?.item_category&&!categories.some(([value])=>value===item.item_category))
    categories.push([item.item_category,item.item_category]);
- const formHtml=(clientVisible?'<div class="notice">This invoice is visible to the client. Changes to items or prices will immediately update their invoice.</div>':'')+
+ const formHtml=(clientVisible?'<div class="notice">This invoice is visible to the client. Changes to items or prices will immediately update their invoice.'+((state.garnished_client_approvals||[]).some(a=>a.invoice_id===invoiceId)?' <strong>They already approved it, so they will need to approve again.</strong> No email is sent, so let them know.':'')+'</div>':'')+
   '<form id="lineForm">'+(item?'':menuCatalogSelect('singleInvoiceMenuPick'))+
   '<div class="invoice-line-values"><div>'+field('Quantity','quantity','number',true)+'</div><div>'+field('Price per Unit ($)','unit_price','number',true)+'</div></div>'+
   (trigger?'<details><summary>Item Details</summary>':'')+
