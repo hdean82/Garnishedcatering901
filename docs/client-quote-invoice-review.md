@@ -38,7 +38,7 @@
 - The code stays the same for that order and recipient. Ten wrong tries lock it until the email is sent again. Anyone the email is forwarded to has both the link and the code.
 - An approval is refused if food, price or terms changed after the page was opened.
 - When a client approves through their link, the business's email address gets an alert with name, number, total and a button that opens that order in the Studio. Approvals from a signed-in client account send no alert.
-- Approving a quote through the link also emails the client the saved "Quote Approved" email, once per approval (the approval id is the email log request id). Not sent for invoices, after the event, or when the deposit is already in.
+- Approving a quote or invoice through the link also emails the client the saved "Order Approved" email, once per approval (the approval id is the email log request id). Not sent after the event, or when the deposit is already in.
 - A link works while the quote is good plus 30 days, or 90 days after it was last emailed. The owner can turn it off under More. It also stops if the customer's email changes.
 - Accounts are optional and still work.
 - Release order: migrations `20261223220000_garnished_quote_links.sql` and `20261223230000_garnished_code_in_email.sql`, functions `garnished-quote-link` (no JWT check) and `send-garnished-email`, then the website.
