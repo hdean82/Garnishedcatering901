@@ -138,7 +138,7 @@ export function garnishedEmailProblem(kind,t){
  return odd?odd+' can’t be filled in for this email':'';
 }
 // template: the owner's saved wording, or null for the original.
-export function garnishedEmail(kind,template,business,values,{url='',note,logo}={}){
+export function garnishedEmail(kind,template,business,values,{url='',note,logo,code=''}={}){
  const spec=GARNISHED_EMAILS[kind],b=garnishedBrand(business),t={subject:spec.subject,message:spec.message,button:spec.button,...(template||{})};
  const all={Business:b.name,Phone:b.phone,...values},fill=s=>String(s||'').replace(/\{([^{}]+)\}/g,(_,k)=>String(all[k]||'').trim()||GARNISHED_BLANKS[k]||'');
  const subject=fill(t.subject).replace(/\s+/g,' ').trim(),paragraphs=fill(t.message).trim().split(/\n\s*\n/),label=fill(t.button).trim()||(spec.when==='invite'?spec.button:'');
@@ -152,10 +152,11 @@ export function garnishedEmail(kind,template,business,values,{url='',note,logo}=
   '<div style="padding:22px 22px 20px"><h1 style="margin:0 0 12px;font-family:'+GARNISHED_FONTS[b.heading]+';font-size:'+(b.heading==='soft'?30:24)+'px;font-weight:'+(b.heading==='modern'?600:400)+';line-height:1.15;'+ink+'">'+emailEsc(subject)+'</h1>'+
   paragraphs.map(p=>'<p style="margin:0 0 14px;white-space:pre-line;overflow-wrap:anywhere">'+emailEsc(p.trim())+'</p>').join('')+
   (facts.length?'<table role="presentation" style="width:100%;margin:0 0 16px;border-collapse:separate;border-spacing:0;border-radius:10px;background:'+tint+';font-size:15px">'+facts.map(([k,v],i)=>{const pad=(i?3:11)+'px 14px '+(i===facts.length-1?11:3)+'px';return '<tr><td style="padding:'+pad+';vertical-align:top;white-space:nowrap">'+emailEsc(k)+'</td><td style="padding:'+pad+';vertical-align:top;text-align:right;font-weight:600;overflow-wrap:anywhere;'+ink+'">'+emailEsc(v)+'</td></tr>'}).join('')+'</table>':'')+
+  (button&&code?'<div style="margin:0 0 16px;padding:12px;border:2px dashed '+b.color+';border-radius:10px;text-align:center"><div style="font-size:13px">Your Approval Code</div><div style="font-size:30px;font-weight:700;letter-spacing:7px;'+ink+'">'+emailEsc(code)+'</div><div style="font-size:13px">Type it on the page to approve.</div></div>':'')+
   (button?'<a href="'+emailEsc(url)+'" style="display:block;margin:0 0 16px;padding:13px 18px;border-radius:10px;background:'+b.color+';color:'+(b.readable?'#ffffff':'#151712')+';text-align:center;text-decoration:none;font-weight:600">'+emailEsc(label)+'</a>':'')+
   '<p style="margin:0;white-space:pre-line">'+emailEsc(sign)+'</p>'+(small?'<p style="margin:14px 0 0;font-size:13px;color:#59665a">'+emailEsc(small)+'</p>':'')+'</div>'+
   (contact.length||social.length?'<div style="padding:12px 22px 16px;border-top:1px solid #dfe5d9;font-size:13px;color:#59665a">'+contact.map(emailEsc).join(' &middot; ')+(contact.length&&social.length?'<br>':'')+social.map(([n,u])=>'<a href="'+emailEsc(u)+'" style="color:'+link+';font-weight:600">'+n+'</a>').join(' &middot; ')+'</div>':'')+'</div></div>';
- const text=[...paragraphs.map(p=>p.trim()),facts.map(([k,v])=>k+': '+v).join('\n'),button?label+': '+url:'',sign,small,[...contact,...social.map(x=>x[1])].join('\n')].filter(Boolean).join('\n\n');
+ const text=[...paragraphs.map(p=>p.trim()),facts.map(([k,v])=>k+': '+v).join('\n'),button&&code?'Your Approval Code: '+code:'',button?label+': '+url:'',sign,small,[...contact,...social.map(x=>x[1])].join('\n')].filter(Boolean).join('\n\n');
  return {subject,html,text};
 }
 // Loads saved wording and branding. Any trouble falls back to the original wording, so an email is never lost.

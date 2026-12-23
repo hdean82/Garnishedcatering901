@@ -502,7 +502,6 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
 .garnished-client-approval>.btn,.garnished-client-approval form>.btn{min-height:52px;width:100%;font-size:16px}
 .quote-names{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .garnished-client-approval input.quote-digits{font-size:24px;letter-spacing:8px;text-align:center;margin-bottom:12px}
-#quoteNewCode{display:block;margin:12px auto 0}
 .garnished-review-confirmed{margin-top:24px;padding:14px 16px;background:var(--tint);border-left:3px solid var(--rosemary);font-size:14px}
 .client-pay{margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:4px;background:var(--paper)}.client-pay h3{margin:0 0 6px;font-size:16px}.client-pay p{margin:0 0 8px;font-size:14px}
 .client-pay-amounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0}.client-pay-amounts>div{padding:10px 12px;background:var(--wash);border:1px solid var(--line);border-radius:4px}.client-pay-amounts span{display:block;font-size:12px;color:var(--muted)}.client-pay-amounts strong{font:400 20px/1.3 var(--serif);font-variant-numeric:tabular-nums}
@@ -3518,7 +3517,7 @@ function garnishedEmailProblem(kind,t){
  return odd?odd+' can’t be filled in for this email':'';
 }
 // template: the owner's saved wording, or null for the original.
-function garnishedEmail(kind,template,business,values,{url='',note,logo}={}){
+function garnishedEmail(kind,template,business,values,{url='',note,logo,code=''}={}){
  const spec=GARNISHED_EMAILS[kind],b=garnishedBrand(business),t={subject:spec.subject,message:spec.message,button:spec.button,...(template||{})};
  const all={Business:b.name,Phone:b.phone,...values},fill=s=>String(s||'').replace(/\{([^{}]+)\}/g,(_,k)=>String(all[k]||'').trim()||GARNISHED_BLANKS[k]||'');
  const subject=fill(t.subject).replace(/\s+/g,' ').trim(),paragraphs=fill(t.message).trim().split(/\n\s*\n/),label=fill(t.button).trim()||(spec.when==='invite'?spec.button:'');
@@ -3532,10 +3531,11 @@ function garnishedEmail(kind,template,business,values,{url='',note,logo}={}){
   '<div style="padding:22px 22px 20px"><h1 style="margin:0 0 12px;font-family:'+GARNISHED_FONTS[b.heading]+';font-size:'+(b.heading==='soft'?30:24)+'px;font-weight:'+(b.heading==='modern'?600:400)+';line-height:1.15;'+ink+'">'+emailEsc(subject)+'</h1>'+
   paragraphs.map(p=>'<p style="margin:0 0 14px;white-space:pre-line;overflow-wrap:anywhere">'+emailEsc(p.trim())+'</p>').join('')+
   (facts.length?'<table role="presentation" style="width:100%;margin:0 0 16px;border-collapse:separate;border-spacing:0;border-radius:10px;background:'+tint+';font-size:15px">'+facts.map(([k,v],i)=>{const pad=(i?3:11)+'px 14px '+(i===facts.length-1?11:3)+'px';return '<tr><td style="padding:'+pad+';vertical-align:top;white-space:nowrap">'+emailEsc(k)+'</td><td style="padding:'+pad+';vertical-align:top;text-align:right;font-weight:600;overflow-wrap:anywhere;'+ink+'">'+emailEsc(v)+'</td></tr>'}).join('')+'</table>':'')+
+  (button&&code?'<div style="margin:0 0 16px;padding:12px;border:2px dashed '+b.color+';border-radius:10px;text-align:center"><div style="font-size:13px">Your Approval Code</div><div style="font-size:30px;font-weight:700;letter-spacing:7px;'+ink+'">'+emailEsc(code)+'</div><div style="font-size:13px">Type it on the page to approve.</div></div>':'')+
   (button?'<a href="'+emailEsc(url)+'" style="display:block;margin:0 0 16px;padding:13px 18px;border-radius:10px;background:'+b.color+';color:'+(b.readable?'#ffffff':'#151712')+';text-align:center;text-decoration:none;font-weight:600">'+emailEsc(label)+'</a>':'')+
   '<p style="margin:0;white-space:pre-line">'+emailEsc(sign)+'</p>'+(small?'<p style="margin:14px 0 0;font-size:13px;color:#59665a">'+emailEsc(small)+'</p>':'')+'</div>'+
   (contact.length||social.length?'<div style="padding:12px 22px 16px;border-top:1px solid #dfe5d9;font-size:13px;color:#59665a">'+contact.map(emailEsc).join(' &middot; ')+(contact.length&&social.length?'<br>':'')+social.map(([n,u])=>'<a href="'+emailEsc(u)+'" style="color:'+link+';font-weight:600">'+n+'</a>').join(' &middot; ')+'</div>':'')+'</div></div>';
- const text=[...paragraphs.map(p=>p.trim()),facts.map(([k,v])=>k+': '+v).join('\n'),button?label+': '+url:'',sign,small,[...contact,...social.map(x=>x[1])].join('\n')].filter(Boolean).join('\n\n');
+ const text=[...paragraphs.map(p=>p.trim()),facts.map(([k,v])=>k+': '+v).join('\n'),button&&code?'Your Approval Code: '+code:'',button?label+': '+url:'',sign,small,[...contact,...social.map(x=>x[1])].join('\n')].filter(Boolean).join('\n\n');
  return {subject,html,text};
 }
 // End of shared email builder.
@@ -3799,7 +3799,7 @@ function openCustomerEmails(id){
 }
 function previewCustomerEmail(id,kind,{paymentId,back}={}){
  const rows=invoiceEmailRows(id);if(kind==='receipt')rows.receipt=garnishedReceiptFor(rows.invoice,rows.payments,paymentId);
- const done=back||(()=>openCustomerEmails(id)),payment=rows.receipt?.payment?.id,to=String(rows.customer?.email||'').trim(),mail=garnishedEmail(kind,savedEmail(kind),activeBusiness,garnishedEmailValues(rows),{url:'#',logo:activeBusiness?.logo_url||'/assets/garnished-circle-transparent.png'});
+ const done=back||(()=>openCustomerEmails(id)),payment=rows.receipt?.payment?.id,to=String(rows.customer?.email||'').trim(),mail=garnishedEmail(kind,savedEmail(kind),activeBusiness,garnishedEmailValues(rows),{url:'#',code:rows.approval?'':'••••••',logo:activeBusiness?.logo_url||'/assets/garnished-circle-transparent.png'});
  openModal(GARNISHED_EMAILS[kind].name,'<p class="email-to"><strong>To</strong> '+esc(rows.customer.name)+', '+esc(to)+'<br><strong>Subject</strong> '+esc(mail.subject)+'</p><div class="email-paper" id="emailPreview"></div>'+
  '<div class="invoice-step-bar email-bar"><button type="button" class="btn" id="emailSend">Send Email</button><button type="button" class="btn alt" id="emailBack">Back</button></div>');
  showEmailPreview($('emailPreview'),mail.html);
@@ -3971,9 +3971,9 @@ function clientInvoiceFigures(invoice){
  const cents=n=>Math.round(n*100)/100;
  return {subtotal:cents(subtotal),total:cents(total),paid:cents(paid),balance:Math.max(0,cents(total-paid))};
 }
-// A private quote link opens one order with no sign-in. Approving needs a code emailed to the client.
+// A private quote link opens one order with no sign-in. Approving needs the code from the client's quote email.
 const QUOTE_CODE=CLIENT_MODE?ROUTE_PARAMS.get('quote'):null;
-let quoteStep={sent:false,email:'',first:null,last:null};
+let quoteStep={seen:'',first:null,last:null,digits:''};
 async function quoteLink(action,extra){
  const res=await fetch(SUPABASE_API_URL+'/functions/v1/garnished-quote-link',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action,code:QUOTE_CODE,...extra})});
  const data=await res.json().catch(()=>({}));
@@ -3983,7 +3983,7 @@ async function quoteLink(action,extra){
 async function loadQuoteLink(){
  try{
   const result=await quoteLink('view');
-  clientPortalAccounts=result.accounts||[];clientPortalTab='invoices';quoteStep.email=result.email||'';
+  clientPortalAccounts=result.accounts||[];clientPortalTab='invoices';quoteStep.seen=result.seen||'';
   renderClientPortal();
  }catch(err){
   $('content').innerHTML='<div class="panel"><h2>Your Quote or Invoice</h2><p>'+esc(err.message)+'</p><button class="btn alt" id="portalTryAgain" style="margin-top:12px">Try Again</button></div>';
@@ -3993,27 +3993,22 @@ async function loadQuoteLink(){
 function quoteApprovalHtml(i,terms){
  const noun=i.document_type==='quote'?'Quote':'Invoice',name=String(clientPortalAccounts[0]?.customer?.name||'').trim().split(/\s+/);
  const first=quoteStep.first??(name[0]||''),last=quoteStep.last??name.slice(1).join(' ');
- const head='<div class="garnished-client-approval"><h3>'+(quoteStep.sent?'Check Your Email':i.previous_approved_at?'Please Approve Again':'Approve This '+noun)+'</h3>';
- if(quoteStep.sent)return head+'<form id="quoteCodeForm"><p>We sent a 6-digit code to <strong>'+esc(quoteStep.email)+'</strong>. Type it here to finish.</p><label for="quoteDigits">6-Digit Code</label><input id="quoteDigits" class="quote-digits" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required><button class="btn" type="submit">Confirm Approval</button><button class="link-button" type="button" id="quoteNewCode">Send a New Code</button></form></div>';
- return head+(i.previous_approved_at?'<p>The food or price changed after you approved this. Please look it over and approve again.</p>':'')+
-  '<form id="quoteNameForm"><div class="quote-names"><div><label for="quoteFirst">First Name</label><input id="quoteFirst" autocomplete="given-name" maxlength="80" required value="'+esc(first)+'"></div><div><label for="quoteLast">Last Name</label><input id="quoteLast" autocomplete="family-name" maxlength="80" required value="'+esc(last)+'"></div></div>'+
+ return '<div class="garnished-client-approval"><h3>'+(i.previous_approved_at?'Please Approve Again':'Approve This '+noun)+'</h3>'+
+  (i.previous_approved_at?'<p>The food or price changed after you approved this. Please look it over and approve again.</p>':'')+
+  '<form id="quoteApproveForm"><div class="quote-names"><div><label for="quoteFirst">First Name</label><input id="quoteFirst" autocomplete="given-name" maxlength="80" required value="'+esc(first)+'"></div><div><label for="quoteLast">Last Name</label><input id="quoteLast" autocomplete="family-name" maxlength="80" required value="'+esc(last)+'"></div></div>'+
   '<details><summary>Read the Terms & Conditions</summary><div class="garnished-approval-terms">'+esc(terms)+'</div></details>'+
+  '<label for="quoteDigits">Approval Code (in your email)</label><input id="quoteDigits" class="quote-digits" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" required value="'+esc(quoteStep.digits)+'">'+
   '<label class="garnished-approval-check"><input type="checkbox" id="quoteAgree" required> I agree to the terms & conditions and approve the '+noun.toLowerCase()+' details shown above.</label>'+
   '<button class="btn" type="submit">Approve '+noun+'</button></form></div>';
 }
-async function sendQuoteCode(button){
- button.disabled=true;
- try{const sent=await quoteLink('send_code');quoteStep.sent=true;quoteStep.email=sent.email||quoteStep.email;renderClientPortal();toast('Code sent')}
- catch(err){button.disabled=false;toast(err.message)}
-}
 function wireQuoteApproval(){
- const names=$('quoteNameForm'),code=$('quoteCodeForm');
- if(names)names.onsubmit=e=>{e.preventDefault();quoteStep.first=$('quoteFirst').value.trim();quoteStep.last=$('quoteLast').value.trim();if(!quoteStep.first||!quoteStep.last)return toast('Type your first and last name');sendQuoteCode(names.querySelector('[type=submit]'))};
- if($('quoteNewCode'))$('quoteNewCode').onclick=()=>sendQuoteCode($('quoteNewCode'));
- if(code)code.onsubmit=async e=>{
-  e.preventDefault();const button=code.querySelector('[type=submit]');button.disabled=true;
-  try{await quoteLink('approve',{digits:$('quoteDigits').value,first_name:quoteStep.first,last_name:quoteStep.last});quoteStep.sent=false;await loadQuoteLink();toast('Approval recorded')}
-  catch(err){button.disabled=false;toast(err.message);if(err.changed){quoteStep.sent=false;await loadQuoteLink()}}
+ const form=$('quoteApproveForm');
+ if(!form)return;
+ for(const [id,key] of [['quoteFirst','first'],['quoteLast','last'],['quoteDigits','digits']])$(id).oninput=()=>{quoteStep[key]=$(id).value};
+ form.onsubmit=async e=>{
+  e.preventDefault();const button=form.querySelector('[type=submit]');button.disabled=true;
+  try{await quoteLink('approve',{digits:$('quoteDigits').value,first_name:$('quoteFirst').value.trim(),last_name:$('quoteLast').value.trim(),seen:quoteStep.seen});quoteStep.digits='';await loadQuoteLink();toast('Approval recorded')}
+  catch(err){button.disabled=false;toast(err.message);if(err.changed)await loadQuoteLink()}
  };
 }
 async function loadClientPortal(){

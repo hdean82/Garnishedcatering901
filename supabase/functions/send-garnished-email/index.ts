@@ -67,21 +67,23 @@ Deno.serve(async (req:Request)=>{
   if(recentError)return reply({error:"Couldn’t check sent emails. Nothing was sent."},503);
   if(recent?.length)return reply({error:"This email was just sent"},409);
   // Every client gets their own private link to this one order. No account or password needed.
-  let link=SITE+"/?client=1&show=invoices",note:string|undefined;
+  let link=SITE+"/?client=1&show=invoices",note:string|undefined,code="";
   if(template?.button!==""&&(template||GARNISHED_EMAILS[kind as keyof typeof GARNISHED_EMAILS].button)){
-   const active=()=>db.from("garnished_quote_links").select("id,code").eq("invoice_id",invoiceId).eq("recipient_email",to).is("revoked_at",null).maybeSingle();
+   const active=()=>db.from("garnished_quote_links").select("id,code,approval_code").eq("invoice_id",invoiceId).eq("recipient_email",to).is("revoked_at",null).maybeSingle();
    let {data:quote}=await active();
-   if(quote)await db.from("garnished_quote_links").update({last_sent_at:new Date().toISOString()}).eq("id",quote.id);
+   if(quote)await db.from("garnished_quote_links").update({last_sent_at:new Date().toISOString(),approval_tries:0}).eq("id",quote.id);
    else{
-    const made=await db.from("garnished_quote_links").insert({business_id:businessId,invoice_id:invoiceId,customer_id:customerId,recipient_email:to}).select("id,code").single();
+    const made=await db.from("garnished_quote_links").insert({business_id:businessId,invoice_id:invoiceId,customer_id:customerId,recipient_email:to}).select("id,code,approval_code").single();
     if(made.data)newLink=made.data.id;
     quote=made.data||(await active()).data;
     if(!quote)return reply({error:"Couldn’t create the client’s private link. Nothing was sent."},503);
    }
    link=SITE+"/?client=1&quote="+encodeURIComponent(quote.code);
    note="This private link is just for you. Please don’t forward it.";
+   // The same code every time for this order, only while it still needs approval.
+   if(!rows.approval)code=quote.approval_code;
   }
-  mail=garnishedEmail(kind,template,business,garnishedEmailValues({...rows,receipt}),{url:link,note});
+  mail=garnishedEmail(kind,template,business,garnishedEmailValues({...rows,receipt}),{url:link,note,code});
  }
  const undoLink=async()=>{if(newLink)await db.from("garnished_quote_links").delete().eq("id",newLink)};
  // The unique request id means one tap can never send twice.
