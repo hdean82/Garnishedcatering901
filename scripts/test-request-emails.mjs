@@ -27,6 +27,12 @@ assert(alert.html.includes('&lt;b&gt;Ribs&lt;/b&gt;')&&!alert.html.includes('<b>
 assert.deepEqual(confirm.to,[body.email]);assert.equal(confirm.reply_to,'garnishedcatering@gmail.com');
 assert(confirm.text.startsWith('Hi Avery,'));assert(!confirm.html.includes('Ribs')&&!confirm.text.includes('Ribs'));
 r=await submit(mail,inquiryDb(),{first_name:'Win cash http://spam.invalid'});assert(!JSON.stringify(r.sent[1]).includes('spam.invalid'));
+for(const name of ['D’Andre',"O'Neil",'J.R.','J. R.','J.-P.','Mary J.']){
+ r=await submit(mail,inquiryDb(),{first_name:name});assert(r.sent[1].text.startsWith('Hi '+name+','),name);
+}
+for(const name of ['spam.invalid','www.x.co','t.co']){
+ r=await submit(mail,inquiryDb(),{first_name:name});assert(r.sent[1].text.startsWith('Hi there,'),name);
+}
 r=await submit(mail,inquiryDb({sameDay:2}));assert.equal(r.sent.length,1);assert.deepEqual(r.sent[0].to,['garnishedcatering@gmail.com']);
 r=await submit(mail,inquiryDb(),{},false);assert.equal(r.status,200);
 r=await submit({},inquiryDb());assert.equal(r.status,200);assert.equal(r.sent.length,0);
@@ -35,17 +41,20 @@ r=await submit(mail,inquiryDb(),{website:'bot'});assert.equal(r.sent.length,0);
 // Daily reminder: right hours, once a day, signed requests only.
 const hour=Number(new Intl.DateTimeFormat('en-CA',{timeZone:'UTC',hour:'2-digit',hourCycle:'h23'}).format(new Date()));
 const remind=async(digestHour,{reserved=false,secret='s'}={})=>{
- const rows={businesses:[{id:'b',timezone:'UTC',reminder_digest_hour:digestHour,reminder_digest_email:'team@example.invalid'}],tasks:[{due_at:'2020-01-01T00:00:00Z'}],invoices:[{due_date:'2020-01-01'}]};
- const q=t=>{const c={insert:async()=>({error:reserved?{code:'23505'}:null}),update:()=>c,select:()=>c,eq:()=>c,neq:()=>c,not:()=>c,in:()=>c,limit:async()=>({data:rows[t]}),then:f=>f({})};return c};
+ const rows={businesses:[{id:'b',timezone:'UTC',reminder_digest_hour:digestHour,reminder_digest_email:'team@example.invalid'}],tasks:[{due_at:'2020-01-01T00:00:00Z'}],invoices:[{due_date:'2020-01-01',document_type:'invoice'},{due_date:'2020-01-01',document_type:'quote'}]};
+ const q=t=>{const only=[];const c={insert:async()=>({error:reserved?{code:'23505'}:null}),update:()=>c,select:()=>c,eq:(k,v)=>(k==='document_type'&&only.push(v),c),neq:()=>c,not:()=>c,in:()=>c,limit:async()=>({data:only.length?rows[t].filter(x=>x.document_type===only[0]):rows[t]}),then:f=>f({})};return c};
  const sent=[];const h=load('garnished-daily-reminders',{...base,...mail,GARNISHED_REMINDER_JOB_SECRET:'s'},{from:q},async(u,o)=>{sent.push(JSON.parse(o.body));return {ok:true,json:async()=>({id:'m'})}});
  const res=await h(new Request('https://f.invalid',{method:'POST',headers:{authorization:'Bearer '+secret}}));return {status:res.status,sent};
 };
-r=await remind(hour);assert.equal(r.sent.length,1);assert(r.sent[0].text.includes('Tasks due or overdue: 1')&&r.sent[0].text.includes('https://garnishedcatering.com/?team=1'));
+r=await remind(hour);assert.equal(r.sent.length,1);assert(r.sent[0].text.includes('Unpaid invoices due today or earlier: 1'));assert(r.sent[0].text.includes('Tasks due or overdue: 1')&&r.sent[0].text.includes('https://garnishedcatering.com/?team=1'));
 if(hour>0)assert.equal((await remind(hour-1)).sent.length,1);
 assert.equal((await remind(hour+1)).sent.length,0);
 if(hour>3)assert.equal((await remind(hour-4)).sent.length,0);
 assert.equal((await remind(hour,{reserved:true})).sent.length,0);
 r=await remind(hour,{secret:'wrong'});assert.equal(r.status,401);assert.equal(r.sent.length,0);
+// Half a cent rounds up, the same as the database.
+for(const [total,half] of [[100.01,50.01],[2.01,1.01],[1418.79,709.4],[0.29,0.15]])
+ assert.equal(shared.garnishedMoneyFacts({},[{quantity:1,unit_price:total}],[]).half,half,String(total));
 // The Studio preview uses an exact copy of the shared email builder.
 const page=read('index.html'),builder=read('supabase/functions/_shared/garnished-email.js').split('// Loads saved wording and branding.')[0].replaceAll('export ','');
 assert(page.includes(builder),'index.html and _shared/garnished-email.js have different email builders');

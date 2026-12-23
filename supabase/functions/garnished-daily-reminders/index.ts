@@ -36,7 +36,7 @@ Deno.serve(async request=>{
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient))continue;
   const [{data:tasks,error:tasksError},{data:invoices,error:invoiceError}]=await Promise.all([
    db.from("tasks").select("id,due_at,remind_at,status").eq("business_id",business.id).neq("status","done").limit(1000),
-   db.from("invoices").select("id,due_date,status").eq("business_id",business.id).in("status",["sent","partial","overdue"]).limit(1000)
+   db.from("invoices").select("id,due_date,status").eq("business_id",business.id).eq("document_type","invoice").in("status",["sent","partial","overdue"]).limit(1000)
   ]);
   if(tasksError||invoiceError){out.push({business_id:business.id,status:"query_error"});continue}
   const soon=now.getTime()+86400000;

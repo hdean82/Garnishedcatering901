@@ -475,7 +475,7 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
 
 /* Client portal */
 .wrap.client-portal{grid-template-columns:minmax(0,1fr)}
-.wrap.client-portal>main{max-width:920px;margin:auto;padding-top:clamp(28px,5vw,52px);align-self:start}
+.wrap.client-portal>main{max-width:920px;margin:0 auto;padding-top:clamp(28px,5vw,52px);align-self:start}
 .client-invoice{background:var(--paper);border:1px solid var(--line);border-top:3px solid var(--ink);margin-bottom:20px}
 .client-invoice>summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px clamp(18px,4vw,36px)}
 .client-invoice>summary:hover{background:#fbfcf8}
@@ -1119,6 +1119,9 @@ const SUPABASE_API_URL='https://vufrlkxftvpouhsqlmpb.supabase.co', KEY='sb_publi
 let view='dashboard',session=null,businessId=null,state={},activeBusiness=null;const ROUTE_PARAMS=new URLSearchParams(location.search);const CLIENT_MODE=ROUTE_PARAMS.get('client')==='1';const TEAM_MODE=!CLIENT_MODE&&(ROUTE_PARAMS.get('team')==='1'||ROUTE_PARAMS.has('invite'));const CONTACT_MODE=!CLIENT_MODE&&!TEAM_MODE&&(ROUTE_PARAMS.get('contact')==='1'||location.pathname.replace(/\/+$/,'')==='/contact');const PUBLIC_HOME=!CLIENT_MODE&&!TEAM_MODE&&!CONTACT_MODE;const safeStore={getItem(k){try{return localStorage.getItem(k)}catch{return null}},setItem(k,v){try{localStorage.setItem(k,v)}catch{}},removeItem(k){try{localStorage.removeItem(k)}catch{}}};const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), fmt=x=>formatCalendarDate(x,{month:'short',day:'numeric',year:'numeric'}),money=n=>'$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}), uid=()=>globalThis.crypto?.randomUUID?.()||'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2), now=()=>new Date().toISOString();
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',3500)}function emptyState(){return Object.fromEntries(tables.map(t=>[t,[]]))}function authHeader(){return {'apikey':KEY,'Authorization':'Bearer '+(session?.access_token||KEY),'Content-Type':'application/json'}}
 let refreshPromise=null;
+function authNotice(text){$('authError').innerHTML='<div class="notice error" role="alert">'+esc(text)+'</div>'}
+// Clears the screen like Sign Out, then says why.
+function sessionExpired(){const drafts=[...clientDrafts];$('signout').onclick();drafts.forEach(([id,text])=>clientDrafts.set(id,text));authNotice('Your sign-in expired. Please sign in again.');toast('Your sign-in expired')}
 async function refreshSession(){
  if(refreshPromise)return refreshPromise;
  refreshPromise=(async()=>{
@@ -1133,12 +1136,12 @@ async function refreshSession(){
  })();
  try{return await refreshPromise}finally{refreshPromise=null}
 }
-async function req(path,method='GET',body){
- async function send(){return fetch(SUPABASE_API_URL+path,{method,headers:{...authHeader(),...(method!=='GET'?{'Prefer':'return=representation'}:{})},body:body?JSON.stringify(body):undefined})}
+async function req(path,method='GET',body,timeout){
+ async function send(){return fetch(SUPABASE_API_URL+path,{method,headers:{...authHeader(),...(method!=='GET'?{'Prefer':'return=representation'}:{})},body:body?JSON.stringify(body):undefined,signal:timeout?AbortSignal.timeout(timeout):undefined})}
  let r=await send();
  if(r.status===401&&session?.refresh_token){
   if(await refreshSession())r=await send();
-  else{session=null;safeStore.removeItem('garnished_session');showAuth();throw Error('Your session expired. Sign in again.')}
+  else{sessionExpired();throw Error('Your session expired. Sign in again.')}
  }
  const out=await r.json().catch(()=>null);
  if(!r.ok)throw Error(out?.msg||out?.message||out?.error_description||out?.error||('HTTP '+r.status));return out
@@ -3278,6 +3281,8 @@ function recordPayment(id){
  $('cancelPayment').onclick=()=>openInvoice(id);
  if($('payRemaining'))$('payRemaining').onclick=()=>{$('f_amount').value=remaining.toFixed(2)};
  $('f_paid_on').max=studioToday();$('f_paid_on').value=studioToday();
+ // One id per form: tapping again after no answer can never record the payment twice.
+ const paymentKey=uid();
  $('paymentForm').onsubmit=async e=>{
   e.preventDefault();
   if(pendingInvoicePayments.has(id))return;
@@ -3291,10 +3296,13 @@ function recordPayment(id){
   btn.disabled=true;btn.textContent='Saving…';
   const wasHeld=invoiceMoney(invoice).held;
   try{
-   const made=await add('payments',{invoice_id:id,amount,method,reference:val('reference'),...(paidOn===studioToday()?{}:{paid_at:datetime(paidOn+'T12:00')})});
-   if($('savePayment')===btn&&$('modal').classList.contains('open')){if(made?.id&&state.payments.some(p=>p.id===made.id))paymentRecorded(id,made.id,wasHeld);else openInvoice(id)}
+   try{await req('/rest/v1/payments','POST',{id:paymentKey,business_id:businessId,invoice_id:id,amount,method,reference:val('reference'),...(paidOn===studioToday()?{}:{paid_at:datetime(paidOn+'T12:00')})},20000)}
+   catch(err){if(!/duplicate key/i.test(err.message))throw err}
+   // The payment is saved. A slow or failed refresh must not hold the screen.
+   await Promise.race([load(),new Promise(done=>setTimeout(done,8000))]);
+   if($('savePayment')===btn&&$('modal').classList.contains('open')){if(state.payments.some(p=>p.id===paymentKey))paymentRecorded(id,paymentKey,wasHeld);else closeModal()}
    toast('Payment recorded')}
-  catch(err){btn.disabled=false;btn.textContent='Record Received Payment';toast('Payment could not be saved: '+err.message)}
+  catch(err){btn.disabled=false;btn.textContent='Record Received Payment';toast(err.name==='TimeoutError'||err.name==='TypeError'?'No answer from the server. Tap Record again. It won’t be saved twice.':'Payment could not be saved: '+err.message)}
   finally{pendingInvoicePayments.delete(id)}
  };
 }
@@ -3403,7 +3411,7 @@ function garnishedMoneyFacts(invoice,items,payments){
  const sum=(list,f)=>(list||[]).reduce((n,x)=>n+f(x),0),cents=n=>Math.round(n*100)/100;
  const subtotal=sum(items,x=>Number(x.quantity)*Number(x.unit_price));
  const total=cents(Math.max(0,subtotal+Number(invoice?.tax_amount||0)-Number(invoice?.discount_amount||0))),paid=cents(sum(payments,p=>Number(p.amount)));
- const half=Math.round(total*50)/100;
+ const half=Math.round(Math.round(total*100)/2)/100;
  return {subtotal,total,paid,balance:cents(Math.max(0,total-paid)),half,deposit:Math.min(total,Math.max(Number(invoice?.deposit_required)||0,half)),held:total>0&&paid>=half};
 }
 function garnishedDay(value,zone,options={weekday:'short',month:'short',day:'numeric',year:'numeric'}){
@@ -3881,6 +3889,8 @@ function clientReviewActionButtons(i){
   (messages.length?'<div class="garnished-review-history">'+messages.map(m=>'<div><strong>'+esc(m.author_role==='team'?'Garnished':'You')+'</strong><small>'+esc(new Date(m.created_at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))+'</small><p>'+esc(m.body)+'</p></div>').join('')+'</div>':'')+
   '<form data-client-message="'+id+'"><label for="clientReview_'+id+'">Your Message</label><textarea id="clientReview_'+id+'" maxlength="2000" rows="3" required></textarea><button type="submit" class="btn alt">Send to Garnished</button></form></details></section>';
 }
+// Unsent messages survive Refresh, Approve and switching tabs.
+const clientDrafts=new Map();
 async function postClientReviewMessage(event){
  event.preventDefault();
  const form=event.currentTarget,id=form.getAttribute('data-client-message');
@@ -3890,6 +3900,7 @@ async function postClientReviewMessage(event){
  const button=form.querySelector('button[type="submit"]');button.disabled=true;
  try{
   await req('/rest/v1/garnished_client_review_messages','POST',{business_id:found.business_id,customer_id:found.customer_id,invoice_id:found.id,author_user_id:session.user.id,author_role:'client',body:textValue});
+  clientDrafts.delete(id);form.querySelector('textarea').value='';
   await loadClientPortal();toast('Your message was saved for the Garnished team');
  }catch(err){button.disabled=false;toast('Message could not be saved: '+err.message)}
 }
@@ -3923,8 +3934,7 @@ async function loadClientPortal(){
   if(res.status===401&&session?.refresh_token){
    if(await refreshSession())res=await fetchPortal();
    else{
-    session=null;safeStore.removeItem('garnished_session');clientPortalAccounts=[];showAuth();
-    throw Error('Your session expired. Sign in again to view your account.');
+    sessionExpired();return;
    }
   }
   const result=await res.json().catch(()=>({}));
@@ -3948,7 +3958,12 @@ function renderClientPortal(){
  if($('clientPortalRefresh'))$('clientPortalRefresh').onclick=loadClientPortal;
  if($('accountProfileForm'))wirePersonalAccountSettings();
  document.querySelectorAll('[data-client-print]').forEach(button=>button.onclick=()=>printClientInvoiceCopy(button.dataset.clientPrint));
- document.querySelectorAll('[data-client-message]').forEach(f=>f.onsubmit=postClientReviewMessage);
+ document.querySelectorAll('[data-client-message]').forEach(f=>{
+  f.onsubmit=postClientReviewMessage;
+  const id=f.getAttribute('data-client-message'),box=f.querySelector('textarea');
+  if(clientDrafts.get(id)){box.value=clientDrafts.get(id);f.closest('details').open=true}
+  box.oninput=()=>clientDrafts.set(id,box.value);
+ });
  document.querySelectorAll('[data-accept-terms]').forEach(box=>box.onchange=()=>{const btn=document.querySelector('[data-client-approve="'+box.dataset.acceptTerms+'"]');if(btn)btn.disabled=!box.checked});
  document.querySelectorAll('[data-client-approve]').forEach(btn=>btn.onclick=()=>approveClientInvoice(btn.dataset.clientApprove));
  document.querySelectorAll('[data-pay-copy]').forEach(btn=>btn.onclick=async()=>{try{await navigator.clipboard.writeText(btn.dataset.payCopy);toast('Copied '+btn.dataset.payCopy)}catch{toast(btn.dataset.payCopy)}});
@@ -4026,7 +4041,7 @@ function clientPayLinks(name,value){
 }
 function clientPayBox(i,business,total,paid,balance){
  if(!i.approval||balance<=0||i.status==='void')return '';
- const half=Math.round(total*50)/100,deposit=Math.max(Number(i.deposit_required)||0,half),held=paid>=half;
+ const half=Math.round(Math.round(total*100)/2)/100,deposit=Math.max(Number(i.deposit_required)||0,half),held=paid>=half;
  const due=i.event_at?garnishedDay(garnishedRestDueDay(i,{event_at:i.event_at},business?.timezone),'',{month:'short',day:'numeric',year:'numeric'}):'';
  const b=business||{},ways=[['Venmo',b.pay_venmo,'assets/pay-venmo.png','Use the Venmo app.'],['Cash App',b.pay_cashapp,'assets/pay-cashapp.png','Use the Cash App.'],['Zelle',b.pay_zelle,'assets/pay-zelle.png','Use Zelle in your bank’s app.'],['Apple Pay',b.pay_applepay,'','Send Apple Cash in Messages.']].filter(x=>String(x[1]||'').trim());
  const row=(name,value)=>'<div><span>'+name+'</span><strong>'+value+'</strong></div>';
@@ -4288,7 +4303,7 @@ function clientReturnUrl(){
  const code=CLIENT_MODE?(new URLSearchParams(location.search).get('invite')||safeStore.getItem('garnished_client_pending_invite')):(new URLSearchParams(location.search).get('invite')||safeStore.getItem('garnished_pending_invite'));
  return location.origin+(CLIENT_MODE?'/?client=1'+(code?'&invite='+encodeURIComponent(code):''):'/?team=1'+(code?'&invite='+encodeURIComponent(code):''));
 }
-async function auth(kind){try{const email=$('email').value.trim(),password=$('password').value;if(!email||password.length<8)throw Error('Use an email and password of at least 8 characters.');const response=await fetch(SUPABASE_API_URL+(kind==='signup'?'/auth/v1/signup?redirect_to='+encodeURIComponent(clientReturnUrl()):'/auth/v1/token?grant_type=password'),{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});const data=await response.json();if(!response.ok)throw Error(data.msg||data.error_description||data.message||'Authentication failed');if(!data.access_token){$('authError').innerHTML='<div class="notice">Account created. Check your email to verify your account, then sign in. If you do not see the email, check Spam or Junk and mark Garnished Catering as Not Spam.</div>';return}session=data;safeStore.setItem('garnished_session',JSON.stringify(session));showAuth();toast('Signed in successfully')}catch(e){$('authError').innerHTML='<div class="notice error">'+esc(e.message)+'</div>'}}
+async function auth(kind){try{const email=$('email').value.trim(),password=$('password').value;if(!email||password.length<8)throw Error('Use an email and password of at least 8 characters.');const response=await fetch(SUPABASE_API_URL+(kind==='signup'?'/auth/v1/signup?redirect_to='+encodeURIComponent(clientReturnUrl()):'/auth/v1/token?grant_type=password'),{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});const data=await response.json();if(!response.ok)throw Error(data.msg||data.error_description||data.message||'Authentication failed');if(!data.access_token){$('authError').innerHTML='<div class="notice">Account created. Check your email to verify your account, then sign in. If you do not see the email, check Spam or Junk and mark Garnished Catering as Not Spam.</div>';return}session=data;safeStore.setItem('garnished_session',JSON.stringify(session));$('authError').innerHTML='';showAuth();toast('Signed in successfully')}catch(e){$('authError').innerHTML='<div class="notice error">'+esc(e.message)+'</div>'}}
 function syncInquiryDate(){const date=$('inqDate'),unknown=$('inqFlexible').checked;date.disabled=unknown;date.setAttribute('aria-required',String(!unknown))}
 $('inqFlexible').onchange=syncInquiryDate;syncInquiryDate();
 $('garnishedInquiryForm').onsubmit=submitGarnishedInquiry;
@@ -4315,16 +4330,25 @@ for(const id of ['inqService','inqContact','inqLocation','inqPhone','inqFirstNam
  $(id).addEventListener('change',syncInquiryRequirements);
 }
 syncInquiryRequirements();
-$('togglePassword').onclick=()=>{const field=$('password'),btn=$('togglePassword');const visible=field.type==='password';field.type=visible?'text':'password';btn.textContent=visible?'Hide':'Show';btn.setAttribute('aria-label',visible?'Hide Password':'Show Password');btn.setAttribute('aria-pressed',String(visible))};$('forgotPassword').onclick=requestPasswordReset;$('authBox').onsubmit=async e=>{e.preventDefault();const btn=$('login');if(btn.disabled)return;btn.disabled=true;try{await auth('signin')}finally{btn.disabled=false}};$('signup').onclick=()=>auth('signup');$('signout').onclick=()=>{clientPortalAccounts=[];clientPortalTab='invoices';clientOpenCards.clear();clientLoadVersion++;closeModal();$('content').innerHTML='';Object.assign(invoiceSearchState,{text:'',status:'all',userId:null,workspaceId:null});session=null;studioLoadVersion++;businessId=null;activeBusiness=null;state=emptyState();inquiryInbox=newInquiryInbox();studioCoreStatus='ready';safeStore.removeItem('garnished_session');showAuth();toast('Signed out')};try{session=JSON.parse(safeStore.getItem('garnished_session'))}catch{session=null}
+$('togglePassword').onclick=()=>{const field=$('password'),btn=$('togglePassword');const visible=field.type==='password';field.type=visible?'text':'password';btn.textContent=visible?'Hide':'Show';btn.setAttribute('aria-label',visible?'Hide Password':'Show Password');btn.setAttribute('aria-pressed',String(visible))};$('forgotPassword').onclick=requestPasswordReset;$('authBox').onsubmit=async e=>{e.preventDefault();const btn=$('login');if(btn.disabled)return;btn.disabled=true;try{await auth('signin')}finally{btn.disabled=false}};$('signup').onclick=()=>auth('signup');$('signout').onclick=()=>{clientPortalAccounts=[];clientPortalTab='invoices';clientOpenCards.clear();clientDrafts.clear();$('authError').innerHTML='';clientLoadVersion++;closeModal();$('content').innerHTML='';Object.assign(invoiceSearchState,{text:'',status:'all',userId:null,workspaceId:null});session=null;studioLoadVersion++;businessId=null;activeBusiness=null;state=emptyState();inquiryInbox=newInquiryInbox();studioCoreStatus='ready';safeStore.removeItem('garnished_session');showAuth();toast('Signed out')};try{session=JSON.parse(safeStore.getItem('garnished_session'))}catch{session=null}
 if(CLIENT_MODE){const pendingClient=new URLSearchParams(location.search).get('invite');if(pendingClient)safeStore.setItem('garnished_client_pending_invite',pendingClient)}
 const inviteCode=new URLSearchParams(location.search).get('invite');
 if(inviteCode&&!CLIENT_MODE)safeStore.setItem('garnished_pending_invite',inviteCode);
 const callback=new URLSearchParams(location.hash.replace(/^#/,''));
-if(callback.get('access_token')){
+const linkExpired='That link has expired or was already used. To get a new one, type your email and tap Forgot Password?';
+if(callback.get('error_code')||callback.get('error')){
+ // A used or expired email link comes back with an error instead of a sign-in.
+ if(PUBLIC_HOME)location.replace('/?client=1'+location.hash);
+ else{
+  history.replaceState(null,'',location.pathname+location.search);
+  showAuth();
+  if(session?.access_token)toast('That link has expired or was already used');else authNotice(linkExpired);
+ }
+}else if(callback.get('access_token')){
  session={access_token:callback.get('access_token'),refresh_token:callback.get('refresh_token')||''};
  fetch(SUPABASE_API_URL+'/auth/v1/user',{headers:{apikey:KEY,Authorization:'Bearer '+session.access_token}})
  .then(r=>r.ok?r.json():null).then(user=>{
-  if(!user){session=null;showAuth();return}
+  if(!user){session=null;history.replaceState(null,'',location.pathname+location.search);showAuth();authNotice(linkExpired);return}
   session.user=user;safeStore.setItem('garnished_session',JSON.stringify(session));
   history.replaceState(null,'',location.pathname+location.search);
   showAuth();

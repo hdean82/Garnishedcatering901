@@ -69,7 +69,7 @@ export function garnishedMoneyFacts(invoice,items,payments){
  const sum=(list,f)=>(list||[]).reduce((n,x)=>n+f(x),0),cents=n=>Math.round(n*100)/100;
  const subtotal=sum(items,x=>Number(x.quantity)*Number(x.unit_price));
  const total=cents(Math.max(0,subtotal+Number(invoice?.tax_amount||0)-Number(invoice?.discount_amount||0))),paid=cents(sum(payments,p=>Number(p.amount)));
- const half=Math.round(total*50)/100;
+ const half=Math.round(Math.round(total*100)/2)/100;
  return {subtotal,total,paid,balance:cents(Math.max(0,total-paid)),half,deposit:Math.min(total,Math.max(Number(invoice?.deposit_required)||0,half)),held:total>0&&paid>=half};
 }
 export function garnishedDay(value,zone,options={weekday:'short',month:'short',day:'numeric',year:'numeric'}){

@@ -26,7 +26,8 @@ async function sendRequestEmails(db:any,record:Record<string,any>,id:string,conf
   html:layout("New Quote Request",'<table style="width:100%;border-collapse:collapse;font-size:15px">'+rows.map(([k,v])=>'<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #dcdfd2;color:#5b6052;vertical-align:top;white-space:nowrap">'+k+'</td><td style="padding:8px 0;border-bottom:1px solid #dcdfd2;white-space:pre-line">'+esc(v)+'</td></tr>').join("")+'</table><p style="font-size:14px;line-height:1.6;margin:18px 0 0">Reply to this email to write back to the customer.</p>'+button(STUDIO_URL,"Open the Studio"))})];
  if(confirmCustomer){
   // Anyone can type any address into the form, so this email repeats no free text and only a plain-looking name.
-  const name=/^[\p{L}][\p{L}' -]{0,39}$/u.test(record.first_name)?record.first_name:"";
+  // Apostrophes (straight or curly) and initials such as J.R. are names; anything shaped like a web address is not.
+  const name=/^\p{L}[\p{L}\p{M}'\u2018\u2019 .-]{0,39}$/u.test(record.first_name)&&!/\p{L}{2}\.|\.(?!$| |-|\p{L}\.)/u.test(record.first_name)?record.first_name:"";
   jobs.push(loadGarnishedEmail(db,BUSINESS_ID,"request_received").then(({business,template})=>post("confirmation",{to:[record.email],reply_to:OWNER_EMAIL,
    ...garnishedEmail("request_received",template,business,{"First Name":name,Event:record.event_type,"Event Date":when,Guests:record.guest_count},{url:"https://garnishedcatering.com/"})})));
  }
