@@ -3401,8 +3401,8 @@ const GARNISHED_EMAILS={
  quote_reminder:{name:'Quote Reminder',when:'tap',subject:'Your Quote Is Still Waiting',button:'View My Quote',
   message:'Hi {First Name},\n\nJust checking in on your quote. You can ask for changes or approve it online. If you’ve already decided, please reply and let us know.',
   fields:['First Name','Event','Event Date','Number','Total','Deposit','Good Through'],facts:['Event','Event Date','Total','Deposit','Good Through']},
- approved:{name:'Quote Approved',when:'tap',subject:'Thanks for Approving Your Quote',button:'See How to Pay',
-  message:'Hi {First Name},\n\nThank you for approving your quote. To hold your date, pay the 50% deposit or the full amount by Venmo, Zelle, Cash App or Apple Pay.',
+ approved:{name:'Order Approved',when:'tap',subject:'Thanks for Approving Your Order',button:'See How to Pay',
+  message:'Hi {First Name},\n\nThank you for approving your order. To hold your date, pay the 50% deposit or the full amount by Venmo, Zelle, Cash App or Apple Pay.',
   fields:['First Name','Event','Event Date','Number','Total','Deposit','Balance','Due Date'],facts:['Event Date','Deposit','Balance','Due Date']},
  approve_again:{name:'Approve Again',when:'tap',subject:'Please Approve Your Updated Order',button:'Review and Approve',
   message:'Hi {First Name},\n\nThe food or price changed after you approved your order. Please look it over and approve it again.',
@@ -3746,7 +3746,7 @@ function emailsPage(){
  return header('Settings')+studioTabs('settings')+'<div id="emailList">'+EMAIL_GROUPS.map(([when,title])=>'<div class="panel"><h2>'+title+'</h2>'+
  (when==='tap'?'<p class="small">Use Send Reminder or Email the Receipt, or open a quote or invoice and tap More, then Send an Email.</p>':'')+
  Object.entries(GARNISHED_EMAILS).filter(([,e])=>e.when===when).map(([kind,e])=>{const saved=savedEmail(kind);
-  return '<div class="item"><div><strong>'+e.name+'</strong><div class="muted">'+esc((saved||e).subject)+'</div>'+(kind==='approved'?'<div class="muted">Also sends by itself when a client approves a quote from their link.</div>':'')+'</div>'+(saved?'<span class="pill">Edited</span>':'')+'<button type="button" class="btn alt" data-email-edit="'+kind+'" aria-label="'+(isStudioOwner()?'Edit ':'View ')+e.name+'">'+(isStudioOwner()?'Edit':'View')+'</button></div>'}).join('')+'</div>').join('')+'</div>';
+  return '<div class="item"><div><strong>'+e.name+'</strong><div class="muted">'+esc((saved||e).subject)+'</div>'+(kind==='approved'?'<div class="muted">Also sends by itself when a client approves from their link.</div>':'')+'</div>'+(saved?'<span class="pill">Edited</span>':'')+'<button type="button" class="btn alt" data-email-edit="'+kind+'" aria-label="'+(isStudioOwner()?'Edit ':'View ')+e.name+'">'+(isStudioOwner()?'Edit':'View')+'</button></div>'}).join('')+'</div>').join('')+'</div>';
 }
 async function callGarnishedEmail(body){
  const send=()=>fetch(SUPABASE_API_URL+'/functions/v1/send-garnished-email',{method:'POST',headers:authHeader(),body:JSON.stringify({business_id:businessId,...body})});

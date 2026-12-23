@@ -127,7 +127,7 @@ s=await sendEmail(twoPayments,{kind:'receipt'});assert(s.sent[0].text.includes('
 s=await sendEmail(twoPayments,{kind:'receipt',payment_id:id(7)});assert.equal(s.status,404);assert.equal(s.sent.length,0);
 s=await sendEmail(twoPayments,{kind:'quote_ready',payment_id:id(5)});assert.equal(s.status,400);assert.equal(s.sent.length,0);
 s=await sendEmail();assert.equal(s.writes.find(w=>w[0]==='garnished_email_log')[2].payment_id,null);
-// Approving from the private link thanks the client once, and only for quotes.
+// Approving from the private link thanks the client once, for quotes and invoices.
 const approve=async({type='quote',paid=0,logged=new Set(),sent=[],ok=true}={})=>{
  const rows={invoices:{id:'i',invoice_number:1058,document_type:type,status:'sent',customer_id:'c',event_id:null,tax_amount:0,discount_amount:0},
   businesses:{name:'TEST Garnished (not real)',email:'team@example.invalid',timezone:'America/Chicago'},customers:{id:'c',name:'Maya Test',email:'maya@example.invalid'},
@@ -140,9 +140,9 @@ const approve=async({type='quote',paid=0,logged=new Set(),sent=[],ok=true}={})=>
  return {status:res.status,sent,toClient:sent.filter(m=>m.to[0]==='maya@example.invalid')};
 };
 let a=await approve();assert.equal(a.status,200);assert.equal(a.sent.length,2);assert.equal(a.toClient.length,1);
-assert.equal(a.toClient[0].subject,'Thanks for Approving Your Quote');assert(a.toClient[0].text.includes('?client=1&quote=11111111'));assert(!a.toClient[0].text.includes('Approval Code'));
+assert.equal(a.toClient[0].subject,'Thanks for Approving Your Order');assert(a.toClient[0].text.includes('?client=1&quote=11111111'));assert(!a.toClient[0].text.includes('Approval Code'));
 const once=new Set();await approve({logged:once});assert.equal((await approve({logged:once})).toClient.length,0);
-assert.equal((await approve({type:'invoice'})).toClient.length,0);
+a=await approve({type:'invoice'});assert.equal(a.toClient.length,1);assert(a.toClient[0].text.includes('approving your order')&&!/quote\./i.test(a.toClient[0].text));
 assert.equal((await approve({paid:100})).toClient.length,0);
 assert.equal((await approve({ok:false})).status,200);
 console.log('Request alert, confirmation, daily reminder, email wording and tapped email checks passed');

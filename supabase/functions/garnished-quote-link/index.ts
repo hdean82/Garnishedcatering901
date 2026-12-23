@@ -26,15 +26,14 @@ async function alertGarnished(db:any,link:any,name:string){
   html:'<div style="background:#f5f6f0;padding:24px 12px;font-family:Montserrat,Helvetica,Arial,sans-serif;color:#151712"><div style="max-width:560px;margin:auto;background:#fff;border-top:3px solid #3e552d;padding:28px"><p style="margin:0 0 20px;font-family:Georgia,serif;letter-spacing:2px">GARNISH.ED <span style="font-size:11px">CATERING &bull; 901</span></p><h1 style="margin:0 0 16px;font:400 24px Georgia,serif">'+noun+' Approved</h1><table style="width:100%;border-collapse:collapse;font-size:15px">'+rows.map(([k,v])=>'<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #dcdfd2;color:#5b6052">'+k+'</td><td style="padding:8px 0;border-bottom:1px solid #dcdfd2;text-align:right;font-weight:600">'+esc(v)+'</td></tr>').join("")+'</table><p style="margin:24px 0 0"><a href="'+url+'" style="display:block;background:#3e552d;color:#fff;padding:13px 18px;border-radius:10px;text-align:center;text-decoration:none;font-weight:600">Open '+noun+'</a></p></div></div>'})});
  if(!res.ok)throw Error("Approval alert: provider HTTP "+res.status);
 }
-// Sends the client the saved "Quote Approved" email. Quotes only: the wording says quote.
+// Sends the client the saved "Order Approved" email, for a quote or an invoice.
 // The approval's id is the request id, which the log keeps unique, so one approval can never send it twice.
 async function thankClient(db:any,link:any,approvalId:string){
  const key=Deno.env.get("RESEND_API_KEY"),from=Deno.env.get("GARNISHED_FROM_EMAIL");
- if(!key||!from||!approvalId){console.warn("Quote Approved email is not configured");return}
+ if(!key||!from||!approvalId){console.warn("Order Approved email is not configured");return}
  const inv=await db.from("invoices").select("id,invoice_number,document_type,status,customer_id,event_id,issue_date,due_date,expires_on,tax_amount,discount_amount,deposit_required").eq("id",link.invoice_id).eq("business_id",link.business_id).maybeSingle();
- if(inv.error||!inv.data)throw Error("Quote Approved email: could not read the order");
+ if(inv.error||!inv.data)throw Error("Order Approved email: could not read the order");
  const invoice=inv.data;
- if(invoice.document_type!=="quote")return;
  const [{business,template},owned,c,it,pay,ev]=await Promise.all([
   loadGarnishedEmail(db,link.business_id,"approved"),
   db.from("businesses").select("email").eq("id",link.business_id).maybeSingle(),
@@ -42,7 +41,7 @@ async function thankClient(db:any,link:any,approvalId:string){
   db.from("invoice_items").select("quantity,unit_price").eq("business_id",link.business_id).eq("invoice_id",invoice.id),
   db.from("payments").select("id,amount,paid_at,method,created_at").eq("business_id",link.business_id).eq("invoice_id",invoice.id),
   invoice.event_id?db.from("events").select("title,event_at,guest_count,venue,address").eq("id",invoice.event_id).eq("business_id",link.business_id).maybeSingle():Promise.resolve({data:null,error:null})]);
- if(!business||owned.error||c.error||it.error||pay.error||ev.error)throw Error("Quote Approved email: could not read the order");
+ if(!business||owned.error||c.error||it.error||pay.error||ev.error)throw Error("Order Approved email: could not read the order");
  const rows={business,customer:c.data,invoice,items:it.data,payments:pay.data,event:ev.data,approval:{id:approvalId}};
  // Same rules as the Send button: nothing if the event passed or the deposit is already in.
  if(garnishedEmailBlocked("approved",rows))return;
@@ -50,7 +49,7 @@ async function thankClient(db:any,link:any,approvalId:string){
  const mail=garnishedEmail("approved",template,business,garnishedEmailValues(rows),{url:SITE+"/?client=1&quote="+encodeURIComponent(link.code),note:"This private link is just for you. Please don’t forward it."});
  const {data:log,error}=await db.from("garnished_email_log").insert({business_id:link.business_id,kind:"approved",invoice_id:invoice.id,customer_id:link.customer_id,recipient:to,subject:mail.subject,request_id:approvalId}).select("id").single();
  if(error?.code==="23505")return;
- if(error||!log)throw Error("Quote Approved email: could not record it, so nothing was sent");
+ if(error||!log)throw Error("Order Approved email: could not record it, so nothing was sent");
  let status="unsure",provider:string|null=null;
  try{
   const res=await fetch("https://api.resend.com/emails",{method:"POST",signal:AbortSignal.timeout(12000),headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"garnished-email-"+log.id},body:JSON.stringify({from,to:[to],reply_to:owned.data?.email||"garnishedcatering@gmail.com",...mail})});
@@ -58,7 +57,7 @@ async function thankClient(db:any,link:any,approvalId:string){
   if(res.ok)provider=(await res.json().catch(()=>({})) as {id?:string}).id||null;
  }catch{/* A timeout can still have been delivered, so it stays unsure. */}
  await db.from("garnished_email_log").update({status,provider_id:provider}).eq("id",log.id);
- if(status!=="sent")throw Error("Quote Approved email: "+status);
+ if(status!=="sent")throw Error("Order Approved email: "+status);
 }
 Deno.serve(async (req:Request)=>{
  const origin=req.headers.get("origin")||"";
