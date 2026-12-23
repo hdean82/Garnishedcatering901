@@ -36,7 +36,7 @@ Deno.serve(async (req:Request)=>{
  }else{
   if(GARNISHED_EMAILS[kind as keyof typeof GARNISHED_EMAILS].when!=="tap"||!UUID.test(String(input.invoice_id||"")))return reply({error:"Invalid request"},400);
   if(input.payment_id!==undefined&&(kind!=="receipt"||!UUID.test(String(input.payment_id))))return reply({error:"Invalid request"},400);
-  const {data:invoice}=await db.from("invoices").select("id,invoice_number,document_type,status,customer_id,event_id,due_date,expires_on,tax_amount,discount_amount,deposit_required").eq("id",input.invoice_id).eq("business_id",businessId).maybeSingle();
+  const {data:invoice}=await db.from("invoices").select("id,invoice_number,document_type,status,customer_id,event_id,issue_date,due_date,expires_on,tax_amount,discount_amount,deposit_required").eq("id",input.invoice_id).eq("business_id",businessId).maybeSingle();
   if(!invoice?.customer_id)return reply({error:"Quote or invoice not found"},404);
   const [c,it,pay,ev,ap]=await Promise.all([
    db.from("customers").select("id,name,email").eq("id",invoice.customer_id).eq("business_id",businessId).maybeSingle(),

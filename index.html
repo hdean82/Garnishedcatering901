@@ -1565,9 +1565,7 @@ function moneyTab(i,m=invoiceMoney(i)){
 }
 // The day the rest is due: 7 days before the event, or the document's own due date.
 function restDueDay(i){
- const event=state.events.find(x=>x.id===i.event_id);
- if(!event?.event_at)return i.due_date||'';
- return addDays(new Intl.DateTimeFormat('en-CA',{timeZone:activeBusiness?.timezone||'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(event.event_at)),-7);
+ return garnishedRestDueDay(i,state.events.find(x=>x.id===i.event_id),activeBusiness?.timezone);
 }
 const quoteExpired=i=>!invoiceApproval(i.id)&&garnishedQuoteExpired(i,activeBusiness?.timezone);
 function moneyPill(i,tab=moneyTab(i)){
@@ -2990,7 +2988,7 @@ function newRecord(t,inquiryId=null){let forms={customers:field('First Name','fi
  '<div class="full contact-import"><label for="customerContactFile">Import One Phone Contact (.vcf)</label>'+
  '<input id="customerContactFile" type="file" accept=".vcf,.vcard,text/vcard,text/x-vcard">'+
  '<button type="button" class="btn alt" id="customerNativeContact">Choose from Phone Contacts</button>'+
- '<p class="small">Imported details can be reviewed before saving.</p></div>',events:field('Event Title','title','text',true)+field('Event Date and Time ('+esc(activeBusiness?.timezone||'America/Chicago')+')','event_at','datetime-local')+choose('Customer','customer_id',optionalCustomers())+field('Venue','venue')+field('Guest Count','guest_count','number')+field('Address','address')+area('Menu & Catering Notes','menu_notes'),tasks:field('Task','title','text',true)+field('Due Date','due_at','datetime-local')+field('Remind Me On','remind_at','datetime-local')+choose('Priority','priority',[['normal','Normal'],['high','High'],['low','Low']])+choose('Related Event','event_id',optionalEvents())+area('Details','description'),messages:field('Subject','subject')+area('Message for the Team','body'),shopping_items:field('Item','item','text',true)+field('Quantity','quantity')+choose('Related Event','event_id',optionalEvents())+area('Notes','notes')};openModal('Add '+({shopping_items:'Shopping Item',invoices:'Quote or Invoice',events:'Event',tasks:'Task',customers:'Customer',messages:'Message'}[t]),`<form id="recordForm">${t==='invoices'?invoiceStepsForm():`<div class="formgrid">${forms[t]}</div><button class="btn" id="saveRecordButton" type="submit" style="margin-top:16px">Save Record</button>`}</form>`);if(t==='customers')wirePhoneContactImport('customerContactFile','customerNativeContact','f_name','f_email','f_phone');let invoiceSteps=null;if(t==='invoices'){wireCopyLastQuote(wireInvoiceEntries());wireInvoiceTermPreset();wireInvoiceQuickCustomer();wireInvoiceDeliveryFields();$('f_issue_date').value=localCalendarDate();if(activeBusiness?.default_payment_terms)$('f_payment_terms').value=activeBusiness.default_payment_terms;if(activeBusiness?.default_payment_methods)$('f_payment_methods').value=activeBusiness.default_payment_methods;$('f_invoice_number').value='GC-'+new Date().getFullYear()+'-'+String(Math.max(0,...state.invoices.map(i=>Number((i.invoice_number||'').match(/(\d+)$/)?.[1])||0))+1).padStart(4,'0');$('f_expires_on').min=studioToday();$('f_expires_on').value=addDays(studioToday(),14);wireExpirePicker('f_expires_on');const forQuote=()=>{const quote=val('document_type')==='quote';$('invoiceExpires').hidden=!quote;$('f_expires_on').disabled=!quote};$('f_document_type').addEventListener('change',forQuote);forQuote();invoiceSteps=wireInvoiceSteps()} $('recordForm').onsubmit=async e=>{e.preventDefault();if(invoiceSteps&&!invoiceSteps.canSave())return;let v={};if(t==='customers')v={...customerFullName(val('first_name'),val('last_name')),phone:val('phone'),email:val('email'),address:val('address'),company_name:val('company_name'),contact_person:val('contact_person'),alternate_phone:val('alternate_phone'),billing_address:val('billing_address'),preferred_contact:val('preferred_contact'),customer_type:val('customer_type'),event_preferences:val('event_preferences'),dietary_notes:val('dietary_notes'),notes:val('notes')};try{if(t==='events')v={title:val('title'),event_at:datetime(val('event_at')),customer_id:opt(val('customer_id')),venue:val('venue'),guest_count:opt(val('guest_count'))?Number(val('guest_count')):null,address:val('address'),menu_notes:val('menu_notes')};if(t==='tasks')v={title:val('title'),due_at:datetime(val('due_at')),remind_at:datetime(val('remind_at')),priority:val('priority'),event_id:opt(val('event_id')),description:val('description')};}catch(err){return toast(err.message)}if(t==='messages')v={subject:val('subject'),body:val('body'),sender_id:session.user.id};if(t==='shopping_items')v={item:val('item'),quantity:val('quantity'),event_id:opt(val('event_id')),notes:val('notes')};if(t==='invoices')v={source_inquiry_id:inquiryId,document_type:val('document_type'),invoice_number:val('invoice_number'),customer_id:opt(val('customer_id')),event_id:opt(val('event_id')),issue_date:val('issue_date'),due_date:opt(val('due_date')),expires_on:val('document_type')==='quote'?opt(val('expires_on')):null,deposit_required:Number(val('deposit_required')||0),tax_amount:Number(val('tax_amount')||0),discount_amount:Number(val('discount_amount')||0),reference_number:val('reference_number'),payment_terms:val('payment_terms'),payment_methods:val('payment_methods'),notes:val('notes'),client_order_details:opt(val('client_order_details').trim())};if(t==='messages'&&!v.body.trim()){toast('Message cannot be blank');return}try{
+ '<p class="small">Imported details can be reviewed before saving.</p></div>',events:field('Event Title','title','text',true)+field('Event Date and Time ('+esc(activeBusiness?.timezone||'America/Chicago')+')','event_at','datetime-local')+choose('Customer','customer_id',optionalCustomers())+field('Venue','venue')+field('Guest Count','guest_count','number')+field('Address','address')+area('Menu & Catering Notes','menu_notes'),tasks:field('Task','title','text',true)+field('Due Date','due_at','datetime-local')+field('Remind Me On','remind_at','datetime-local')+choose('Priority','priority',[['normal','Normal'],['high','High'],['low','Low']])+choose('Related Event','event_id',optionalEvents())+area('Details','description'),messages:field('Subject','subject')+area('Message for the Team','body'),shopping_items:field('Item','item','text',true)+field('Quantity','quantity')+choose('Related Event','event_id',optionalEvents())+area('Notes','notes')};openModal('Add '+({shopping_items:'Shopping Item',invoices:'Quote or Invoice',events:'Event',tasks:'Task',customers:'Customer',messages:'Message'}[t]),`<form id="recordForm">${t==='invoices'?invoiceStepsForm():`<div class="formgrid">${forms[t]}</div><button class="btn" id="saveRecordButton" type="submit" style="margin-top:16px">Save Record</button>`}</form>`);if(t==='customers')wirePhoneContactImport('customerContactFile','customerNativeContact','f_name','f_email','f_phone');let invoiceSteps=null;if(t==='invoices'){wireCopyLastQuote(wireInvoiceEntries());wireInvoiceTermPreset();wireInvoiceQuickCustomer();wireInvoiceDeliveryFields();$('f_issue_date').value=localCalendarDate();if(activeBusiness?.default_payment_terms)$('f_payment_terms').value=activeBusiness.default_payment_terms;if(activeBusiness?.default_payment_methods)$('f_payment_methods').value=activeBusiness.default_payment_methods;$('f_invoice_number').value='GC-'+new Date().getFullYear()+'-'+String(Math.max(0,...state.invoices.map(i=>Number((i.invoice_number||'').match(/(\d+)$/)?.[1])||0))+1).padStart(4,'0');$('f_expires_on').min=studioToday();$('f_expires_on').value=addDays(studioToday(),14);wireExpirePicker('f_expires_on');const forQuote=()=>{const quote=val('document_type')==='quote';$('invoiceExpires').hidden=!quote;$('f_expires_on').disabled=!quote};$('f_document_type').addEventListener('change',forQuote);forQuote();invoiceSteps=wireInvoiceSteps()} $('recordForm').onsubmit=async e=>{e.preventDefault();if(invoiceSteps&&!invoiceSteps.canSave())return;const once=t==='invoices'?null:$('saveRecordButton');if(once){if(once.disabled)return;once.disabled=true}let v={};if(t==='customers')v={...customerFullName(val('first_name'),val('last_name')),phone:val('phone'),email:val('email'),address:val('address'),company_name:val('company_name'),contact_person:val('contact_person'),alternate_phone:val('alternate_phone'),billing_address:val('billing_address'),preferred_contact:val('preferred_contact'),customer_type:val('customer_type'),event_preferences:val('event_preferences'),dietary_notes:val('dietary_notes'),notes:val('notes')};try{if(t==='events')v={title:val('title'),event_at:datetime(val('event_at')),customer_id:opt(val('customer_id')),venue:val('venue'),guest_count:opt(val('guest_count'))?Number(val('guest_count')):null,address:val('address'),menu_notes:val('menu_notes')};if(t==='tasks')v={title:val('title'),due_at:datetime(val('due_at')),remind_at:datetime(val('remind_at')),priority:val('priority'),event_id:opt(val('event_id')),description:val('description')};}catch(err){if(once)once.disabled=false;return toast(err.message)}if(t==='messages')v={subject:val('subject'),body:val('body'),sender_id:session.user.id};if(t==='shopping_items')v={item:val('item'),quantity:val('quantity'),event_id:opt(val('event_id')),notes:val('notes')};if(t==='invoices')v={source_inquiry_id:inquiryId,document_type:val('document_type'),invoice_number:val('invoice_number'),customer_id:opt(val('customer_id')),event_id:opt(val('event_id')),issue_date:val('issue_date'),due_date:opt(val('due_date')),expires_on:val('document_type')==='quote'?opt(val('expires_on')):null,deposit_required:Number(val('deposit_required')||0),tax_amount:Number(val('tax_amount')||0),discount_amount:Number(val('discount_amount')||0),reference_number:val('reference_number'),payment_terms:val('payment_terms'),payment_methods:val('payment_methods'),notes:val('notes'),client_order_details:opt(val('client_order_details').trim())};if(t==='messages'&&!v.body.trim()){if(once)once.disabled=false;toast('Message cannot be blank');return}try{
  if(t==='invoices'){
   try{Object.assign(v,collectInvoiceDeliveryFields())}catch(err){toast(err.message);return}
   const problem=invoiceEntriesProblem();if(problem)return toast(problem);
@@ -3009,12 +3007,21 @@ function newRecord(t,inquiryId=null){let forms={customers:field('First Name','fi
   closeModal();Object.assign(invoiceSearchState,{text:'',tab:'drafts'});await load();view='invoices';render();toast(v.document_type==='quote'?'Quote saved':'Invoice saved');
   if(typeof newId==='string')openInvoice(newId);
  }else{await add(t,v);closeModal();toast('Saved to Garnished Catering')}
-}catch(err){toast('Unable to save: '+err.message)}}}
+}catch(err){if(once)once.disabled=false;toast('Unable to save: '+err.message)}}}
+function approvalChangedNotice(i,total){
+ const was=invoiceApproval(i.id)?.invoice_snapshot;
+ if(!was?.items)return '';
+ const list=rows=>JSON.stringify(rows.map(x=>[x.description,Number(x.quantity),Number(x.unit_price)]).sort());
+ const items=state.invoice_items.filter(x=>x.invoice_id===i.id);
+ const then=Math.round(Math.max(0,was.items.reduce((sum,x)=>sum+x.quantity*x.unit_price,0)+Number(was.tax_amount||0)-Number(was.discount_amount||0))*100)/100;
+ if(list(items)===list(was.items)&&Math.abs(then-total)<.005)return '';
+ return '<div class="notice"><strong>Changed since the client approved.</strong> Approved total '+money(then)+', now '+money(total)+'. Ask them to agree to the change.</div>';
+}
 function openInvoice(id){
  const i=state.invoices.find(x=>x.id===id);if(!i)return;
  const items=state.invoice_items.filter(x=>x.invoice_id===id).sort((a,b)=>Number(a.position||0)-Number(b.position||0));
  const ev=state.events.find(x=>x.id===i.event_id);
- const total=invoiceTotal(id),paid=invoicePaid(id),balance=Math.max(0,total-paid);
+ const total=invoiceTotal(id),paid=invoicePaid(id),balance=Math.max(0,Math.round((total-paid)*100)/100);
  const isQuote=i.document_type==='quote';
  const kind=isQuote?'quote':'invoice';
  const categories=items.reduce((acc,x)=>{const k=x.item_category||'Other';if(!acc.includes(k))acc.push(k);return acc},[]);
@@ -3038,6 +3045,7 @@ function openInvoice(id){
   '<header class="invoice-overview"><div>'+moneyPill(i,tab)+'<h3>'+esc(person(i.customer_id))+'</h3>'+
   '<p>'+(ev?.event_at?'Event · '+fmt(ev.event_at):'Event date pending')+(ev?.title?' · '+esc(ev.title):'')+'</p></div>'+
   '<div class="invoice-overview-amount"><small>'+(isQuote?'Estimated Total':'Balance Due')+'</small><strong>'+money(isQuote?total:balance)+'</strong></div></header>'+
+  approvalChangedNotice(i,total)+
   '<div class="invoice-command-bar">'+({share:shareButton,pay:payButton,turn:turnButton,remind:remindButton,extend:extendButton}[nextStep]||'')+(payUpFront?payButton:editButton)+
   '<button class="btn alt" id="invoiceActions" type="button" aria-expanded="false" aria-controls="invoiceActionList">More ▾</button></div>'+
   '<div class="invoice-action-list" id="invoiceActionList" hidden>'+
@@ -3403,10 +3411,16 @@ function garnishedDay(value,zone,options={weekday:'short',month:'short',day:'num
  return isNaN(date)?'':date.toLocaleDateString('en-US',{...options,timeZone:plain?'UTC':zone||'America/Chicago'});
 }
 // The rest is due 7 days before the event; without an event date, the document's own due date is used.
+// It is never earlier than the day it could first be paid: an invoice's issue date, or today for a quote.
+function garnishedRestDueDay(invoice,event,zone){
+ if(!event?.event_at)return invoice?.due_date||'';
+ const date=value=>new Intl.DateTimeFormat('en-CA',{timeZone:zone||'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(value);
+ const day=new Date(Date.parse(date(new Date(event.event_at))+'T12:00:00Z')-7*86400000).toISOString().slice(0,10);
+ const first=invoice?.document_type==='quote'?date(new Date()):invoice?.issue_date||'';
+ return day<first?first:day;
+}
 function garnishedRestDue(invoice,event,zone){
- if(!event?.event_at)return garnishedDay(invoice?.due_date,zone);
- const day=new Intl.DateTimeFormat('en-CA',{timeZone:zone||'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(event.event_at));
- return garnishedDay(new Date(Date.parse(day+'T12:00:00Z')-7*86400000).toISOString().slice(0,10));
+ return garnishedDay(garnishedRestDueDay(invoice,event,zone),zone);
 }
 // A quote's last day still counts, by the business's own calendar.
 const garnishedToday=zone=>new Intl.DateTimeFormat('en-CA',{timeZone:zone||'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -3775,7 +3789,7 @@ async function requestPasswordReset(){
 }
 
 function acceptClientInvite(){return acceptSavedInvite('client','garnished_client_pending_invite','client','Client account connected')}
-let clientPortalTab='invoices',clientPortalAccounts=[];
+let clientPortalTab='invoices',clientPortalAccounts=[],clientLoadVersion=0;
 
 function teamReviewPage(){
  const invoices=(state.invoices||[]).filter(i=>['sent','partial','paid','overdue'].includes(i.status));
@@ -3894,10 +3908,12 @@ function clientInvoiceFigures(invoice){
  const subtotal=(invoice.items||[]).reduce((sum,item)=>sum+Number(item.quantity)*Number(item.unit_price),0);
  const total=Math.max(0,subtotal+Number(invoice.tax_amount||0)-Number(invoice.discount_amount||0));
  const paid=(invoice.payments||[]).reduce((sum,p)=>sum+Number(p.amount),0);
- return {subtotal,total,paid,balance:Math.max(0,total-paid)};
+ const cents=n=>Math.round(n*100)/100;
+ return {subtotal:cents(subtotal),total:cents(total),paid:cents(paid),balance:Math.max(0,cents(total-paid))};
 }
 async function loadClientPortal(){
  if(!CLIENT_MODE||!session?.access_token)return;
+ const version=clientLoadVersion;
  try{
   const fetchPortal=()=>fetch(SUPABASE_API_URL+'/functions/v1/garnished-client-portal-data',{method:'POST',headers:authHeader(),body:'{}'});
   let res=await fetchPortal();
@@ -3909,10 +3925,12 @@ async function loadClientPortal(){
    }
   }
   const result=await res.json().catch(()=>({}));
+  if(version!==clientLoadVersion)return;
   if(!res.ok)throw Error(result.error||'Unable to load client invoices');
   clientPortalAccounts=Array.isArray(result.accounts)?result.accounts:[];
   renderClientPortal();
  }catch(err){
+  if(version!==clientLoadVersion)return;
   $('content').innerHTML='<div class="panel"><h2>My Account</h2><p>'+esc(err.message)+'</p><button class="btn alt" id="portalTryAgain">Try Again</button></div>';
   if($('portalTryAgain'))$('portalTryAgain').onclick=loadClientPortal;
  }
@@ -4006,15 +4024,14 @@ function clientPayLinks(name,value){
 function clientPayBox(i,business,total,paid,balance){
  if(!i.approval||balance<=0||i.status==='void')return '';
  const half=Math.round(total*50)/100,deposit=Math.max(Number(i.deposit_required)||0,half),held=paid>=half;
- let due='';
- if(i.event_at){const d=new Date(i.event_at);if(!isNaN(d)){d.setDate(d.getDate()-7);due=d.toLocaleDateString([],{dateStyle:'medium'})}}
+ const due=i.event_at?garnishedDay(garnishedRestDueDay(i,{event_at:i.event_at},business?.timezone),'',{month:'short',day:'numeric',year:'numeric'}):'';
  const b=business||{},ways=[['Venmo',b.pay_venmo,'assets/pay-venmo.png','Use the Venmo app.'],['Cash App',b.pay_cashapp,'assets/pay-cashapp.png','Use the Cash App.'],['Zelle',b.pay_zelle,'assets/pay-zelle.png','Use Zelle in your bank’s app.'],['Apple Pay',b.pay_applepay,'','Send Apple Cash in Messages.']].filter(x=>String(x[1]||'').trim());
  const row=(name,value)=>'<div><span>'+name+'</span><strong>'+value+'</strong></div>';
  const codes=ways.filter(w=>w[2]);
  return '<section class="client-pay"><h3>How to Pay</h3>'+
   '<p>'+(held?'Your date is held. Thank you for your deposit!':'Pay at least 50% to hold your date, or pay in full.')+'</p>'+
   '<div class="client-pay-amounts">'+(held?'':row(paid>0?'Left for 50% Deposit':'50% Deposit',money(Math.max(0,deposit-paid))))+row(held?'Balance Due':paid>0?'Pay the Rest':'Pay in Full',money(balance))+'</div>'+
-  '<p class="small">'+(due?'The rest is due by '+esc(due)+', 7 days before your event.':'The rest is due 7 days before your event.')+'</p>'+
+  '<p class="small">'+(due?'The rest is due by '+esc(due)+'.':'The rest is due 7 days before your event.')+'</p>'+
   (ways.length?'<ul class="client-pay-ways">'+ways.map(([name,value,,hint])=>'<li><div><span>'+name+'</span><strong>'+esc(String(value).trim())+'</strong><small>'+hint+'</small></div><div class="client-pay-actions">'+clientPayLinks(name,value)+'</div></li>').join('')+'</ul>'+
    (codes.length?'<details class="client-pay-codes"><summary>Scan a Code Instead</summary><div>'+codes.map(([name,,src])=>'<figure><img src="'+src+'" alt="'+name+' code for Garnished Catering" loading="lazy" width="160" height="160"><figcaption>'+name+'</figcaption></figure>').join('')+'</div></details>':'')+
    '<p class="small">Put '+(i.document_type==='quote'?'quote ':'invoice ')+esc(i.invoice_number)+' in the payment note. Garnished will mark it received.</p>'
@@ -4295,7 +4312,7 @@ for(const id of ['inqService','inqContact','inqLocation','inqPhone','inqFirstNam
  $(id).addEventListener('change',syncInquiryRequirements);
 }
 syncInquiryRequirements();
-$('togglePassword').onclick=()=>{const field=$('password'),btn=$('togglePassword');const visible=field.type==='password';field.type=visible?'text':'password';btn.textContent=visible?'Hide':'Show';btn.setAttribute('aria-label',visible?'Hide Password':'Show Password');btn.setAttribute('aria-pressed',String(visible))};$('forgotPassword').onclick=requestPasswordReset;$('authBox').onsubmit=async e=>{e.preventDefault();const btn=$('login');if(btn.disabled)return;btn.disabled=true;try{await auth('signin')}finally{btn.disabled=false}};$('signup').onclick=()=>auth('signup');$('signout').onclick=()=>{Object.assign(invoiceSearchState,{text:'',status:'all',userId:null,workspaceId:null});session=null;studioLoadVersion++;businessId=null;activeBusiness=null;state=emptyState();inquiryInbox=newInquiryInbox();studioCoreStatus='ready';safeStore.removeItem('garnished_session');showAuth();toast('Signed out')};try{session=JSON.parse(safeStore.getItem('garnished_session'))}catch{session=null}
+$('togglePassword').onclick=()=>{const field=$('password'),btn=$('togglePassword');const visible=field.type==='password';field.type=visible?'text':'password';btn.textContent=visible?'Hide':'Show';btn.setAttribute('aria-label',visible?'Hide Password':'Show Password');btn.setAttribute('aria-pressed',String(visible))};$('forgotPassword').onclick=requestPasswordReset;$('authBox').onsubmit=async e=>{e.preventDefault();const btn=$('login');if(btn.disabled)return;btn.disabled=true;try{await auth('signin')}finally{btn.disabled=false}};$('signup').onclick=()=>auth('signup');$('signout').onclick=()=>{clientPortalAccounts=[];clientPortalTab='invoices';clientOpenCards.clear();clientLoadVersion++;closeModal();$('content').innerHTML='';Object.assign(invoiceSearchState,{text:'',status:'all',userId:null,workspaceId:null});session=null;studioLoadVersion++;businessId=null;activeBusiness=null;state=emptyState();inquiryInbox=newInquiryInbox();studioCoreStatus='ready';safeStore.removeItem('garnished_session');showAuth();toast('Signed out')};try{session=JSON.parse(safeStore.getItem('garnished_session'))}catch{session=null}
 if(CLIENT_MODE){const pendingClient=new URLSearchParams(location.search).get('invite');if(pendingClient)safeStore.setItem('garnished_client_pending_invite',pendingClient)}
 const inviteCode=new URLSearchParams(location.search).get('invite');
 if(inviteCode&&!CLIENT_MODE)safeStore.setItem('garnished_pending_invite',inviteCode);
