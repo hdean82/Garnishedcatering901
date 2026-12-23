@@ -86,3 +86,31 @@ insert into payments(business_id,invoice_id,amount) values(:biz,(pg_temp.i('P1')
 select pg_temp.want((pg_temp.i('P1')).status='paid','a payment covering the total marks it Paid again');
 delete from payments where invoice_id=(pg_temp.i('P1')).id;
 select pg_temp.want((pg_temp.i('P1')).status<>'paid','removed payments end Paid');
+
+-- A change to food or price after approval asks the client again, and the old approval is kept.
+create function pg_temp.ok(n text) returns bigint language sql as $$select count(*) from public.garnished_client_approvals where invoice_id=(pg_temp.i(n)).id$$;
+create function pg_temp.old(n text) returns bigint language sql as $$select count(*) from public.garnished_client_approval_history where invoice_id=(pg_temp.i(n)).id$$;
+set test.uid=:owner;
+select create_garnished_invoice_with_items(:biz,jsonb_build_object('invoice_number','R1','customer_id',:cust,'event_id',:party,'document_type','quote'),'[{"description":"Tray","quantity":1,"unit_price":100}]');
+update invoices set status='sent' where invoice_number='R1';
+set test.uid=:client; select garnished_approve_invoice((pg_temp.i('R1')).id,true);
+update invoice_items set position=5,description=description where invoice_id=(pg_temp.i('R1')).id;
+update invoices set notes='x',due_date='2099-01-01',tax_amount=tax_amount where invoice_number='R1';
+select pg_temp.want(pg_temp.ok('R1')=1 and pg_temp.old('R1')=0,'order, notes and dates keep the approval');
+update invoice_items set unit_price=120 where invoice_id=(pg_temp.i('R1')).id;
+select pg_temp.want(pg_temp.ok('R1')=0 and pg_temp.old('R1')=1,'a price change asks again and keeps history');
+select garnished_approve_invoice((pg_temp.i('R1')).id,true);
+update invoices set discount_amount=5 where invoice_number='R1';
+select pg_temp.want(pg_temp.ok('R1')=0 and pg_temp.old('R1')=2,'a discount asks again');
+select garnished_approve_invoice((pg_temp.i('R1')).id,true);
+insert into invoice_items(business_id,invoice_id,description,unit_price) values(:biz,(pg_temp.i('R1')).id,'Tea',5);
+select pg_temp.want(pg_temp.ok('R1')=0,'added food asks again');
+select garnished_approve_invoice((pg_temp.i('R1')).id,true);
+delete from invoice_items where invoice_id=(pg_temp.i('R1')).id and description='Tea';
+select pg_temp.want(pg_temp.ok('R1')=0 and pg_temp.old('R1')=4,'removed food asks again');
+select garnished_approve_invoice((pg_temp.i('R1')).id,true);
+delete from invoices where invoice_number='R1';
+set role authenticated; set test.uid=:client;
+select pg_temp.want((select count(*)=0 from garnished_client_approval_history),'clients cannot read history directly');
+select pg_temp.refused('delete from garnished_client_approval_history','permission denied');
+reset role;

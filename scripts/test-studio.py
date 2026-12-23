@@ -549,11 +549,32 @@ def check_fixes(page, viewport):
       const y=document.querySelector('#app>main').getBoundingClientRect().top-document.getElementById('app').getBoundingClientRect().top;
       clientPortalAccounts=keep;renderClientPortal();return y}""")
     assert top < 2, top
+    # A changed quote asks the client to approve again.
+    page.evaluate("""() => {const q=clientPortalAccounts[0].invoices[0];q.previous_approved_at='2026-12-01T18:00:00Z';clientOpenCards.set('open',true);renderClientPortal()}""")
+    expect(card).to_contain_text("Please Approve Again")
+    expect(card).to_contain_text("food or price changed")
+    expect(card.locator("[data-client-approve]")).to_be_visible()
+    card.screenshot(path=f"qa-artifacts/reapprove-client-{args.browser}-{viewport['width']}.png")
     # A sign-in that can't be renewed says so, and the message is still there afterward.
     page.evaluate("loadClientPortal()")
     expect(page.locator("#authError")).to_contain_text("Your sign-in expired")
     assert page.evaluate("clientDrafts.get('open')") == "Could we add rolls?"
     page.screenshot(path=f"qa-artifacts/fix-expired-{args.browser}-{viewport['width']}.png")
+    # The team sees that a changed quote is waiting for a new approval.
+    page.goto("http://127.0.0.1:8765/?team=1")
+    page.evaluate(fixture)
+    page.evaluate("""() => {
+      Object.assign(state,{customers:[{id:'c',name:'Avery Ellis'}],invoices:[{id:'r',invoice_number:'7',customer_id:'c',document_type:'quote',status:'sent',issue_date:studioToday(),tax_amount:0,discount_amount:0,deposit_required:0}],
+        invoice_items:[{id:'i',invoice_id:'r',description:'Dinner',quantity:1,unit_price:120}],payments:[],garnished_client_approvals:[],
+        garnished_client_approval_history:[{invoice_id:'r',approved_at:'2026-12-01T18:00:00Z',invoice_snapshot:{items:[{description:'Dinner',quantity:1,unit_price:100}]}}]});
+      view='invoices';invoiceSearchState.tab='';render();
+    }""")
+    expect(page.locator(".money-row:visible")).to_contain_text("Approve Again")
+    page.screenshot(path=f"qa-artifacts/reapprove-list-{args.browser}-{viewport['width']}.png")
+    page.evaluate("openInvoice('r')")
+    expect(page.locator("#modalBody")).to_contain_text("Waiting for a new approval")
+    expect(page.locator("#modalBody")).to_contain_text("Approved total was $100.00, now $120.00")
+    page.screenshot(path=f"qa-artifacts/reapprove-team-{args.browser}-{viewport['width']}.png")
     # No answer on a payment frees the button; the second try uses the same id.
     page.goto("http://127.0.0.1:8765/?team=1")
     page.evaluate(fixture)
