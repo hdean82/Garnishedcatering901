@@ -1247,6 +1247,7 @@ $('inquiryAlert').onclick=()=>navigateStudio('inquiries');
 setInterval(()=>{if(!document.hidden)void refreshGarnishedInquiries()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshGarnishedInquiries()});
 window.addEventListener('focus',()=>{if(!document.hidden)void refreshGarnishedInquiries()});
+let openedFromLink=false;
 async function load(){
  const run=++studioLoadVersion,user=session?.user?.id;
  const sameUser=()=>run===studioLoadVersion&&session?.user?.id===user;
@@ -1289,6 +1290,8 @@ async function load(){
    if(view==='inquiries'){paintInquiryInbox();refreshClientMessageBell()}else render();
   };
   await Promise.all([inbox,core()]);
+  // The approval alert's button lands on that order, once.
+  if(!openedFromLink&&studioCoreStatus==='ready'){openedFromLink=true;if(ROUTE_PARAMS.get('invoice'))openInvoice(ROUTE_PARAMS.get('invoice'))}
  }catch(err){
   if(!sameUser())return;
   studioCoreStatus='failed';
