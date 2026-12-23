@@ -13,5 +13,7 @@ sql -f scripts/money-database-base.sql
 sql < supabase/migrations/20261222220000_garnished_money.sql
 sql < supabase/migrations/20261222220000_garnished_money.sql # Safe to run twice.
 sql < supabase/migrations/20261222230000_garnished_fix_client_approval.sql
+sql < supabase/migrations/20261223180000_garnished_paid_status_follows_money.sql
+sql < supabase/migrations/20261223180000_garnished_paid_status_follows_money.sql
 sql -o /dev/null -f scripts/money-database-checks.sql
 echo "Money database checks passed"

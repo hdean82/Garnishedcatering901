@@ -104,7 +104,7 @@ export function garnishedEmailValues({business,customer,invoice,items,payments,e
  return {'First Name':String(customer?.first_name||customer?.name||'').trim().split(/\s+/)[0],Event:garnishedEventName(event),'Event Date':garnishedDay(event?.event_at,zone),
   'Event Time':event?.event_at?new Date(event.event_at).toLocaleTimeString('en-US',{timeZone:zone||'America/Chicago',hour:'numeric',minute:'2-digit'}):'',
   Guests:event?.guest_count||'',Location:event?.address||event?.venue||'',Number:invoice?(invoice.document_type==='quote'?'Quote ':'Invoice ')+invoice.invoice_number:'',
-  Total:emailMoney(m.total),Deposit:emailMoney(m.deposit),'Deposit Left':emailMoney(Math.max(0,m.deposit-m.paid)),'Good Through':invoice?.document_type==='quote'?garnishedDay(invoice.expires_on,zone):'','Receipt Number':r?.number||'',Paid:emailMoney(m.paid),Balance:emailMoney(m.balance),'Due Date':m.balance>0?garnishedRestDue(invoice,event,zone):'',
+  Total:emailMoney(m.total),Deposit:emailMoney(m.deposit),'Deposit Label':m.deposit===m.half?'':'Deposit requested','Deposit Left':emailMoney(Math.max(0,m.half-m.paid)),'Good Through':invoice?.document_type==='quote'?garnishedDay(invoice.expires_on,zone):'','Receipt Number':r?.number||'',Paid:emailMoney(m.paid),Balance:emailMoney(m.balance),'Due Date':m.balance>0?garnishedRestDue(invoice,event,zone):'',
   Payment:last?emailMoney(last.amount):'','Payment Date':garnishedDay(last?.paid_at,zone),'Paid By':last?.method||''};
 }
 // Returns why an email can't go out yet, or '' when it can.
@@ -114,19 +114,21 @@ export function garnishedEmailBlocked(kind,{business,customer,invoice,items,paym
  if(!['sent','partial','paid','overdue'].includes(invoice?.status))return 'Share it with the client first';
  const quote=invoice.document_type==='quote',open=!quote?'Only for quotes':approval?'Already approved':!(m.total>0)?'Add items first':garnishedQuoteExpired(invoice,business?.timezone)?'Expired. Extend it first':'';
  const waiting=quote&&!approval&&!(m.paid>0)?'Not approved yet':'';
- return {quote_ready:open,quote_reminder:open,
-  deposit_reminder:waiting||(!(m.total>0)?'Add items first':m.held?'The deposit is already in':''),
-  approved:!approval?'Not approved yet':m.held?'The deposit is already in':'',
+ const over=passed?'The event has passed':'';
+ return {quote_ready:over||open,quote_reminder:over||open,
+  deposit_reminder:over||waiting||(!(m.total>0)?'Add items first':m.held?'The deposit is already in':''),
+  approved:over||(!approval?'Not approved yet':m.held?'The deposit is already in':''),
   deposit_received:m.held?'':'No 50% deposit recorded yet',
   balance_reminder:waiting||(m.balance>0?'':'Nothing is owed'),
   receipt:m.paid>0?'':'No payment recorded yet',
   event_details:!event?.event_at?'Add an event date first':passed?'The event has passed':'',
-  thank_you:passed?'':'The event hasn’t happened yet'}[kind]??'Unknown email';
+  thank_you:!passed?'The event hasn’t happened yet':approval||m.paid>0?'':'This order was never approved or paid'}[kind]??'Unknown email';
 }
 export function garnishedEmailProblem(kind,t){
  const spec=GARNISHED_EMAILS[kind];
  if(!spec)return 'Unknown email';
  if(!String(t.subject||'').trim()||!String(t.message||'').trim())return 'Add a subject and a message';
+ if(spec.when==='invite'&&!String(t.button||'').trim())return 'Invitations need a button, or there’s no link';
  if(t.subject.length>150||t.message.length>3000||String(t.button||'').length>40)return 'That’s too long to send';
  const odd=(t.subject+t.message+(t.button||'')).match(/\{[^{}]*\}/g)?.find(x=>![...spec.fields,'Business','Phone'].includes(x.slice(1,-1)));
  return odd?odd+' can’t be filled in for this email':'';
@@ -135,8 +137,8 @@ export function garnishedEmailProblem(kind,t){
 export function garnishedEmail(kind,template,business,values,{url='',note,logo}={}){
  const spec=GARNISHED_EMAILS[kind],b=garnishedBrand(business),t={subject:spec.subject,message:spec.message,button:spec.button,...(template||{})};
  const all={Business:b.name,Phone:b.phone,...values},fill=s=>String(s||'').replace(/\{([^{}]+)\}/g,(_,k)=>String(all[k]||'').trim()||GARNISHED_BLANKS[k]||'');
- const subject=fill(t.subject).replace(/\s+/g,' ').trim(),paragraphs=fill(t.message).trim().split(/\n\s*\n/),label=fill(t.button).trim();
- const facts=spec.facts.filter(k=>String(all[k]??'').trim()).map(k=>[GARNISHED_FACT_LABELS[k]||k,String(all[k])]);
+ const subject=fill(t.subject).replace(/\s+/g,' ').trim(),paragraphs=fill(t.message).trim().split(/\n\s*\n/),label=fill(t.button).trim()||(spec.when==='invite'?spec.button:'');
+ const facts=spec.facts.filter(k=>String(all[k]??'').trim()).map(k=>[(k==='Deposit'&&all['Deposit Label'])||GARNISHED_FACT_LABELS[k]||k,String(all[k])]);
  const small=note??spec.note??'',sign=b.signoff||b.name,button=url&&label;
  const contact=[b.phone,b.website].filter(Boolean),social=[['Instagram',b.instagram],['Facebook',b.facebook]].filter(x=>x[1]);
  const link=b.readable?b.color:'#233026',ink='color:#233026',tint='#'+[1,3,5].map(i=>Math.round(parseInt(b.color.slice(i,i+2),16)*.09+232).toString(16).padStart(2,'0')).join('');

@@ -72,3 +72,17 @@ select pg_temp.refused(format('insert into garnished_food_groups(business_id,nam
 select pg_temp.refused(format('insert into garnished_food_groups(business_id,name,items) values(%L,%L,%L)',:biz,'x','{}'),'check');
 reset role;
 insert into garnished_email_templates values(:biz,'deposit_reminder'),(:biz,'quote_reminder');
+
+-- Paid follows the money: added food or a removed payment ends it.
+set test.uid=:owner;
+select create_garnished_invoice_with_items(:biz,jsonb_build_object('invoice_number','P1','customer_id',:cust,'event_id',:party,'document_type','invoice'),'[{"description":"Tray","quantity":1,"unit_price":100}]');
+update invoices set status='sent' where invoice_number='P1';
+insert into payments(business_id,invoice_id,amount) values(:biz,(pg_temp.i('P1')).id,100);
+select pg_temp.want((pg_temp.i('P1')).status='paid','paid in full');
+insert into invoice_items(business_id,invoice_id,description,quantity,unit_price) values(:biz,(pg_temp.i('P1')).id,'Extra',1,50);
+select pg_temp.want((pg_temp.i('P1')).status='partial','added food ends Paid');
+delete from invoice_items where invoice_id=(pg_temp.i('P1')).id and description='Extra';
+insert into payments(business_id,invoice_id,amount) values(:biz,(pg_temp.i('P1')).id,1);
+select pg_temp.want((pg_temp.i('P1')).status='paid','a payment covering the total marks it Paid again');
+delete from payments where invoice_id=(pg_temp.i('P1')).id;
+select pg_temp.want((pg_temp.i('P1')).status<>'paid','removed payments end Paid');
