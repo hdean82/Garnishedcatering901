@@ -78,10 +78,16 @@ export function garnishedDay(value,zone,options={weekday:'short',month:'short',d
  return isNaN(date)?'':date.toLocaleDateString('en-US',{...options,timeZone:plain?'UTC':zone||'America/Chicago'});
 }
 // The rest is due 7 days before the event; without an event date, the document's own due date is used.
+// It is never earlier than the day it could first be paid: an invoice's issue date, or today for a quote.
+export function garnishedRestDueDay(invoice,event,zone){
+ if(!event?.event_at)return invoice?.due_date||'';
+ const date=value=>new Intl.DateTimeFormat('en-CA',{timeZone:zone||'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(value);
+ const day=new Date(Date.parse(date(new Date(event.event_at))+'T12:00:00Z')-7*86400000).toISOString().slice(0,10);
+ const first=invoice?.document_type==='quote'?date(new Date()):invoice?.issue_date||'';
+ return day<first?first:day;
+}
 export function garnishedRestDue(invoice,event,zone){
- if(!event?.event_at)return garnishedDay(invoice?.due_date,zone);
- const day=new Intl.DateTimeFormat('en-CA',{timeZone:zone||'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(event.event_at));
- return garnishedDay(new Date(Date.parse(day+'T12:00:00Z')-7*86400000).toISOString().slice(0,10));
+ return garnishedDay(garnishedRestDueDay(invoice,event,zone),zone);
 }
 export // A quote's last day still counts, by the business's own calendar.
 const garnishedToday=zone=>new Intl.DateTimeFormat('en-CA',{timeZone:zone||'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
