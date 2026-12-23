@@ -25,7 +25,7 @@ Deno.serve(async (req:Request)=>{
  if((count||0)>=100)return reply({error:"Daily email limit reached. Try again tomorrow."},429);
  const {business,template}=await loadGarnishedEmail(db,businessId,kind);
  if(!business)return reply({error:"Couldn’t load your branding. Nothing was sent."},503);
- let to="",mail:{subject:string;html:string;text:string},invoiceId:string|null=null,customerId:string|null=null,paymentId:string|null=null,newInvite="";
+ let to="",mail:{subject:string;html:string;text:string},invoiceId:string|null=null,customerId:string|null=null,paymentId:string|null=null,newLink="";
  if(test){
   to=String(user.email||"").toLowerCase();
   if(!to)return reply({error:"Your sign-in has no email address"},400);
@@ -66,26 +66,27 @@ Deno.serve(async (req:Request)=>{
   const {data:recent,error:recentError}=await same.in("status",["sending","sent","unsure"]).gte("created_at",new Date(Date.now()-120000).toISOString()).limit(1);
   if(recentError)return reply({error:"Couldn’t check sent emails. Nothing was sent."},503);
   if(recent?.length)return reply({error:"This email was just sent"},409);
-  // A client without an account yet gets a private invitation link; anyone else goes to their sign-in.
+  // Every client gets their own private link to this one order. No account or password needed.
   let link=SITE+"/?client=1&show=invoices",note:string|undefined;
-  const {data:access,error:accessError}=await db.from("garnished_client_access").select("id").eq("business_id",businessId).eq("customer_id",customerId).limit(1);
-  if(accessError)return reply({error:"Couldn’t check client access. Nothing was sent."},503);
-  if(!access?.length&&template?.button!==""&&(template||GARNISHED_EMAILS[kind as keyof typeof GARNISHED_EMAILS].button)){
-   let {data:invite}=await db.from("garnished_client_invites").select("id,code,expires_at").eq("business_id",businessId).eq("customer_id",customerId).eq("recipient_email",to).is("claimed_at",null).gt("expires_at",new Date(Date.now()+86400000).toISOString()).order("expires_at",{ascending:false}).limit(1).maybeSingle();
-   if(!invite){
-    const made=await db.from("garnished_client_invites").insert({business_id:businessId,customer_id:customerId,recipient_email:to,created_by:user.id,delivery_method:"resend"}).select("id,code,expires_at").single();
-    if(made.error||!made.data)return reply({error:"Couldn’t create the client’s private link. Nothing was sent."},503);
-    invite=made.data;newInvite=invite.id;
+  if(template?.button!==""&&(template||GARNISHED_EMAILS[kind as keyof typeof GARNISHED_EMAILS].button)){
+   const active=()=>db.from("garnished_quote_links").select("id,code").eq("invoice_id",invoiceId).eq("recipient_email",to).is("revoked_at",null).maybeSingle();
+   let {data:quote}=await active();
+   if(quote)await db.from("garnished_quote_links").update({last_sent_at:new Date().toISOString()}).eq("id",quote.id);
+   else{
+    const made=await db.from("garnished_quote_links").insert({business_id:businessId,invoice_id:invoiceId,customer_id:customerId,recipient_email:to}).select("id,code").single();
+    if(made.data)newLink=made.data.id;
+    quote=made.data||(await active()).data;
+    if(!quote)return reply({error:"Couldn’t create the client’s private link. Nothing was sent."},503);
    }
-   link+="&invite="+encodeURIComponent(invite.code);
-   note="This private link is just for you. It works until "+new Date(invite.expires_at).toLocaleDateString("en-US",{month:"long",day:"numeric",timeZone:business.timezone||"America/Chicago"})+".";
+   link=SITE+"/?client=1&quote="+encodeURIComponent(quote.code);
+   note="This private link is just for you. Please don’t forward it.";
   }
   mail=garnishedEmail(kind,template,business,garnishedEmailValues({...rows,receipt}),{url:link,note});
  }
- const undoInvite=async()=>{if(newInvite)await db.from("garnished_client_invites").delete().eq("id",newInvite).is("claimed_at",null)};
+ const undoLink=async()=>{if(newLink)await db.from("garnished_quote_links").delete().eq("id",newLink)};
  // The unique request id means one tap can never send twice.
  const {data:log,error:logError}=await db.from("garnished_email_log").insert({business_id:businessId,kind,invoice_id:invoiceId,customer_id:customerId,payment_id:paymentId,recipient:to,subject:mail.subject,test,sent_by:user.id,request_id:requestId}).select("id").single();
- if(logError||!log){await undoInvite();return reply({error:logError?.code==="23505"?"This email was just sent":"Couldn’t record the email. Nothing was sent."},logError?.code==="23505"?409:503)}
+ if(logError||!log){await undoLink();return reply({error:logError?.code==="23505"?"This email was just sent":"Couldn’t record the email. Nothing was sent."},logError?.code==="23505"?409:503)}
  let status="unsure",provider:string|null=null;
  try{
   const res=await fetch("https://api.resend.com/emails",{method:"POST",signal:AbortSignal.timeout(12000),headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"garnished-email-"+log.id},body:JSON.stringify({from,to:[to],reply_to:owned.email||OWNER_EMAIL,...mail})});
@@ -94,6 +95,6 @@ Deno.serve(async (req:Request)=>{
  }catch{/* A timeout can still have been delivered, so it stays unsure. */}
  await db.from("garnished_email_log").update({status,provider_id:provider}).eq("id",log.id);
  if(status==="sent")return reply({sent:true,recipient:to});
- if(status==="failed")await undoInvite();
+ if(status==="failed")await undoLink();
  return reply({error:status==="failed"?"The email wasn’t accepted. Nothing was sent.":"We couldn’t confirm it was sent. Ask the customer before trying again."},502);
 });

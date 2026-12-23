@@ -94,16 +94,17 @@ const sendEmail=async(over={},input={},ok=200)=>{
 };
 let s=await sendEmail();
 assert.equal(s.status,200);assert.deepEqual(s.sent[0].to,['maya@example.invalid']);assert.equal(s.sent[0].reply_to,'team@example.invalid');
-assert(s.sent[0].text.startsWith('Hi Maya,')&&s.sent[0].text.includes('Total: $100.00')&&s.sent[0].text.includes('50% deposit: $50.00')&&s.sent[0].text.includes('invite=private-code'));
+assert(s.sent[0].text.startsWith('Hi Maya,')&&s.sent[0].text.includes('Total: $100.00')&&s.sent[0].text.includes('50% deposit: $50.00')&&s.sent[0].text.includes('quote=private-code'));
 assert.equal(s.writes.find(w=>w[0]==='garnished_email_log')[1],'insert');assert.equal(s.writes.at(-1)[2].status,'sent');
-s=await sendEmail({garnished_client_access:[{id:'a'}]});assert(s.sent[0].text.includes('?client=1&show=invoices')&&!s.sent[0].text.includes('invite='));
+// A client with a link already keeps it, and nobody gets a sign-up invitation.
+s=await sendEmail({garnished_quote_links:{id:'q',code:'kept-code'}});assert(s.sent[0].text.includes('?client=1&quote=kept-code')&&!s.sent[0].text.includes('invite=')&&!s.writes.some(w=>w[0]==='garnished_quote_links'&&w[1]==='insert'));
 s=await sendEmail({},{test:true,template:{subject:'Hello {First Name}',message:'Total {Total}',button:'Open'},recipient:'maya@example.invalid'});
-assert.deepEqual(s.sent[0].to,['owner@example.invalid']);assert.equal(s.sent[0].subject,'Test: Hello Maya');assert(!s.writes.some(w=>w[0]==='garnished_client_invites'));
+assert.deepEqual(s.sent[0].to,['owner@example.invalid']);assert.equal(s.sent[0].subject,'Test: Hello Maya');assert(!s.writes.some(w=>w[0]==='garnished_quote_links'));
 for(const [over,input,status] of [[{user:'helper'},{},403],[{user:null},{},401],[{},{recipient:'other@example.invalid'},409],[{recent:[{id:'x'}]},{},409],[{duplicate:true},{},409],[{count:100},{},429],
  [{},{kind:'client_invite'},400],[{},{kind:'constructor'},400],[{},{kind:'deposit_received'},400],[{},{kind:'balance_reminder'},400],[{},{kind:'thank_you'},400],[{garnished_client_approvals:{id:'a'}},{},400],[{},{test:true,template:{subject:'{Nope}',message:'x',button:''}},400]]){
  s=await sendEmail(over,input);assert.equal(s.status,status,JSON.stringify([over,input,s.error]));assert.equal(s.sent.length,0);assert(s.error);
 }
-s=await sendEmail({duplicate:true});assert(s.writes.some(w=>w[0]==='garnished_client_invites'&&w[1]==='delete'));
+s=await sendEmail({duplicate:true});assert(s.writes.some(w=>w[0]==='garnished_quote_links'&&w[1]==='delete'));
 s=await sendEmail({},{},422);assert.equal(s.status,502);assert(s.error.includes('Nothing was sent'));
 s=await sendEmail({},{},500);assert.equal(s.status,502);assert(!s.error.includes('Nothing was sent'));assert.equal(s.writes.at(-1)[2].status,'unsure');
 // Reminders go only to orders they fit, by the business's own calendar.

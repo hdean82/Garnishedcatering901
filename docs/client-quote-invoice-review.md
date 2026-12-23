@@ -31,3 +31,11 @@
 - RLS restricts approval history and conversations to authorized clients and Garnished owners/managers. Backend RPC is executable only by authenticated users and checks access before writing.
 - Database migration and Edge Functions are deployed; the web UI must be deployed and tested on mobile Safari/desktop with a fictional customer.
 - Future: add formal quote-to-invoice revision conversion, email update alerts and version-aware reapproval if desired. These are not part of this first release.
+
+## Private quote links (no account needed)
+- Every quote and invoice email links to `/?client=1&quote=CODE`, which opens that one order without signing in.
+- Approving needs first and last name, the terms box, and a 6-digit code emailed to the customer. The code lasts 15 minutes, allows 5 tries, and can be sent 5 times an hour and 10 a day.
+- An approval is refused if food, price or terms changed after the code was sent.
+- A link works while the quote is good plus 30 days, or 90 days after it was last emailed. The owner can turn it off under More. It also stops if the customer's email changes.
+- Accounts are optional and still work.
+- Release order: migration `20261223220000_garnished_quote_links.sql`, functions `garnished-quote-link` (no JWT check) and `send-garnished-email`, then the website.

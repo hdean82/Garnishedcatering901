@@ -6,7 +6,7 @@ create table auth.users(id uuid primary key,email text,email_confirmed_at timest
 create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
 create table public.businesses(id uuid primary key,owner_id uuid,timezone text default 'America/Chicago',client_approval_terms text);
 create table public.business_members(business_id uuid,user_id uuid,role text);
-create table public.customers(id uuid primary key,business_id uuid,name text,address text);
+create table public.customers(id uuid primary key,business_id uuid,name text,address text,email text);
 create table public.events(id uuid primary key default gen_random_uuid(),business_id uuid,customer_id uuid,title text,status text default 'inquiry',event_at timestamptz,menu_notes text,address text);
 create table public.garnished_inquiries(id uuid primary key,business_id uuid,status text);
 create table public.invoices(id uuid primary key default gen_random_uuid(),business_id uuid not null,customer_id uuid,event_id uuid,invoice_number text not null,status text not null default 'draft',
