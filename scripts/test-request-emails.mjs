@@ -124,3 +124,6 @@ s=await sendEmail(twoPayments,{kind:'receipt',payment_id:id(7)});assert.equal(s.
 s=await sendEmail(twoPayments,{kind:'quote_ready',payment_id:id(5)});assert.equal(s.status,400);assert.equal(s.sent.length,0);
 s=await sendEmail();assert.equal(s.writes.find(w=>w[0]==='garnished_email_log')[2].payment_id,null);
 console.log('Request alert, confirmation, daily reminder, email wording and tapped email checks passed');
+// Payments recorded at the same instant keep one receipt number, whatever order they arrive in.
+{const same='2026-12-23T17:04:48Z',pays=[{id:'b',created_at:same,paid_at:same},{id:'a',created_at:same,paid_at:same}];
+for(const list of [pays,[...pays].reverse()])if(shared.garnishedReceiptFor({invoice_number:'T'},list,'a').number!=='T-1')throw Error('Receipt tie-break failed');}

@@ -97,7 +97,7 @@ const garnishedToday=zone=>new Intl.DateTimeFormat('en-CA',{timeZone:zone||'Amer
 const garnishedQuoteExpired=(invoice,zone)=>invoice?.document_type==='quote'&&Boolean(invoice.expires_on)&&invoice.expires_on<garnishedToday(zone);
 // A receipt covers one payment. It counts payments in the order they were recorded, so its number and totals never change later.
 export function garnishedReceiptFor(invoice,payments,id){
- const list=[...(payments||[])].sort((a,b)=>String(a.created_at||a.paid_at).localeCompare(String(b.created_at||b.paid_at)));
+ const list=[...(payments||[])].sort((a,b)=>String(a.created_at||a.paid_at).localeCompare(String(b.created_at||b.paid_at))||String(a.paid_at).localeCompare(String(b.paid_at))||String(a.id).localeCompare(String(b.id)));
  const at=id?list.findIndex(p=>p.id===id):list.length-1;
  return at<0?null:{payment:list[at],number:invoice.invoice_number+'-'+(at+1),payments:list.slice(0,at+1)};
 }
