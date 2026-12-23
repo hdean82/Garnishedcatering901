@@ -24,7 +24,7 @@ Deno.serve(async req=>{
   const {data:invoices}=await db.from("invoices").select("id,invoice_number,status,document_type,issue_date,due_date,expires_on,deposit_required,tax_amount,discount_amount,event_id,fulfillment_method,delivery_address_mode,delivery_address,delivery_place_name,client_order_details,payment_terms,payment_methods,reference_number").eq("business_id",a.business_id).eq("customer_id",a.customer_id).in("status",["sent","partial","paid","overdue"]).order("issue_date",{ascending:false}).limit(100);
   if(invoices===null)return reply({error:"Unable to load client invoices"},500);
   const ids=(invoices||[]).map(i=>i.id);
-  let items=[],payments=[],events=[],messages=[],approvals=[];
+  let items=[],payments=[],events=[],messages=[],approvals=[],history=[];
   if(ids.length){
    const ir=await db.from("invoice_items").select("invoice_id,item_category,description,quantity,unit_price,position").eq("business_id",a.business_id).in("invoice_id",ids).order("position",{ascending:true});
    const pr=await db.from("payments").select("invoice_id,amount,paid_at,method").eq("business_id",a.business_id).in("invoice_id",ids);
@@ -32,8 +32,9 @@ Deno.serve(async req=>{
    items=ir.data||[];payments=pr.data||[];
    const mr=await db.from("garnished_client_review_messages").select("id,invoice_id,author_role,body,created_at").eq("business_id",a.business_id).eq("customer_id",a.customer_id).in("invoice_id",ids).order("created_at",{ascending:true}).limit(300);
    const ar=await db.from("garnished_client_approvals").select("id,invoice_id,approved_at,approved_email,terms_snapshot").eq("business_id",a.business_id).eq("customer_id",a.customer_id).in("invoice_id",ids);
-   if(mr.error||ar.error)return reply({error:"Unable to load review history"},500);
-   messages=mr.data||[];approvals=ar.data||[];
+   const hr=await db.from("garnished_client_approval_history").select("invoice_id,approved_at").eq("business_id",a.business_id).eq("customer_id",a.customer_id).in("invoice_id",ids).order("approved_at",{ascending:false});
+   if(mr.error||ar.error||hr.error)return reply({error:"Unable to load review history"},500);
+   messages=mr.data||[];approvals=ar.data||[];history=hr.data||[];
    const eventIds=[...new Set((invoices||[]).map(i=>i.event_id).filter(Boolean))];
    if(eventIds.length){
     const result=await db.from("events").select("id,address,event_at,title,guest_count").eq("business_id",a.business_id).in("id",eventIds);
@@ -49,6 +50,7 @@ Deno.serve(async req=>{
    payment_terms:i.payment_terms,payment_methods:i.payment_methods,reference_number:i.reference_number,
    review_messages:messages.filter(m=>m.invoice_id===i.id).map(({id,author_role,body,created_at})=>({id,author_role,body,created_at})),
    approval:approvals.find(a=>a.invoice_id===i.id)||null,
+   previous_approved_at:history.find(h=>h.invoice_id===i.id)?.approved_at||null,
    tax_amount:i.tax_amount,discount_amount:i.discount_amount,client_order_details:i.client_order_details,
    fulfillment_method:i.fulfillment_method,delivery_place_name:i.delivery_place_name,
    delivery_display_address:i.fulfillment_method==="delivery"?

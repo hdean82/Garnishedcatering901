@@ -1115,7 +1115,7 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
 <form id="authBox" class="panel login" novalidate><img src="/assets/garnished-circle-transparent.png" width="132" height="134" alt="Garnished Catering 901"><h1>Team Sign In</h1><p>For Garnished Catering staff.</p><label for="email">Email Address</label><input id="email" type="email" autocomplete="email" placeholder="name@example.com"><label for="password">Password</label><div class="password-field"><input id="password" type="password" autocomplete="current-password" enterkeyhint="go"><button type="button" id="togglePassword" aria-label="Show Password" aria-pressed="false">Show</button></div><div id="authError"></div><button class="btn" id="login" type="submit">Sign In</button><button class="btn alt" id="signup" type="button">Create Account</button><div class="login-links"><button class="link-button" type="button" id="forgotPassword">Forgot Password?</button><a id="portalSwitch" href="/?client=1">Client Sign In</a></div></form>
 <div id="app" class="wrap" style="display:none"><aside class="nav" id="nav" aria-label="Studio"></aside><main><div id="content"></div></main><div class="team-mobile-bar" aria-label="Quick Navigation" role="navigation"><div id="teamMobileTabs" style="display:contents"></div><button id="teamMenuToggle" type="button" aria-controls="nav" aria-expanded="false" aria-label="Open Team Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</button></div><div id="teamMenuBackdrop" class="team-menu-backdrop" hidden></div></div>
 <button type="button" id="garnishedBackToTop" class="garnished-back-to-top" aria-label="Back to Top" hidden><span aria-hidden="true">↑</span> <span class="btt-long">Back to</span> Top</button><div id="modal"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="actions"><h2 id="modalTitle"></h2><button class="btn alt" onclick="closeModal()">Close</button></div><div id="modalBody"></div></div></div><div id="toast" role="status"></div><div id="invoicePrint"></div><script>
-const SUPABASE_API_URL='https://vufrlkxftvpouhsqlmpb.supabase.co', KEY='sb_publishable_N7B1IsbiN_uqydSICjanYw_wNVNmuHV';const tables=['businesses','business_members','customers','events','tasks','messages','invoices','invoice_items','payments','shopping_items','garnished_inquiries','garnished_client_review_messages','garnished_client_approvals','garnished_client_message_reads'];const GARNISHED_BUILD='2026.12.22.1';
+const SUPABASE_API_URL='https://vufrlkxftvpouhsqlmpb.supabase.co', KEY='sb_publishable_N7B1IsbiN_uqydSICjanYw_wNVNmuHV';const tables=['businesses','business_members','customers','events','tasks','messages','invoices','invoice_items','payments','shopping_items','garnished_inquiries','garnished_client_review_messages','garnished_client_approvals','garnished_client_approval_history','garnished_client_message_reads'];const GARNISHED_BUILD='2026.12.22.1';
 let view='dashboard',session=null,businessId=null,state={},activeBusiness=null;const ROUTE_PARAMS=new URLSearchParams(location.search);const CLIENT_MODE=ROUTE_PARAMS.get('client')==='1';const TEAM_MODE=!CLIENT_MODE&&(ROUTE_PARAMS.get('team')==='1'||ROUTE_PARAMS.has('invite'));const CONTACT_MODE=!CLIENT_MODE&&!TEAM_MODE&&(ROUTE_PARAMS.get('contact')==='1'||location.pathname.replace(/\/+$/,'')==='/contact');const PUBLIC_HOME=!CLIENT_MODE&&!TEAM_MODE&&!CONTACT_MODE;const safeStore={getItem(k){try{return localStorage.getItem(k)}catch{return null}},setItem(k,v){try{localStorage.setItem(k,v)}catch{}},removeItem(k){try{localStorage.removeItem(k)}catch{}}};const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), fmt=x=>formatCalendarDate(x,{month:'short',day:'numeric',year:'numeric'}),money=n=>'$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}), uid=()=>globalThis.crypto?.randomUUID?.()||'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2), now=()=>new Date().toISOString();
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',3500)}function emptyState(){return Object.fromEntries(tables.map(t=>[t,[]]))}function authHeader(){return {'apikey':KEY,'Authorization':'Bearer '+(session?.access_token||KEY),'Content-Type':'application/json'}}
 let refreshPromise=null;
@@ -1269,7 +1269,7 @@ async function load(){
    try{
     const coreTables=tables.filter(t=>t!=='garnished_inquiries');
     const pairs=await Promise.all(coreTables.map(async t=>{
-     const sort=t==='invoice_items'?'position.asc':t==='payments'?'paid_at.desc':t==='garnished_client_approvals'?'approved_at.desc':t==='garnished_client_message_reads'?'last_read_at.desc':'created_at.desc';
+     const sort=t==='invoice_items'?'position.asc':t==='payments'?'paid_at.desc':t==='garnished_client_approvals'?'approved_at.desc':t==='garnished_client_approval_history'?'replaced_at.desc':t==='garnished_client_message_reads'?'last_read_at.desc':'created_at.desc';
      return [t,await req('/rest/v1/'+t+'?select=*&'+(t==='businesses'?'id':'business_id')+'=eq.'+scope+'&order='+sort)];
     }));
     const [menu,foodGroups,invites,clientInvites,emailTemplates,emailLog]=await Promise.all([
@@ -1557,6 +1557,7 @@ const studioToday=()=>garnishedToday(activeBusiness?.timezone);
 const addDays=(day,n)=>new Date(Date.parse(day+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
 const daysUntil=day=>Math.round((Date.parse(day+'T12:00:00Z')-Date.parse(studioToday()+'T12:00:00Z'))/86400000);
 const shortDay=day=>garnishedDay(day,activeBusiness?.timezone,{month:'short',day:'numeric',...(String(day).slice(0,4)===studioToday().slice(0,4)?{}:{year:'numeric'})});
+const replacedApproval=id=>invoiceApproval(id)?null:(state.garnished_client_approval_history||[]).filter(x=>x.invoice_id===id).sort((a,b)=>String(b.approved_at).localeCompare(String(a.approved_at)))[0];
 const invoiceApproval=id=>(state.garnished_client_approvals||[]).find(x=>x.invoice_id===id);
 function invoiceMoney(i){return garnishedMoneyFacts(i,state.invoice_items.filter(x=>x.invoice_id===i.id),state.payments.filter(x=>x.invoice_id===i.id))}
 function moneyTab(i,m=invoiceMoney(i)){
@@ -2499,7 +2500,7 @@ function invoiceList(){
   const act=expired?'<button type="button" class="btn alt" data-money-act="extend" data-money-id="'+esc(i.id)+'">Extend</button>':REMINDER_KINDS[tab]&&isStudioOwner()?'<button type="button" class="btn alt" data-money-act="remind" data-money-id="'+esc(i.id)+'" aria-label="Send reminder to '+esc(customer)+' for '+label+' '+esc(i.invoice_number)+'">Send Reminder</button>':'';
   return '<div class="money-row invoice-search-row" data-tab="'+tab+'" data-amount="'+amount+'" data-filter="'+esc((label+' '+i.invoice_number+' '+customer).toLowerCase())+'">'+
    '<div><span class="doc-title"><strong>'+esc(customer)+'</strong>'+moneyPill(i,tab)+'</span><strong>'+money(amount)+'</strong></div>'+
-   '<div class="muted"><span>'+label+' '+esc(i.invoice_number)+(label==='Quote'&&invoiceApproval(i.id)?' · Approved':'')+'</span><span>'+note+'</span></div>'+
+   '<div class="muted"><span>'+label+' '+esc(i.invoice_number)+(replacedApproval(i.id)?' · Approve Again':label==='Quote'&&invoiceApproval(i.id)?' · Approved':'')+'</span><span>'+note+'</span></div>'+
    '<div class="money-foot"><span>'+when+(sent?' · Reminded '+esc(shortDay(sent.created_at)):'')+'</span>'+act+'</div>'+
    '<button type="button" class="btn alt" data-openinvoice="'+esc(i.id)+'" aria-label="Open '+label+' '+esc(i.invoice_number)+'">Open</button></div>';
  }).join('');
@@ -3013,13 +3014,10 @@ function newRecord(t,inquiryId=null){let forms={customers:field('First Name','fi
  }else{await add(t,v);closeModal();toast('Saved to Garnished Catering')}
 }catch(err){if(once)once.disabled=false;toast('Unable to save: '+err.message)}}}
 function approvalChangedNotice(i,total){
- const was=invoiceApproval(i.id)?.invoice_snapshot;
+ const old=replacedApproval(i.id),was=old?.invoice_snapshot;
  if(!was?.items)return '';
- const list=rows=>JSON.stringify(rows.map(x=>[x.description,Number(x.quantity),Number(x.unit_price)]).sort());
- const items=state.invoice_items.filter(x=>x.invoice_id===i.id);
  const then=Math.round(Math.max(0,was.items.reduce((sum,x)=>sum+x.quantity*x.unit_price,0)+Number(was.tax_amount||0)-Number(was.discount_amount||0))*100)/100;
- if(list(items)===list(was.items)&&Math.abs(then-total)<.005)return '';
- return '<div class="notice"><strong>Changed since the client approved.</strong> Approved total '+money(then)+', now '+money(total)+'. Ask them to agree to the change.</div>';
+ return '<div class="notice"><strong>Waiting for a new approval.</strong> The food or price changed. Approved total was '+money(then)+', now '+money(total)+'. No email was sent, so let the client know.</div>';
 }
 function openInvoice(id){
  const i=state.invoices.find(x=>x.id===id);if(!i)return;
@@ -3808,7 +3806,7 @@ function teamReviewPage(){
  const unread=new Map(activeClientMessageThreads().map(t=>[t.invoice.id,t.unread]));
  const rows=[...invoices].sort((a,b)=>(unread.get(b.id)||0)-(unread.get(a.id)||0)).map(i=>{
   const count=messages.filter(x=>x.invoice_id===i.id).length,approved=approvals.some(a=>a.invoice_id===i.id),fresh=unread.get(i.id)||0;
-  return '<div class="item"><div><div class="doc-title"><strong>'+esc(person(i.customer_id))+'</strong>'+(fresh?'<span class="pill high">'+fresh+' New</span>':'')+(approved?'<span class="pill" data-tone="approved">Approved</span>':'')+'</div>'+
+  return '<div class="item"><div><div class="doc-title"><strong>'+esc(person(i.customer_id))+'</strong>'+(fresh?'<span class="pill high">'+fresh+' New</span>':'')+(approved?'<span class="pill" data-tone="approved">Approved</span>':replacedApproval(i.id)?'<span class="pill">Approve Again</span>':'')+'</div>'+
    '<div class="muted">'+(i.document_type==='quote'?'Quote ':'Invoice ')+esc(i.invoice_number)+' · '+(count?count+(count===1?' message':' messages'):'No messages yet')+'</div></div>'+
    '<button class="btn alt" data-team-review="'+esc(i.id)+'" type="button">Open</button></div>';
  }).join('');
@@ -3822,7 +3820,7 @@ function openTeamReview(id){
  const mayManage=activeBusiness?.owner_id===session?.user?.id||(state.business_members||[]).some(m=>m.user_id===session?.user?.id&&m.role==='manager');
  openModal('Client Messages · '+invoice.invoice_number,
   '<p class="small"><strong>'+esc(person(invoice.customer_id))+'</strong> · '+esc(displayStatus(invoice.status))+
-  ' · '+(approval?'Approved '+new Date(approval.approved_at).toLocaleString():'Approval not recorded')+'</p>'+
+  ' · '+(approval?'Approved '+new Date(approval.approved_at).toLocaleString():replacedApproval(id)?'Waiting for a new approval':'Approval not recorded')+'</p>'+
   '<h2>Conversation</h2>'+
   (messages.length?messages.map(x=>'<div class="item"><div><strong>'+esc(x.author_role==='team'?'Garnished Team':'Customer')+'</strong><div class="muted">'+new Date(x.created_at).toLocaleString()+'</div><p style="white-space:pre-wrap">'+esc(x.body)+'</p></div></div>').join(''):'<p class="small">No messages yet.</p>')+
   (mayManage?'<form id="teamReviewReply"><label for="teamReviewMessage">Reply to Client</label><textarea id="teamReviewMessage" maxlength="2000" required rows="3"></textarea>'+
@@ -3876,7 +3874,8 @@ function clientReviewActionButtons(i){
  }else if(i.expired){
   next='<p class="garnished-review-confirmed"><strong>This quote has expired.</strong> Send us a message and we’ll check your date and prices.</p>';
  }else if(clientCanApprove(i)){
-  next='<div class="garnished-client-approval"><h3>Ready to Go Ahead?</h3>'+
+  next='<div class="garnished-client-approval"><h3>'+(i.previous_approved_at?'Please Approve Again':'Ready to Go Ahead?')+'</h3>'+
+   (i.previous_approved_at?'<p>The food or price changed after you approved this '+noun+'. Please look it over and approve again.</p>':'')+
    '<details><summary>Read the Terms & Conditions</summary><div class="garnished-approval-terms">'+esc(terms)+'</div></details>'+
    '<label class="garnished-approval-check"><input type="checkbox" data-accept-terms="'+id+'"> I have read and agree to the terms & conditions and approve the '+noun+' details shown above.</label>'+
    '<button class="btn" type="button" data-client-approve="'+id+'" disabled>Approve '+tcNoun+'</button></div>';
@@ -4003,7 +4002,7 @@ function clientCanApprove(i){
 }
 function clientStatusPill(i,balance){
  if(i.expired)return ['overdue','Expired'];
- if(i.document_type==='quote')return i.approval?['approved','Approved']:clientCanApprove(i)?['review','Ready to Approve']:['draft',i.status==='sent'?'Quote':displayStatus(i.status)];
+ if(i.document_type==='quote')return i.approval?['approved','Approved']:clientCanApprove(i)?['review',i.previous_approved_at?'Approve Again':'Ready to Approve']:['draft',i.status==='sent'?'Quote':displayStatus(i.status)];
  if(i.status==='void')return ['void','Void'];
  if(i.status==='overdue'&&balance>0)return ['overdue','Payment Overdue'];
  return balance>0?['sent','Balance Due']:['paid','Paid'];
