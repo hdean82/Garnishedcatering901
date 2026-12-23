@@ -499,7 +499,10 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
 .garnished-client-approval summary,.garnished-client-message>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;font-weight:600;color:var(--ink)}
 .garnished-approval-terms{white-space:pre-wrap;max-height:260px;overflow:auto;padding-bottom:16px;font-size:14px}
 .garnished-approval-check{display:flex;align-items:flex-start;gap:12px;font-weight:500;font-size:14px;line-height:1.55;margin-bottom:18px}
-.garnished-client-approval>.btn{min-height:52px;width:100%;font-size:16px}
+.garnished-client-approval>.btn,.garnished-client-approval form>.btn{min-height:52px;width:100%;font-size:16px}
+.quote-names{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.garnished-client-approval input.quote-digits{font-size:24px;letter-spacing:8px;text-align:center;margin-bottom:12px}
+#quoteNewCode{display:block;margin:12px auto 0}
 .garnished-review-confirmed{margin-top:24px;padding:14px 16px;background:var(--tint);border-left:3px solid var(--rosemary);font-size:14px}
 .client-pay{margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:4px;background:var(--paper)}.client-pay h3{margin:0 0 6px;font-size:16px}.client-pay p{margin:0 0 8px;font-size:14px}
 .client-pay-amounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0}.client-pay-amounts>div{padding:10px 12px;background:var(--wash);border:1px solid var(--line);border-radius:4px}.client-pay-amounts span{display:block;font-size:12px;color:var(--muted)}.client-pay-amounts strong{font:400 20px/1.3 var(--serif);font-variant-numeric:tabular-nums}
@@ -3081,7 +3084,7 @@ function openInvoice(id){
   '<div class="invoice-command-bar">'+({share:shareButton,pay:payButton,turn:turnButton,remind:remindButton,extend:extendButton}[nextStep]||'')+(payUpFront?payButton:editButton)+
   '<button class="btn alt" id="invoiceActions" type="button" aria-expanded="false" aria-controls="invoiceActionList">More ▾</button></div>'+
   '<div class="invoice-action-list" id="invoiceActionList" hidden>'+
-  (activeBusiness?.owner_id===session?.user?.id&&i.customer_id?'<button class="btn alt" id="invoiceSendPortalEmail" type="button">Invite to Client Area</button><button class="btn alt" id="invoiceEmails" type="button">Send an Email</button>':'')+
+  (activeBusiness?.owner_id===session?.user?.id&&i.customer_id?'<button class="btn alt" id="invoiceSendPortalEmail" type="button">Invite to Client Area</button><button class="btn alt" id="invoiceEmails" type="button">Send an Email</button>'+(i.status!=='draft'?'<button class="btn alt" id="invoiceLinkOff" type="button">Turn Off Client Link</button>':''):'')+
   '<button class="btn alt" id="invoiceDirectPrint" type="button">Print</button>'+
   '<button class="btn alt" id="printInvoice" type="button">Preview / Save PDF</button>'+
   (i.customer_id?'<button class="btn alt" id="invoiceCustomerProfile" type="button">Customer Profile</button>':'')+
@@ -3125,6 +3128,11 @@ function openInvoice(id){
  $('printInvoice').onclick=()=>previewInvoice(id);
  $('invoiceDirectPrint').onclick=()=>printInvoice(id);
  if($('invoiceEmails'))$('invoiceEmails').onclick=()=>openCustomerEmails(id);
+ if($('invoiceLinkOff'))$('invoiceLinkOff').onclick=async()=>{
+  if(!confirm('Turn off the private link for '+kind+' '+i.invoice_number+'? Your client can’t open it again. Sending a new email makes a new link.'))return;
+  try{await req('/rest/v1/garnished_quote_links?invoice_id=eq.'+encodeURIComponent(id)+'&revoked_at=is.null','PATCH',{revoked_at:new Date().toISOString()});toast('Client link is off')}
+  catch(err){toast('Could not turn off the link: '+err.message)}
+ };
  if($('invoiceSendPortalEmail'))$('invoiceSendPortalEmail').onclick=()=>emailInvoicePortalInvite(id,true);
  if($('publishClientInvoice'))$('publishClientInvoice').onclick=async()=>{
    if(!i.customer_id)return toast('Select a customer before making this invoice visible');
@@ -3856,7 +3864,7 @@ function openTeamReview(id){
  const mayManage=activeBusiness?.owner_id===session?.user?.id||(state.business_members||[]).some(m=>m.user_id===session?.user?.id&&m.role==='manager');
  openModal('Client Messages · '+invoice.invoice_number,
   '<p class="small"><strong>'+esc(person(invoice.customer_id))+'</strong> · '+esc(displayStatus(invoice.status))+
-  ' · '+(approval?'Approved '+new Date(approval.approved_at).toLocaleString():replacedApproval(id)?'Waiting for a new approval':'Approval not recorded')+'</p>'+
+  ' · '+(approval?'Approved '+new Date(approval.approved_at).toLocaleString()+(approval.invoice_snapshot?.approved_name?' by '+esc(approval.invoice_snapshot.approved_name):''):replacedApproval(id)?'Waiting for a new approval':'Approval not recorded')+'</p>'+
   '<h2>Conversation</h2>'+
   (messages.length?messages.map(x=>'<div class="item"><div><strong>'+esc(x.author_role==='team'?'Garnished Team':'Customer')+'</strong><div class="muted">'+new Date(x.created_at).toLocaleString()+'</div><p style="white-space:pre-wrap">'+esc(x.body)+'</p></div></div>').join(''):'<p class="small">No messages yet.</p>')+
   (mayManage?'<form id="teamReviewReply"><label for="teamReviewMessage">Reply to Client</label><textarea id="teamReviewMessage" maxlength="2000" required rows="3"></textarea>'+
@@ -3909,6 +3917,8 @@ function clientReviewActionButtons(i){
   next='<p class="garnished-review-confirmed"><strong>Approved '+esc(new Date(i.approval.approved_at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))+'.</strong> A copy of the '+noun+' and terms was saved when you approved. Later changes aren’t covered.</p>';
  }else if(i.expired){
   next='<p class="garnished-review-confirmed"><strong>This quote has expired.</strong> Send us a message and we’ll check your date and prices.</p>';
+ }else if(clientCanApprove(i)&&QUOTE_CODE){
+  next=quoteApprovalHtml(i,terms);
  }else if(clientCanApprove(i)){
   next='<div class="garnished-client-approval"><h3>'+(i.previous_approved_at?'Please Approve Again':'Ready to Go Ahead?')+'</h3>'+
    (i.previous_approved_at?'<p>The food or price changed after you approved this '+noun+'. Please look it over and approve again.</p>':'')+
@@ -3934,7 +3944,8 @@ async function postClientReviewMessage(event){
  if(!found||!textValue||textValue.length>2000)return;
  const button=form.querySelector('button[type="submit"]');button.disabled=true;
  try{
-  await req('/rest/v1/garnished_client_review_messages','POST',{business_id:found.business_id,customer_id:found.customer_id,invoice_id:found.id,author_user_id:session.user.id,author_role:'client',body:textValue});
+  if(QUOTE_CODE)await quoteLink('message',{body:textValue});
+  else await req('/rest/v1/garnished_client_review_messages','POST',{business_id:found.business_id,customer_id:found.customer_id,invoice_id:found.id,author_user_id:session.user.id,author_role:'client',body:textValue});
   clientDrafts.delete(id);form.querySelector('textarea').value='';
   await loadClientPortal();toast('Your message was saved for the Garnished team');
  }catch(err){button.disabled=false;toast('Message could not be saved: '+err.message)}
@@ -3960,7 +3971,53 @@ function clientInvoiceFigures(invoice){
  const cents=n=>Math.round(n*100)/100;
  return {subtotal:cents(subtotal),total:cents(total),paid:cents(paid),balance:Math.max(0,cents(total-paid))};
 }
+// A private quote link opens one order with no sign-in. Approving needs a code emailed to the client.
+const QUOTE_CODE=CLIENT_MODE?ROUTE_PARAMS.get('quote'):null;
+let quoteStep={sent:false,email:'',first:null,last:null};
+async function quoteLink(action,extra){
+ const res=await fetch(SUPABASE_API_URL+'/functions/v1/garnished-quote-link',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action,code:QUOTE_CODE,...extra})});
+ const data=await res.json().catch(()=>({}));
+ if(!res.ok)throw Object.assign(Error(data.error||'Something went wrong. Try again.'),{changed:data.changed});
+ return data;
+}
+async function loadQuoteLink(){
+ try{
+  const result=await quoteLink('view');
+  clientPortalAccounts=result.accounts||[];clientPortalTab='invoices';quoteStep.email=result.email||'';
+  renderClientPortal();
+ }catch(err){
+  $('content').innerHTML='<div class="panel"><h2>Your Quote or Invoice</h2><p>'+esc(err.message)+'</p><button class="btn alt" id="portalTryAgain" style="margin-top:12px">Try Again</button></div>';
+  $('portalTryAgain').onclick=loadQuoteLink;
+ }
+}
+function quoteApprovalHtml(i,terms){
+ const noun=i.document_type==='quote'?'Quote':'Invoice',name=String(clientPortalAccounts[0]?.customer?.name||'').trim().split(/\s+/);
+ const first=quoteStep.first??(name[0]||''),last=quoteStep.last??name.slice(1).join(' ');
+ const head='<div class="garnished-client-approval"><h3>'+(quoteStep.sent?'Check Your Email':i.previous_approved_at?'Please Approve Again':'Approve This '+noun)+'</h3>';
+ if(quoteStep.sent)return head+'<form id="quoteCodeForm"><p>We sent a 6-digit code to <strong>'+esc(quoteStep.email)+'</strong>. Type it here to finish.</p><label for="quoteDigits">6-Digit Code</label><input id="quoteDigits" class="quote-digits" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required><button class="btn" type="submit">Confirm Approval</button><button class="link-button" type="button" id="quoteNewCode">Send a New Code</button></form></div>';
+ return head+(i.previous_approved_at?'<p>The food or price changed after you approved this. Please look it over and approve again.</p>':'')+
+  '<form id="quoteNameForm"><div class="quote-names"><div><label for="quoteFirst">First Name</label><input id="quoteFirst" autocomplete="given-name" maxlength="80" required value="'+esc(first)+'"></div><div><label for="quoteLast">Last Name</label><input id="quoteLast" autocomplete="family-name" maxlength="80" required value="'+esc(last)+'"></div></div>'+
+  '<details><summary>Read the Terms & Conditions</summary><div class="garnished-approval-terms">'+esc(terms)+'</div></details>'+
+  '<label class="garnished-approval-check"><input type="checkbox" id="quoteAgree" required> I agree to the terms & conditions and approve the '+noun.toLowerCase()+' details shown above.</label>'+
+  '<button class="btn" type="submit">Approve '+noun+'</button></form></div>';
+}
+async function sendQuoteCode(button){
+ button.disabled=true;
+ try{const sent=await quoteLink('send_code');quoteStep.sent=true;quoteStep.email=sent.email||quoteStep.email;renderClientPortal();toast('Code sent')}
+ catch(err){button.disabled=false;toast(err.message)}
+}
+function wireQuoteApproval(){
+ const names=$('quoteNameForm'),code=$('quoteCodeForm');
+ if(names)names.onsubmit=e=>{e.preventDefault();quoteStep.first=$('quoteFirst').value.trim();quoteStep.last=$('quoteLast').value.trim();if(!quoteStep.first||!quoteStep.last)return toast('Type your first and last name');sendQuoteCode(names.querySelector('[type=submit]'))};
+ if($('quoteNewCode'))$('quoteNewCode').onclick=()=>sendQuoteCode($('quoteNewCode'));
+ if(code)code.onsubmit=async e=>{
+  e.preventDefault();const button=code.querySelector('[type=submit]');button.disabled=true;
+  try{await quoteLink('approve',{digits:$('quoteDigits').value,first_name:quoteStep.first,last_name:quoteStep.last});quoteStep.sent=false;await loadQuoteLink();toast('Approval recorded')}
+  catch(err){button.disabled=false;toast(err.message);if(err.changed){quoteStep.sent=false;await loadQuoteLink()}}
+ };
+}
 async function loadClientPortal(){
+ if(QUOTE_CODE)return loadQuoteLink();
  if(!CLIENT_MODE||!session?.access_token)return;
  const version=clientLoadVersion;
  try{
@@ -3992,6 +4049,7 @@ function renderClientPortal(){
  if(!CLIENT_MODE)return;
  for(const a of clientPortalAccounts)for(const i of a.invoices||[])i.expired=!i.approval&&garnishedQuoteExpired(i,a.business?.timezone);
  $('content').innerHTML=clientPortalHtml(clientPortalAccounts);
+ if(QUOTE_CODE)wireQuoteApproval();
  document.querySelectorAll('[data-client-tab]').forEach(b=>b.onclick=()=>{clientPortalTab=b.dataset.clientTab;renderClientPortal()});
  document.querySelectorAll('[data-client-document]').forEach(card=>card.ontoggle=()=>clientOpenCards.set(card.dataset.clientDocument,card.open));
  if($('clientPortalRefresh'))$('clientPortalRefresh').onclick=loadClientPortal;
@@ -4096,10 +4154,10 @@ function clientPayBox(i,business,total,paid,balance){
 }
 function clientPortalHtml(accounts){
  const all=accounts.flatMap(account=>(account.invoices||[]).map(invoice=>({account,invoice}))).map((entry,index)=>({...entry,index}));
- const heading=clientPortalTab==='account'?'My Account':'My Quotes & Invoices';
+ const heading=QUOTE_CODE?(all[0]?.invoice.document_type==='quote'?'Your Quote':'Your Invoice'):clientPortalTab==='account'?'My Account':'My Quotes & Invoices';
  let html='<div class="page-head"><h1>'+heading+'</h1>'+(clientPortalTab==='invoices'?'<button class="link-button" id="clientPortalRefresh" type="button">Refresh</button>':'')+'</div>'+
-  '<nav class="tabs" aria-label="Client Pages">'+[['invoices','Quotes & Invoices'],['account','My Account']].map(([id,label])=>
-  '<button type="button" class="'+(clientPortalTab===id?'selected':'')+'" data-client-tab="'+id+'">'+label+'</button>').join('')+'</nav>';
+  (QUOTE_CODE?'':'<nav class="tabs" aria-label="Client Pages">'+[['invoices','Quotes & Invoices'],['account','My Account']].map(([id,label])=>
+  '<button type="button" class="'+(clientPortalTab===id?'selected':'')+'" data-client-tab="'+id+'">'+label+'</button>').join('')+'</nav>');
  const business=accounts[0]?.business||{};
  if(clientPortalTab==='account'){
   html+=accounts.map(a=>'<section class="panel"><h2>'+esc(a.customer.company_name||a.customer.name)+'</h2>'+(a.customer.company_name?'<p>'+esc(a.customer.name)+'</p>':'')+'<p class="muted">To update your event or billing details, contact Garnished.</p></section>').join('')+personalAccountSettings();
@@ -4338,7 +4396,7 @@ function showAuth(){const loggedIn=Boolean(session?.access_token);document.body.
  $('publicLanding').style.display=PUBLIC_HOME?'block':'none';$('contactLanding').style.display=CONTACT_MODE?'block':'none';
  if(CONTACT_MODE){$('authBox').style.display='none';$('app').style.display='none';$('signout').classList.add('hide');return;}
  if(PUBLIC_HOME){$('authBox').style.display='none';$('app').style.display='none';$('signout').classList.add('hide');return;}
-if(CLIENT_MODE){$('app').classList.add('client-portal');$('portalSwitch').href='/contact';$('portalSwitch').textContent='Request a Quote Instead';$('modeBadge').textContent='Client Portal';$('authBox').style.display=loggedIn?'none':'block';$('app').style.display=loggedIn?'grid':'none';$('signup').style.display=(new URLSearchParams(location.search).has('invite')||safeStore.getItem('garnished_client_pending_invite'))?'':'none';$('signout').classList.toggle('hide',!loggedIn);if(loggedIn){$('nav').style.display='none';acceptClientInvite().then(async message=>{await loadClientPortal();if(message&&session&&!clientPortalAccounts.length)toast(message)})}else{$('authBox').querySelector('h1').textContent='View Your Quote or Invoice';$('authBox').querySelector('h1+p').textContent='Sign in with the email address where you received your Garnished invitation.'}return;}$('authBox').style.display=loggedIn?'none':'block';$('app').style.display=loggedIn?'grid':'none';$('signout').classList.toggle('hide',!loggedIn);$('modeBadge').textContent='Studio';if(loggedIn)acceptPendingInvite().then(async message=>{await load();if(message&&session&&!businessId)toast(message)})}
+if(CLIENT_MODE){$('app').classList.add('client-portal');$('portalSwitch').href='/contact';$('portalSwitch').textContent='Request a Quote Instead';$('modeBadge').textContent='Client Portal';if(QUOTE_CODE){$('authBox').style.display='none';$('app').style.display='grid';$('signout').classList.add('hide');$('nav').style.display='none';loadQuoteLink();return;}$('authBox').style.display=loggedIn?'none':'block';$('app').style.display=loggedIn?'grid':'none';$('signup').style.display=(new URLSearchParams(location.search).has('invite')||safeStore.getItem('garnished_client_pending_invite'))?'':'none';$('signout').classList.toggle('hide',!loggedIn);if(loggedIn){$('nav').style.display='none';acceptClientInvite().then(async message=>{await loadClientPortal();if(message&&session&&!clientPortalAccounts.length)toast(message)})}else{$('authBox').querySelector('h1').textContent='View Your Quote or Invoice';$('authBox').querySelector('h1+p').textContent='Sign in with the email address where you received your Garnished invitation.'}return;}$('authBox').style.display=loggedIn?'none':'block';$('app').style.display=loggedIn?'grid':'none';$('signout').classList.toggle('hide',!loggedIn);$('modeBadge').textContent='Studio';if(loggedIn)acceptPendingInvite().then(async message=>{await load();if(message&&session&&!businessId)toast(message)})}
 function clientReturnUrl(){
  const code=CLIENT_MODE?(new URLSearchParams(location.search).get('invite')||safeStore.getItem('garnished_client_pending_invite')):(new URLSearchParams(location.search).get('invite')||safeStore.getItem('garnished_pending_invite'));
  return location.origin+(CLIENT_MODE?'/?client=1'+(code?'&invite='+encodeURIComponent(code):''):'/?team=1'+(code?'&invite='+encodeURIComponent(code):''));
