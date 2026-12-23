@@ -21,3 +21,5 @@ An older trigger (`garnished_approved_order_calendar`) set events to a status th
 ## Live test account
 
 The live database has a pretend business, "TEST Garnished (not real)", with one owner and one client sign-in. They can't see the real business, and their emails go to Resend's test inbox. The password is not stored anywhere in this repo; set a new random one when a test needs it. Never test with the real business or real customers, and never add the test sign-ins to it. The network must allow the Supabase project host (the Garnished Catering cloud environment does).
+
+- **Paid Follows the Money**: added food or a removed payment takes a paid invoice back to Partially Paid or Sent (`supabase/migrations/20261223180000_garnished_paid_status_follows_money.sql`).
