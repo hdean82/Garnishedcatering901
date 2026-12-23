@@ -46,6 +46,11 @@ Deno.serve(async (req:Request)=>{
    db.from("garnished_client_approvals").select("id").eq("business_id",businessId).eq("invoice_id",invoice.id).maybeSingle()]);
   if(c.error||it.error||pay.error||ev.error||ap.error)return reply({error:"Couldn’t load the order. Nothing was sent."},503);
   const rows={business,customer:c.data,invoice,items:it.data,payments:pay.data,event:ev.data,approval:ap.data};
+  if(kind==="approve_again"){
+   const past=await db.from("garnished_client_approval_history").select("id").eq("business_id",businessId).eq("invoice_id",invoice.id).limit(1);
+   if(past.error)return reply({error:"Couldn’t load the order. Nothing was sent."},503);
+   Object.assign(rows,{previous:past.data?.[0]});
+  }
   const blocked=garnishedEmailBlocked(kind,rows);
   if(blocked)return reply({error:blocked},400);
   // A receipt is always for one payment on this order: the chosen one, or the latest.

@@ -14,6 +14,8 @@ Tests: `scripts/test-money-database.sh` (throwaway local Postgres), `scripts/tes
 
 Release order: migration, then the `send-garnished-email` and `garnished-client-portal-data` functions, then the website.
 
+- **Follow-ups**: "Waiting for a new approval" has Write the Email (owner; Approve Again email). An order without an event date has Add to Calendar with the requested date filled in. Home lists new approvals, requested dates not on the calendar and receipts not emailed. Migration: `supabase/migrations/20261223210000_garnished_approve_again_email.sql`; release order as above.
+
 ## Fixed Dec 22, 2026: client approval
 
 An older trigger (`garnished_approved_order_calendar`) set events to a status the database does not allow, so every client approval was undone. `supabase/migrations/20261222230000_garnished_fix_client_approval.sql` removed it. Approving marks the event Quoted; 50% paid makes it Confirmed.

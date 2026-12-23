@@ -17,5 +17,7 @@ sql < supabase/migrations/20261223180000_garnished_paid_status_follows_money.sql
 sql < supabase/migrations/20261223180000_garnished_paid_status_follows_money.sql
 sql < supabase/migrations/20261223200000_garnished_reapproval.sql
 sql < supabase/migrations/20261223200000_garnished_reapproval.sql
+sql < supabase/migrations/20261223210000_garnished_approve_again_email.sql
+sql < supabase/migrations/20261223210000_garnished_approve_again_email.sql
 sql -o /dev/null -f scripts/money-database-checks.sql
 echo "Money database checks passed"

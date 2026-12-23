@@ -22,6 +22,9 @@ export const GARNISHED_EMAILS={
  approved:{name:'Quote Approved',when:'tap',subject:'Thanks for Approving Your Quote',button:'See How to Pay',
   message:'Hi {First Name},\n\nThank you for approving your quote. To hold your date, pay the 50% deposit or the full amount by Venmo, Zelle, Cash App or Apple Pay.',
   fields:['First Name','Event','Event Date','Number','Total','Deposit','Balance','Due Date'],facts:['Event Date','Deposit','Balance','Due Date']},
+ approve_again:{name:'Approve Again',when:'tap',subject:'Please Approve Your Updated Order',button:'Review and Approve',
+  message:'Hi {First Name},\n\nThe food or price changed after you approved your order. Please look it over and approve it again.',
+  fields:['First Name','Event','Event Date','Number','Total'],facts:['Number','Event','Event Date','Total']},
  deposit_reminder:{name:'Deposit Reminder',when:'tap',subject:'Hold Your Date with a 50% Deposit',button:'See How to Pay',
   message:'Hi {First Name},\n\nA quick reminder that your date isn’t held yet. Pay the 50% deposit or the full amount by Venmo, Zelle, Cash App or Apple Pay. If you’ve already sent it, thank you, and please ignore this note.',
   fields:['First Name','Event','Event Date','Number','Total','Deposit','Deposit Left','Paid'],facts:['Event','Event Date','Deposit Left','Total']},
@@ -108,7 +111,7 @@ export function garnishedEmailValues({business,customer,invoice,items,payments,e
   Payment:last?emailMoney(last.amount):'','Payment Date':garnishedDay(last?.paid_at,zone),'Paid By':last?.method||''};
 }
 // Returns why an email can't go out yet, or '' when it can.
-export function garnishedEmailBlocked(kind,{business,customer,invoice,items,payments,event,approval}){
+export function garnishedEmailBlocked(kind,{business,customer,invoice,items,payments,event,approval,previous}){
  const m=garnishedMoneyFacts(invoice,items,payments),passed=event?.event_at&&Date.parse(event.event_at)<Date.now();
  if(!customer?.email)return 'Add the customer’s email first';
  if(!['sent','partial','paid','overdue'].includes(invoice?.status))return 'Share it with the client first';
@@ -116,6 +119,7 @@ export function garnishedEmailBlocked(kind,{business,customer,invoice,items,paym
  const waiting=quote&&!approval&&!(m.paid>0)?'Not approved yet':'';
  const over=passed?'The event has passed':'';
  return {quote_ready:over||open,quote_reminder:over||open,
+  approve_again:over||(approval?'Already approved':!previous?'Only after an approved order changes':!(m.total>0)?'Add items first':garnishedQuoteExpired(invoice,business?.timezone)?'Expired. Extend it first':''),
   deposit_reminder:over||waiting||(!(m.total>0)?'Add items first':m.held?'The deposit is already in':''),
   approved:over||(!approval?'Not approved yet':m.held?'The deposit is already in':''),
   deposit_received:m.held?'':'No 50% deposit recorded yet',
