@@ -189,7 +189,7 @@ def check_branding(page, viewport):
     # Email wording: unknown fill-ins are refused, tests carry the draft, Reset removes the saved row.
     page.evaluate("view='emails';render()")
     fits("Emails")
-    expect(page.locator("[data-email-edit]")).to_have_count(13)
+    expect(page.locator("[data-email-edit]")).to_have_count(14)
     page.locator("[data-email-edit=quote_ready]").click()
     fits("Email editor")
     page.locator("#emailSubject").fill("Hello {Frist Name}")
