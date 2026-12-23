@@ -127,6 +127,24 @@ s=await sendEmail(twoPayments,{kind:'receipt'});assert(s.sent[0].text.includes('
 s=await sendEmail(twoPayments,{kind:'receipt',payment_id:id(7)});assert.equal(s.status,404);assert.equal(s.sent.length,0);
 s=await sendEmail(twoPayments,{kind:'quote_ready',payment_id:id(5)});assert.equal(s.status,400);assert.equal(s.sent.length,0);
 s=await sendEmail();assert.equal(s.writes.find(w=>w[0]==='garnished_email_log')[2].payment_id,null);
+// Approving from the private link thanks the client once, and only for quotes.
+const approve=async({type='quote',paid=0,logged=new Set(),sent=[],ok=true}={})=>{
+ const rows={invoices:{id:'i',invoice_number:1058,document_type:type,status:'sent',customer_id:'c',event_id:null,tax_amount:0,discount_amount:0},
+  businesses:{name:'TEST Garnished (not real)',email:'team@example.invalid',timezone:'America/Chicago'},customers:{id:'c',name:'Maya Test',email:'maya@example.invalid'},
+  invoice_items:[{quantity:1,unit_price:200}],payments:paid?[{id:'p',amount:paid,paid_at:'2026-12-23'}]:[],garnished_email_templates:null};
+ const db={rpc:async name=>name==='garnished_quote_link'?{data:[{id:'l',code:'11111111-1111-1111-1111-111111111111',business_id:'b',invoice_id:'i',customer_id:'c',recipient_email:'maya@example.invalid'}]}:{data:{approved:true,approval_id:'a-1'}},
+  from:t=>{const c={select:()=>c,eq:()=>c,maybeSingle:async()=>({data:rows[t]}),then:f=>f({data:rows[t]}),
+   insert:row=>({select:()=>({single:async()=>{if(logged.has(row.request_id))return {error:{code:'23505'}};logged.add(row.request_id);return {data:{id:'log'}}}})}),update:()=>({eq:async()=>({})})};return c}};
+ const h=load('garnished-quote-link',{...base,...mail},db,async(u,o)=>{sent.push(JSON.parse(o.body));return {ok,status:ok?200:500,json:async()=>({id:'m'})}});
+ const res=await h(new Request('https://f.invalid',{method:'POST',headers:{origin:'https://garnishedcatering.com'},body:JSON.stringify({action:'approve',code:'11111111-1111-1111-1111-111111111111',digits:'123456',first_name:'Maya',last_name:'Test'})}));
+ return {status:res.status,sent,toClient:sent.filter(m=>m.to[0]==='maya@example.invalid')};
+};
+let a=await approve();assert.equal(a.status,200);assert.equal(a.sent.length,2);assert.equal(a.toClient.length,1);
+assert.equal(a.toClient[0].subject,'Thanks for Approving Your Quote');assert(a.toClient[0].text.includes('?client=1&quote=11111111'));assert(!a.toClient[0].text.includes('Approval Code'));
+const once=new Set();await approve({logged:once});assert.equal((await approve({logged:once})).toClient.length,0);
+assert.equal((await approve({type:'invoice'})).toClient.length,0);
+assert.equal((await approve({paid:100})).toClient.length,0);
+assert.equal((await approve({ok:false})).status,200);
 console.log('Request alert, confirmation, daily reminder, email wording and tapped email checks passed');
 // Payments recorded at the same instant keep one receipt number, whatever order they arrive in.
 {const same='2026-12-23T17:04:48Z',pays=[{id:'b',created_at:same,paid_at:same},{id:'a',created_at:same,paid_at:same}];
