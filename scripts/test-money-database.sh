@@ -25,6 +25,8 @@ sql < supabase/migrations/20261223230000_garnished_code_in_email.sql
 sql < supabase/migrations/20261223230000_garnished_code_in_email.sql
 sql < supabase/migrations/20261223234500_garnished_account_approval_seen.sql
 sql < supabase/migrations/20261223234500_garnished_account_approval_seen.sql
+sql < supabase/migrations/20261223235500_garnished_invoice_ready_email.sql
+sql < supabase/migrations/20261223235500_garnished_invoice_ready_email.sql
 sql -o /dev/null -f scripts/money-database-checks.sql
 sql -o /dev/null -f scripts/quote-link-database-checks.sql
 echo "Money database checks passed"
