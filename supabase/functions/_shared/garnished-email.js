@@ -19,6 +19,9 @@ export const GARNISHED_EMAILS={
  quote_reminder:{name:'Quote Reminder',when:'tap',subject:'Your Quote Is Still Waiting',button:'View My Quote',
   message:'Hi {First Name},\n\nJust checking in on your quote. You can ask for changes or approve it online. If you’ve already decided, please reply and let us know.',
   fields:['First Name','Event','Event Date','Number','Total','Deposit','Good Through'],facts:['Event','Event Date','Total','Deposit','Good Through']},
+ invoice_ready:{name:'Invoice Ready',when:'tap',subject:'Your Garnished Catering Invoice Is Ready',button:'View My Invoice',
+  message:'Hi {First Name},\n\nYour invoice is ready. You can look it over and see how to pay online.',
+  fields:['First Name','Event','Event Date','Number','Total','Deposit','Paid','Balance','Due Date'],facts:['Event','Event Date','Total','Deposit','Due Date']},
  approved:{name:'Order Approved',when:'tap',subject:'Thanks for Approving Your Order',button:'See How to Pay',
   message:'Hi {First Name},\n\nThank you for approving your order. To hold your date, pay the 50% deposit or the full amount by Venmo, Zelle, Cash App or Apple Pay.',
   fields:['First Name','Event','Event Date','Number','Total','Deposit','Balance','Due Date'],facts:['Event Date','Deposit','Balance','Due Date']},
@@ -119,6 +122,7 @@ export function garnishedEmailBlocked(kind,{business,customer,invoice,items,paym
  const waiting=quote&&!approval&&!(m.paid>0)?'Not approved yet':'';
  const over=passed?'The event has passed':'';
  return {quote_ready:over||open,quote_reminder:over||open,
+  invoice_ready:quote?'Only for invoices':!(m.total>0)?'Add items first':m.balance>0?'':'Nothing is owed',
   approve_again:over||(approval?'Already approved':!previous?'Only after an approved order changes':!(m.total>0)?'Add items first':garnishedQuoteExpired(invoice,business?.timezone)?'Expired. Extend it first':''),
   deposit_reminder:over||waiting||(!(m.total>0)?'Add items first':m.held?'The deposit is already in':''),
   approved:over||(!approval?'Not approved yet':m.held?'The deposit is already in':''),

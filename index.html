@@ -2512,6 +2512,10 @@ function openInvoiceImport(){
   }
  };}
 
+// The first email for a quote or invoice, and whether the client has been emailed about this quote yet.
+const readyKind=i=>i.document_type==='quote'?'quote_ready':'invoice_ready';
+const quoteEmailed=id=>(state.garnished_email_log||[]).some(x=>x.invoice_id===id&&!x.test&&x.status==='sent'&&['quote_ready','quote_reminder','approve_again'].includes(x.kind));
+const reminderKind=(i,tab=moneyTab(i))=>tab==='waiting'&&!quoteEmailed(i.id)?'quote_ready':REMINDER_KINDS[tab];
 const REMINDER_KINDS={waiting:'quote_reminder',deposit:'deposit_reminder',balance:'balance_reminder'};
 const invoiceSearchState={text:'',tab:'',userId:null,workspaceId:null};
 function invoiceList(){
@@ -2532,7 +2536,7 @@ function invoiceList(){
   if(tab==='waiting')when=i.expires_on?dated(i.expires_on,()=>'Expired '+esc(shortDay(i.expires_on)),n=>n?'Expires in '+days(n):'Expires today','Good through '+esc(shortDay(i.expires_on))):eventDay||'No expiration date';
   if(tab==='balance'){const day=restDueDay(i);when=[day?dated(day,n=>days(n)+' late',n=>n?'Due '+esc(shortDay(day)):'Due today','Due '+esc(shortDay(day))):'No due date',eventDay].filter(Boolean).join(' · ')}
   const [amount,note]={drafts:[m.total,'Not shared yet'],waiting:[m.total,'Estimate'],deposit:[Math.max(0,m.deposit-m.paid),m.paid?'left of deposit':'deposit'],balance:[m.balance,money(m.paid)+' paid'],paid:[m.total,'Paid in full'],void:[m.total,'Void']}[tab];
-  const act=expired?'<button type="button" class="btn alt" data-money-act="extend" data-money-id="'+esc(i.id)+'">Extend</button>':REMINDER_KINDS[tab]&&isStudioOwner()?'<button type="button" class="btn alt" data-money-act="remind" data-money-id="'+esc(i.id)+'" aria-label="Send reminder to '+esc(customer)+' for '+label+' '+esc(i.invoice_number)+'">Send Reminder</button>':'';
+  const act=expired?'<button type="button" class="btn alt" data-money-act="extend" data-money-id="'+esc(i.id)+'">Extend</button>':REMINDER_KINDS[tab]&&isStudioOwner()?'<button type="button" class="btn alt" data-money-act="remind" data-money-id="'+esc(i.id)+'" aria-label="'+(reminderKind(i,tab)==='quote_ready'?'Email quote':'Send reminder')+' to '+esc(customer)+' for '+label+' '+esc(i.invoice_number)+'">'+(reminderKind(i,tab)==='quote_ready'?'Email Quote':'Send Reminder')+'</button>':'';
   return '<div class="money-row invoice-search-row" data-tab="'+tab+'" data-amount="'+amount+'" data-filter="'+esc((label+' '+i.invoice_number+' '+customer).toLowerCase())+'">'+
    '<div><span class="doc-title"><strong>'+esc(customer)+'</strong>'+moneyPill(i,tab)+'</span><strong>'+money(amount)+'</strong></div>'+
    '<div class="muted"><span>'+label+' '+esc(i.invoice_number)+(replacedApproval(i.id)?' · Approve Again':label==='Quote'&&invoiceApproval(i.id)?' · Approved':'')+'</span><span>'+note+'</span></div>'+
@@ -2574,7 +2578,7 @@ function filterInvoicesInPlace(){
 }
 // Opens the right reminder to look over. Nothing is sent until Send is tapped there.
 function sendReminder(id,back=closeModal){
- const invoice=state.invoices.find(x=>x.id===id),kind=invoice&&REMINDER_KINDS[moneyTab(invoice)];if(!kind)return;
+ const invoice=state.invoices.find(x=>x.id===id),kind=invoice&&reminderKind(invoice);if(!kind)return;
  const blocked=garnishedEmailBlocked(kind,invoiceEmailRows(id));
  if(blocked)return toast(blocked);
  previewCustomerEmail(id,kind,{back});
@@ -3077,8 +3081,9 @@ function openInvoice(id){
  const canTurn=isQuote&&i.status!=='void'&&items.length>0,agreed=isQuote&&['deposit','balance','paid'].includes(tab);
  const nextStep=tab==='drafts'?'share':agreed&&canTurn?'turn':expired?'extend':tab==='waiting'?(canRemind?'remind':''):invoiceNeedsPayment(i)?'pay':'';
  const stepButton=(id,label,main)=>'<button class="btn'+(main?'':' alt')+'" type="button" id="'+id+'">'+label+'</button>';
- const shareButton=stepButton('publishClientInvoice','Share with Client',true),payButton=stepButton('addPayment','Record Payment',nextStep==='pay');
- const turnButton=stepButton('turnInvoice','Turn Into Invoice',nextStep==='turn'),remindButton=stepButton('invoiceRemind','Send Reminder',nextStep==='remind'),extendButton=stepButton('extendQuote',expired?'Extend Quote':'Change Expiration Date',nextStep==='extend');
+ // The owner shares and emails in one step. Only the owner can send email, so a manager just shares.
+ const canEmail=isStudioOwner(),shareButton=canEmail?stepButton('shareAndEmail','Share & Email '+displayStatus(kind),true):stepButton('publishClientInvoice','Share with Client',true),payButton=stepButton('addPayment','Record Payment',nextStep==='pay');
+ const turnButton=stepButton('turnInvoice','Turn Into Invoice',nextStep==='turn'),remindButton=stepButton('invoiceRemind',reminderKind(i,tab)==='quote_ready'?'Email Quote':'Send Reminder',nextStep==='remind'),extendButton=stepButton('extendQuote',expired?'Extend Quote':'Change Expiration Date',nextStep==='extend');
  const editButton='<button class="btn'+(nextStep?' alt':'')+'" id="editInvoice" type="button">Edit '+displayStatus(kind)+'</button>',payUpFront=nextStep==='turn'&&facts.balance>0;
  const receipts=state.payments.filter(p=>p.invoice_id===id).map(p=>garnishedReceiptFor(i,state.payments.filter(x=>x.invoice_id===id),p.id)).sort((a,b)=>b.payments.length-a.payments.length);
  openModal((isQuote?'Quote ':'Invoice ')+i.invoice_number,
@@ -3090,6 +3095,7 @@ function openInvoice(id){
   '<div class="invoice-command-bar">'+({share:shareButton,pay:payButton,turn:turnButton,remind:remindButton,extend:extendButton}[nextStep]||'')+(payUpFront?payButton:editButton)+
   '<button class="btn alt" id="invoiceActions" type="button" aria-expanded="false" aria-controls="invoiceActionList">More ▾</button></div>'+
   '<div class="invoice-action-list" id="invoiceActionList" hidden>'+
+  (nextStep==='share'&&canEmail?stepButton('publishClientInvoice','Share Without Email'):'')+
   (activeBusiness?.owner_id===session?.user?.id&&i.customer_id?'<button class="btn alt" id="invoiceSendPortalEmail" type="button">Invite to Client Area</button><button class="btn alt" id="invoiceEmails" type="button">Send an Email</button>'+(i.status!=='draft'?'<button class="btn alt" id="invoiceLinkOff" type="button">Turn Off Client Link</button>':''):'')+
   '<button class="btn alt" id="invoiceDirectPrint" type="button">Print</button>'+
   '<button class="btn alt" id="printInvoice" type="button">Preview / Save PDF</button>'+
@@ -3112,7 +3118,7 @@ function openInvoice(id){
   (Number(i.deposit_required)>0?'<div><span>Deposit Requested</span><span>'+money(i.deposit_required)+'</span></div>':'')+'</div>'+
   (receipts.length?'<div class="compact-invoice-section-title"><strong>Payments</strong></div>'+receipts.map(r=>{const mailed=(state.garnished_email_log||[]).find(x=>x.payment_id===r.payment.id&&x.kind==='receipt'&&!x.test&&x.status==='sent');
    return '<div class="payment-row"><div><strong>'+money(r.payment.amount)+'</strong><span>'+[r.payment.method,r.payment.paid_at?shortDay(r.payment.paid_at):'',mailed?'Receipt emailed '+shortDay(mailed.created_at):''].filter(Boolean).map(esc).join(' · ')+'</span></div><button type="button" class="btn alt" data-receipt="'+esc(r.payment.id)+'" aria-label="Receipt '+esc(r.number)+'">Receipt</button></div>'}).join(''):'')+
-  (i.status==='draft'?'<p class="compact-invoice-private">Private draft. Your client can’t see it until you choose Share with Client.</p>':'')+
+  (i.status==='draft'?'<p class="compact-invoice-private">Private draft. Your client can’t see it until you share it.</p>':'')+
   '</div>');
  document.querySelector('#modal .dialog')?.classList.add('compact-invoice-dialog');
  if($('invoiceCustomerProfile'))$('invoiceCustomerProfile').onclick=()=>editCustomer(i.customer_id);
@@ -3140,13 +3146,19 @@ function openInvoice(id){
   catch(err){toast('Could not turn off the link: '+err.message)}
  };
  if($('invoiceSendPortalEmail'))$('invoiceSendPortalEmail').onclick=()=>emailInvoicePortalInvite(id,true);
+ if($('shareAndEmail'))$('shareAndEmail').onclick=()=>{
+  if(!i.customer_id)return toast('Add a customer first. Tap Edit '+displayStatus(kind)+'.');
+  const rows=invoiceEmailRows(id),blocked=garnishedEmailBlocked(readyKind(i),{...rows,invoice:{...i,status:'sent'}});
+  if(blocked)return toast(rows.customer?.email?blocked:'Add the customer’s email first, or tap More, then Share Without Email.');
+  previewCustomerEmail(id,readyKind(i),{share:true,back:()=>openInvoice(id)});
+ };
  if($('publishClientInvoice'))$('publishClientInvoice').onclick=async()=>{
    if(!i.customer_id)return toast('Select a customer before making this invoice visible');
    if(!items.length)return toast('Add at least one food or service item first');
    if(!confirm('Make '+kind+' '+i.invoice_number+' visible to the linked customer in their private portal? This does not send an email.'))return;
    const button=$('publishClientInvoice');button.disabled=true;button.textContent='Saving…';
    try{await update('invoices',id,{status:'sent'});openInvoice(id);toast(displayStatus(kind)+' is now in the client’s portal. No email was sent.')}
-   catch(err){button.disabled=false;button.textContent='Share with Client';toast('Could not update invoice: '+err.message)}
+   catch(err){button.disabled=false;button.textContent=canEmail?'Share Without Email':'Share with Client';toast('Could not update invoice: '+err.message)}
  };
  document.querySelectorAll('[data-editline]').forEach(button=>{
    button.onclick=()=>editInvoiceLine(id,button.dataset.editline,button);
@@ -3405,6 +3417,9 @@ const GARNISHED_EMAILS={
  quote_reminder:{name:'Quote Reminder',when:'tap',subject:'Your Quote Is Still Waiting',button:'View My Quote',
   message:'Hi {First Name},\n\nJust checking in on your quote. You can ask for changes or approve it online. If you’ve already decided, please reply and let us know.',
   fields:['First Name','Event','Event Date','Number','Total','Deposit','Good Through'],facts:['Event','Event Date','Total','Deposit','Good Through']},
+ invoice_ready:{name:'Invoice Ready',when:'tap',subject:'Your Garnished Catering Invoice Is Ready',button:'View My Invoice',
+  message:'Hi {First Name},\n\nYour invoice is ready. You can look it over and see how to pay online.',
+  fields:['First Name','Event','Event Date','Number','Total','Deposit','Paid','Balance','Due Date'],facts:['Event','Event Date','Total','Deposit','Due Date']},
  approved:{name:'Order Approved',when:'tap',subject:'Thanks for Approving Your Order',button:'See How to Pay',
   message:'Hi {First Name},\n\nThank you for approving your order. To hold your date, pay the 50% deposit or the full amount by Venmo, Zelle, Cash App or Apple Pay.',
   fields:['First Name','Event','Event Date','Number','Total','Deposit','Balance','Due Date'],facts:['Event Date','Deposit','Balance','Due Date']},
@@ -3505,6 +3520,7 @@ function garnishedEmailBlocked(kind,{business,customer,invoice,items,payments,ev
  const waiting=quote&&!approval&&!(m.paid>0)?'Not approved yet':'';
  const over=passed?'The event has passed':'';
  return {quote_ready:over||open,quote_reminder:over||open,
+  invoice_ready:quote?'Only for invoices':!(m.total>0)?'Add items first':m.balance>0?'':'Nothing is owed',
   approve_again:over||(approval?'Already approved':!previous?'Only after an approved order changes':!(m.total>0)?'Add items first':garnishedQuoteExpired(invoice,business?.timezone)?'Expired. Extend it first':''),
   deposit_reminder:over||waiting||(!(m.total>0)?'Add items first':m.held?'The deposit is already in':''),
   approved:over||(!approval?'Not approved yet':m.held?'The deposit is already in':''),
@@ -3748,7 +3764,7 @@ const EMAIL_GROUPS=[['auto','Sent Automatically'],['invite','Sent When You Invit
 const savedEmail=kind=>(state.garnished_email_templates||[]).find(t=>t.kind===kind);
 function emailsPage(){
  return header('Settings')+studioTabs('settings')+'<div id="emailList">'+EMAIL_GROUPS.map(([when,title])=>'<div class="panel"><h2>'+title+'</h2>'+
- (when==='tap'?'<p class="small">Use Send Reminder or Email the Receipt, or open a quote or invoice and tap More, then Send an Email.</p>':'')+
+ (when==='tap'?'<p class="small">Use Share & Email, Send Reminder or Email the Receipt, or open a quote or invoice and tap More, then Send an Email.</p>':'')+
  Object.entries(GARNISHED_EMAILS).filter(([,e])=>e.when===when).map(([kind,e])=>{const saved=savedEmail(kind);
   return '<div class="item"><div><strong>'+e.name+'</strong><div class="muted">'+esc((saved||e).subject)+'</div>'+(kind==='approved'?'<div class="muted">Also sends by itself when a client approves.</div>':'')+'</div>'+(saved?'<span class="pill">Edited</span>':'')+'<button type="button" class="btn alt" data-email-edit="'+kind+'" aria-label="'+(isStudioOwner()?'Edit ':'View ')+e.name+'">'+(isStudioOwner()?'Edit':'View')+'</button></div>'}).join('')+'</div>').join('')+'</div>';
 }
@@ -3804,21 +3820,27 @@ function openCustomerEmails(id){
  $('emailsBack').onclick=()=>openInvoice(id);
  document.querySelectorAll('[data-email-pick]').forEach(b=>b.onclick=()=>previewCustomerEmail(id,b.dataset.emailPick));
 }
-function previewCustomerEmail(id,kind,{paymentId,back}={}){
+// share: the document is still a private draft. Send makes it visible first, because the email links to it.
+function previewCustomerEmail(id,kind,{paymentId,back,share}={}){
  const rows=invoiceEmailRows(id);if(kind==='receipt')rows.receipt=garnishedReceiptFor(rows.invoice,rows.payments,paymentId);
- const done=back||(()=>openCustomerEmails(id)),payment=rows.receipt?.payment?.id,to=String(rows.customer?.email||'').trim(),mail=garnishedEmail(kind,savedEmail(kind),activeBusiness,garnishedEmailValues(rows),{url:'#',code:rows.approval?'':'••••••',logo:activeBusiness?.logo_url||'/assets/garnished-circle-transparent.png'});
- openModal(GARNISHED_EMAILS[kind].name,'<p class="email-to"><strong>To</strong> '+esc(rows.customer.name)+', '+esc(to)+'<br><strong>Subject</strong> '+esc(mail.subject)+'</p><div class="email-paper" id="emailPreview"></div>'+
- '<div class="invoice-step-bar email-bar"><button type="button" class="btn" id="emailSend">Send Email</button><button type="button" class="btn alt" id="emailBack">Back</button></div>');
+ const sendLabel=share?'Share & Send':'Send Email',done=back||(()=>openCustomerEmails(id)),payment=rows.receipt?.payment?.id,to=String(rows.customer?.email||'').trim(),mail=garnishedEmail(kind,savedEmail(kind),activeBusiness,garnishedEmailValues(rows),{url:'#',code:rows.approval?'':'••••••',logo:activeBusiness?.logo_url||'/assets/garnished-circle-transparent.png'});
+ openModal(GARNISHED_EMAILS[kind].name,'<p class="email-to"><strong>To</strong> '+esc(rows.customer.name)+', '+esc(to)+'<br><strong>Subject</strong> '+esc(mail.subject)+'</p>'+(share?'<p class="small">Tapping Share & Send lets the client open it and emails them this.</p>':'')+'<div class="email-paper" id="emailPreview"></div>'+
+ '<div class="invoice-step-bar email-bar"><button type="button" class="btn" id="emailSend">'+sendLabel+'</button><button type="button" class="btn alt" id="emailBack">Back</button></div>');
  showEmailPreview($('emailPreview'),mail.html);
  let requestId=uid();const button=$('emailSend');
  $('emailBack').onclick=done;
  button.onclick=async()=>{
   button.disabled=true;button.textContent='Sending…';
+  let shared=false;
   try{
+   if(share&&state.invoices.find(x=>x.id===id)?.status==='draft'){
+    try{await update('invoices',id,{status:'sent'})}catch(err){throw Object.assign(Error('Could not share it, so nothing was sent: '+err.message),{answered:true})}
+   }
+   shared=share;
    const sent=await callGarnishedEmail({kind,invoice_id:id,recipient:to,request_id:requestId,...(payment?{payment_id:payment}:{})});
    state.garnished_email_log=[{invoice_id:id,payment_id:payment||null,kind,test:false,status:'sent',created_at:now()},...(state.garnished_email_log||[])];
-   toast('Sent to '+sent.recipient);if(view==='invoices')render();if($('emailSend')===button&&$('modal').classList.contains('open'))done();
-  }catch(err){if(err.answered)requestId=uid();button.disabled=false;button.textContent='Send Email';toast(err.answered?err.message:'No answer from the server. Tap Send again to check; it won’t send twice.')}
+   toast((share?'Shared and sent to ':'Sent to ')+sent.recipient);if(view==='invoices')render();if($('emailSend')===button&&$('modal').classList.contains('open'))done();
+  }catch(err){if(err.answered)requestId=uid();button.disabled=false;button.textContent=shared?'Send Email':sendLabel;toast(err.answered?(shared?'It’s shared now. ':'')+err.message:'No answer from the server. Tap Send again to check; it won’t send twice.')}
  };
 }
 function previewInvoice(id){

@@ -114,7 +114,7 @@ s=await sendEmail({},{},500);assert.equal(s.status,502);assert(!s.error.includes
 const why=(kind,o={})=>shared.garnishedEmailBlocked(kind,{business:{timezone:'America/Chicago'},customer:{email:'x@example.invalid'},items:[{quantity:1,unit_price:100}],payments:o.paid?[{amount:o.paid}]:[],approval:o.approved?{}:null,
  invoice:{document_type:o.type||'quote',status:o.status||'sent',expires_on:o.expires||null}});
 const memphis=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago'}).format(new Date());
-for(const [kind,o,blocked] of [['quote_reminder',{},0],['quote_reminder',{expires:memphis},0],['quote_reminder',{expires:'2020-01-01'},1],['quote_ready',{expires:'2020-01-01'},1],['quote_reminder',{approved:1},1],['quote_reminder',{type:'invoice'},1],['quote_reminder',{status:'draft'},1],
+for(const [kind,o,blocked] of [['invoice_ready',{},1],['quote_reminder',{},0],['quote_reminder',{expires:memphis},0],['quote_reminder',{expires:'2020-01-01'},1],['quote_ready',{expires:'2020-01-01'},1],['quote_reminder',{approved:1},1],['quote_reminder',{type:'invoice'},1],['quote_reminder',{status:'draft'},1],
  ['deposit_reminder',{},1],['deposit_reminder',{approved:1},0],['deposit_reminder',{type:'invoice'},0],['deposit_reminder',{type:'invoice',paid:20},0],['deposit_reminder',{type:'invoice',paid:50},1],['deposit_reminder',{type:'invoice',status:'void'},1],
  ['balance_reminder',{type:'invoice',paid:50},0],['balance_reminder',{type:'invoice',paid:100},1]])assert.equal(Boolean(why(kind,o)),Boolean(blocked),JSON.stringify([kind,o,why(kind,o)]));
 s=await sendEmail({invoices:null});assert.equal(s.status,404);

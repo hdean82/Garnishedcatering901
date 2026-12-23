@@ -189,7 +189,7 @@ def check_branding(page, viewport):
     # Email wording: unknown fill-ins are refused, tests carry the draft, Reset removes the saved row.
     page.evaluate("view='emails';render()")
     fits("Emails")
-    expect(page.locator("[data-email-edit]")).to_have_count(14)
+    expect(page.locator("[data-email-edit]")).to_have_count(15)
     page.locator("[data-email-edit=quote_ready]").click()
     fits("Email editor")
     page.locator("#emailSubject").fill("Hello {Frist Name}")
@@ -307,6 +307,27 @@ def check_money(page, viewport):
     # Half of $500.01 is $250.01 rounded up; $100 is already in.
     expect(rows.filter(has_text="Deposit Dee")).to_contain_text("$150.01")
     expect(page.locator("#moneySum")).to_contain_text("$650.01")
+    # A draft is shared and emailed in one step, after a look at the email.
+    page.evaluate("window.keep=[state.invoices.find(x=>x.id==='d1'),state.garnished_email_log].map(x=>structuredClone(x));openInvoice('d1')")
+    before = len(calls)
+    expect(page.locator("#shareAndEmail")).to_have_text("Share & Email Quote")
+    page.evaluate("state.customers.find(x=>x.id==='c-d1').email=''")
+    page.locator("#shareAndEmail").click()
+    expect(page.locator("#toast")).to_contain_text("Add the customer’s email first")
+    page.evaluate("state.customers.find(x=>x.id==='c-d1').email='d1@example.invalid'")
+    page.locator("#shareAndEmail").click()
+    expect(page.locator("#emailSend")).to_have_text("Share & Send")
+    fits("Share and email"); shot("share")
+    assert len(calls) == before, "Looking at the email must not share or send"
+    page.locator("#emailSend").click()
+    expect(page.locator("#toast")).to_have_text("Shared and sent to d1@example.invalid")
+    patch, mail = calls[-2:]
+    assert patch[0] == "PATCH" and patch[2] == {"status": "sent"} and mail[2]["kind"] == "quote_ready", calls[-2:]
+    expect(page.locator("#invoiceRemind")).to_have_text("Send Reminder")
+    # Shared but never emailed: the next button is the first email, not a reminder.
+    page.evaluate("state.garnished_email_log=[];openInvoice('d1')")
+    expect(page.locator(".invoice-command-bar #invoiceRemind")).to_have_text("Email Quote")
+    page.evaluate("closeModal();Object.assign(state.invoices.find(x=>x.id==='d1'),window.keep[0]);state.garnished_email_log=window.keep[1];render()")
     # Tab labels stay inside their boxes.
     assert page.evaluate("[...document.querySelectorAll('.money-tabs button')].every(b=>b.scrollWidth<=b.clientWidth+1)")
     fits("Deposit Due"); shot("deposit")
@@ -745,7 +766,7 @@ with sync_playwright() as playwright:
             expect(page.locator(".invoice-search-row:visible")).to_have_count(1)
             # Tapping anywhere on the row opens it, and a draft offers sharing up front.
             page.locator(".invoice-search-row:visible .doc-title strong").click(force=True)
-            expect(page.locator(".invoice-command-bar #publishClientInvoice")).to_be_visible()
+            expect(page.locator(".invoice-command-bar #shareAndEmail")).to_be_visible()
             page.locator("#invoiceActions").click()
             page.locator("#printInvoice").click()
             expect(page.locator("#modalTitle")).to_have_text("Quote Preview")

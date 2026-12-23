@@ -14,6 +14,7 @@
 - Existing client portal: `https://garnishedcatering.com/?client=1`.
 - Invoices and quotes marked customer-visible are displayed only to clients with `garnished_client_access` to the matching customer.
 - Owner action in the invoice preview or Team Studio → Client reviews: **Email client portal link**. Explicit confirmation is required. Sends an invitation email referencing the shared quote or invoice; the link opens the client's secure portal on the Quotes & Invoices tab.
+- On a draft, the owner taps **Share & Email**, looks over the Quote Ready or Invoice Ready email, then taps Share & Send. It becomes visible first, then the email goes out. If the email fails it stays shared, and Email Quote is the next button. More has Share Without Email. Managers can only share.
 - No emails are sent merely by creating/editing an invoice, saving a reply, or changing a quote.
 - New or pending client invitations follow existing security and spam limits; a pending invitation may require the owner to copy the existing link from Team access.
 
