@@ -91,6 +91,9 @@ def run(browser, width):
         if u.path == '/rest/v1/garnished_client_review_messages' and req.method=='POST' and role=='customer':
             client_messages.append({'created_at':datetime.now(timezone.utc).isoformat(),**req.post_data_json})
             return respond(client_messages,201)
+        if u.path == '/functions/v1/garnished-message-email' and req.method=='POST' and role=='customer':
+            assert req.post_data_json == {'message_id':client_messages[-1]['id']}
+            return respond({'sent':True})
         if u.path == '/functions/v1/garnished-quote-link' and req.method=='POST' and role=='customer':
             assert req.post_data_json == {'action':'approve_account','invoice_id':'qa-quote','accept':True,'seen':'v1'}
             quote['approval'] = {'approved_at':datetime.now(timezone.utc).isoformat(),'terms_snapshot':'Fictional terms.'}

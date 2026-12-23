@@ -1290,8 +1290,8 @@ async function load(){
    if(view==='inquiries'){paintInquiryInbox();refreshClientMessageBell()}else render();
   };
   await Promise.all([inbox,core()]);
-  // The approval alert's button lands on that order, once.
-  if(!openedFromLink&&studioCoreStatus==='ready'){openedFromLink=true;if(ROUTE_PARAMS.get('invoice'))openInvoice(ROUTE_PARAMS.get('invoice'))}
+  // The button in an approval or message alert lands on that order, once.
+  if(!openedFromLink&&studioCoreStatus==='ready'){openedFromLink=true;if(ROUTE_PARAMS.get('invoice'))openInvoice(ROUTE_PARAMS.get('invoice'));else if(ROUTE_PARAMS.get('reply'))openTeamReview(ROUTE_PARAMS.get('reply'))}
  }catch(err){
   if(!sameUser())return;
   studioCoreStatus='failed';
@@ -3405,6 +3405,9 @@ const GARNISHED_EMAILS={
  daily_reminder:{name:'Daily Reminder',when:'auto',subject:'Garnished Catering: Today’s Tasks and Unpaid Invoices',button:'Open the Studio',
   message:'Here’s what needs attention today, {Today}.',note:'Check payment status before following up with customers.',
   fields:['Today','Tasks Due','Invoices Due'],facts:['Tasks Due','Invoices Due']},
+ new_message:{name:'New Message',when:'auto',subject:'A New Message from {Business}',button:'Read and Reply',
+  message:'Hi {First Name},\n\nYou have a new message about your order:\n\n{Message}\n\nUse the button to write back.',
+  fields:['First Name','Number','Message'],facts:['Number']},
  client_invite:{name:'Client Invite',when:'invite',subject:'Your Garnished Catering {Document}',button:'Open My Account',
   message:'We’re glad you’re here! You can find your {Document} in your own private account. Take a look when you have a moment. If there’s a dish you’d like to swap or a detail we missed, leave us a message there.',
   note:'This private invitation expires in seven days. Check Spam or Junk if you don’t see our emails.',fields:['First Name','Document'],facts:[]},
@@ -3446,7 +3449,7 @@ const GARNISHED_EMAILS={
   fields:['First Name','Event','Event Date'],facts:[]}
 };
 // Made-up order for previews and tests.
-const GARNISHED_SAMPLE={'First Name':'Maya',Event:'Brooks Family Reunion','Event Date':'Sat, Feb 20, 2027','Event Time':'5:00 PM',Guests:'45',Location:'Sample Hall, 200 Example Ave',Number:'Quote 1058',Total:'$1,418.79',Deposit:'$709.40',Paid:'$709.40',Balance:'$709.39','Due Date':'Sat, Feb 13, 2027',Payment:'$709.40','Payment Date':'Tue, Dec 22, 2026','Paid By':'Venmo','Receipt Number':'1058-1','Good Through':'Tue, Jan 5, 2027','Deposit Left':'$709.40',Document:'quote 1058',Today:'Tuesday, December 22','Tasks Due':'2','Invoices Due':'1'};
+const GARNISHED_SAMPLE={'First Name':'Maya',Event:'Brooks Family Reunion','Event Date':'Sat, Feb 20, 2027','Event Time':'5:00 PM',Guests:'45',Location:'Sample Hall, 200 Example Ave',Number:'Quote 1058',Total:'$1,418.79',Deposit:'$709.40',Paid:'$709.40',Balance:'$709.39','Due Date':'Sat, Feb 13, 2027',Payment:'$709.40','Payment Date':'Tue, Dec 22, 2026','Paid By':'Venmo','Receipt Number':'1058-1','Good Through':'Tue, Jan 5, 2027','Deposit Left':'$709.40',Document:'quote 1058',Message:'Yes, we can swap the vegetables for salad. The price stays the same.',Today:'Tuesday, December 22','Tasks Due':'2','Invoices Due':'1'};
 const GARNISHED_FACT_LABELS={Number:'Order','Tasks Due':'Tasks due or overdue','Invoices Due':'Unpaid invoices due today or earlier','Event Date':'Date','Event Time':'Time',Deposit:'50% deposit','Deposit Left':'Left to hold your date','Good Through':'Good through','Receipt Number':'Receipt',Balance:'Balance','Due Date':'Balance due by',Paid:'Total paid',Payment:'This payment','Payment Date':'Received','Paid By':'Paid by'};
 const GARNISHED_BLANKS={'First Name':'there',Event:'your event','Event Date':'a date to be set',Business:'Garnished Catering',Phone:'(901) 482-3096',Document:'quotes and invoices'};
 const GARNISHED_FONTS={soft:"Cormorant,Georgia,'Times New Roman',serif",bookish:"'Libre Baskerville',Baskerville,Georgia,serif",modern:"Montserrat,Helvetica,Arial,sans-serif"};
@@ -3891,16 +3894,17 @@ function openTeamReview(id){
  const approval=(state.garnished_client_approvals||[]).find(x=>x.invoice_id===id);
  const customer=state.customers.find(x=>x.id===invoice.customer_id);
  const mayManage=activeBusiness?.owner_id===session?.user?.id||(state.business_members||[]).some(m=>m.user_id===session?.user?.id&&m.role==='manager');
+ const willEmail=Boolean(String(customer?.email||'').trim())&&['sent','partial','paid','overdue'].includes(invoice.status);
  openModal('Client Messages · '+invoice.invoice_number,
   '<p class="small"><strong>'+esc(person(invoice.customer_id))+'</strong> · '+esc(displayStatus(invoice.status))+
   ' · '+(approval?'Approved '+new Date(approval.approved_at).toLocaleString()+(approval.invoice_snapshot?.approved_name?' by '+esc(approval.invoice_snapshot.approved_name):''):replacedApproval(id)?'Waiting for a new approval':'Approval not recorded')+'</p>'+
   '<h2>Conversation</h2>'+
   (messages.length?messages.map(x=>'<div class="item"><div><strong>'+esc(x.author_role==='team'?'Garnished Team':'Customer')+'</strong><div class="muted">'+new Date(x.created_at).toLocaleString()+'</div><p style="white-space:pre-wrap">'+esc(x.body)+'</p></div></div>').join(''):'<p class="small">No messages yet.</p>')+
   (mayManage?'<form id="teamReviewReply"><label for="teamReviewMessage">Reply to Client</label><textarea id="teamReviewMessage" maxlength="2000" required rows="3"></textarea>'+
-  '<div class="actions"><button class="btn" type="submit">Save Reply to Portal</button>'+
+  '<div class="actions"><button class="btn" type="submit">'+(willEmail?'Send Reply':'Save Reply')+'</button>'+
   (activeBusiness?.owner_id===session?.user?.id&&customer?.email&&invoice.status!=='draft'?'<button class="btn alt" id="reviewEmailInvite" type="button">Email Client Portal Invitation</button>':'')+
   '<button class="btn alt" id="reviewOpenInvoice" type="button">Open Invoice</button></div></form>':'')+
-  '<p class="small">Replies appear in the client portal. Saving a reply does not send an email.</p>');
+  '<p class="small">'+(willEmail?'Your reply is emailed to '+esc(customer.email)+' with a link to write back.':'No email is sent. '+(customer?.email?'Share this order with the client first.':'Add the customer’s email first.'))+'</p>');
  markClientThreadRead(id);
  if($('reviewOpenInvoice'))$('reviewOpenInvoice').onclick=()=>openInvoice(id);
  if($('reviewEmailInvite'))$('reviewEmailInvite').onclick=()=>emailInvoicePortalInvite(id);
@@ -3908,8 +3912,11 @@ function openTeamReview(id){
   e.preventDefault();const body=$('teamReviewMessage').value.trim();if(!body||body.length>2000)return toast('Enter a message of up to 2,000 characters');
   const btn=e.target.querySelector('button[type="submit"]');btn.disabled=true;
   try{
-   await req('/rest/v1/garnished_client_review_messages','POST',{business_id:businessId,invoice_id:id,customer_id:invoice.customer_id,author_user_id:session.user.id,author_role:'team',body});
-   await load();openTeamReview(id);toast('Reply saved to client portal');
+   const messageId=uid();
+   await req('/rest/v1/garnished_client_review_messages','POST',{id:messageId,business_id:businessId,invoice_id:id,customer_id:invoice.customer_id,author_user_id:session.user.id,author_role:'team',body});
+   let note='Reply saved. No email was sent.';
+   if(willEmail)try{const out=await emailSavedMessage(messageId);note=out.sent?'Reply sent to '+out.recipient:'Reply saved. '+(out.reason||'No email was sent')+'.'}catch(err){note='Reply saved for the client to see, but the email may not have gone out.'}
+   await load();openTeamReview(id);toast(note);
   }catch(err){btn.disabled=false;toast('Could not save reply: '+err.message)}
  };
 }
@@ -3965,6 +3972,14 @@ function clientReviewActionButtons(i){
 }
 // Unsent messages survive Refresh, Approve and switching tabs.
 const clientDrafts=new Map();
+// The message is already saved. This only emails the other side about it, once.
+async function emailSavedMessage(id){
+ const send=()=>fetch(SUPABASE_API_URL+'/functions/v1/garnished-message-email',{method:'POST',headers:authHeader(),body:JSON.stringify({message_id:id}),signal:AbortSignal.timeout(20000)});
+ let r=await send();if(r.status===401&&session?.refresh_token&&await refreshSession())r=await send();
+ const out=await r.json().catch(()=>({}));
+ if(!r.ok)throw Error(out.error||'The email didn’t go out');
+ return out;
+}
 async function postClientReviewMessage(event){
  event.preventDefault();
  const form=event.currentTarget,id=form.getAttribute('data-client-message');
@@ -3974,9 +3989,9 @@ async function postClientReviewMessage(event){
  const button=form.querySelector('button[type="submit"]');button.disabled=true;
  try{
   if(QUOTE_CODE)await quoteLink('message',{body:textValue});
-  else await req('/rest/v1/garnished_client_review_messages','POST',{business_id:found.business_id,customer_id:found.customer_id,invoice_id:found.id,author_user_id:session.user.id,author_role:'client',body:textValue});
+  else{const messageId=uid();await req('/rest/v1/garnished_client_review_messages','POST',{id:messageId,business_id:found.business_id,customer_id:found.customer_id,invoice_id:found.id,author_user_id:session.user.id,author_role:'client',body:textValue});await emailSavedMessage(messageId).catch(()=>{})}
   clientDrafts.delete(id);form.querySelector('textarea').value='';
-  await loadClientPortal();toast('Your message was saved for the Garnished team');
+  await loadClientPortal();toast('Message sent to Garnished');
  }catch(err){button.disabled=false;toast('Message could not be saved: '+err.message)}
 }
 async function approveClientInvoice(id){

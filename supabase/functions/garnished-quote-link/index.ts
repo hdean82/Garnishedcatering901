@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
-import { garnishedEmail, garnishedEmailBlocked, garnishedEmailValues, loadGarnishedEmail } from "../_shared/garnished-email.js";
+import { alertGarnishedMessage, garnishedEmail, garnishedEmailBlocked, garnishedEmailValues, loadGarnishedEmail } from "../_shared/garnished-email.js";
 // A client's private quote link: no sign-in. The link code shows one quote or invoice; approving also needs the code printed in their quote email.
 // Signed-in clients approve here too (approve_account), so both ways send the same two emails.
 const ORIGINS=new Set(["https://garnishedcatering.com","https://www.garnishedcatering.com","https://garnishedcatering901.garnishedcatering.workers.dev"]);
@@ -156,8 +156,15 @@ Deno.serve(async (req:Request)=>{
   const {count,error}=await db.from("garnished_client_review_messages").select("id",{count:"exact",head:true}).eq("invoice_id",link.invoice_id).eq("author_user_id",link.id).gte("created_at",new Date(Date.now()-86400000).toISOString());
   if(error)return reply({error:"Couldn’t save your message. Try again."},503);
   if((count||0)>=10)return reply({error:"Too many messages today. Please call Garnished."},429);
-  const saved=await db.from("garnished_client_review_messages").insert({business_id:a.business_id,invoice_id:link.invoice_id,customer_id:a.customer_id,author_user_id:link.id,author_role:"client",body});
-  if(saved.error)return reply({error:"Couldn’t save your message. Try again."},503);
+  const saved=await db.from("garnished_client_review_messages").insert({business_id:a.business_id,invoice_id:link.invoice_id,customer_id:a.customer_id,author_user_id:link.id,author_role:"client",body}).select("id").single();
+  if(saved.error||!saved.data)return reply({error:"Couldn’t save your message. Try again."},503);
+  const work=(async()=>{
+   const [inv,c]=await Promise.all([db.from("invoices").select("invoice_number,document_type").eq("id",link.invoice_id).maybeSingle(),db.from("customers").select("name").eq("id",a.customer_id).maybeSingle()]);
+   if(!inv.data)throw Error("Message alert: could not read the order");
+   await alertGarnishedMessage({db,fetch,key:Deno.env.get("RESEND_API_KEY"),from:Deno.env.get("GARNISHED_FROM_EMAIL"),message:{id:saved.data.id,business_id:a.business_id,invoice_id:link.invoice_id,body},invoice:inv.data,name:c.data?.name,replyTo:link.recipient_email});
+  })().catch(e=>console.error(String(e?.message||"Message alert failed")));
+  const runtime=(globalThis as any).EdgeRuntime;
+  if(runtime?.waitUntil)runtime.waitUntil(work);else await work;
   return reply({saved:true});
  }
  return reply({error:"Invalid request"},400);

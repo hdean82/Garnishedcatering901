@@ -7,6 +7,9 @@ export const GARNISHED_EMAILS={
  daily_reminder:{name:'Daily Reminder',when:'auto',subject:'Garnished Catering: Today’s Tasks and Unpaid Invoices',button:'Open the Studio',
   message:'Here’s what needs attention today, {Today}.',note:'Check payment status before following up with customers.',
   fields:['Today','Tasks Due','Invoices Due'],facts:['Tasks Due','Invoices Due']},
+ new_message:{name:'New Message',when:'auto',subject:'A New Message from {Business}',button:'Read and Reply',
+  message:'Hi {First Name},\n\nYou have a new message about your order:\n\n{Message}\n\nUse the button to write back.',
+  fields:['First Name','Number','Message'],facts:['Number']},
  client_invite:{name:'Client Invite',when:'invite',subject:'Your Garnished Catering {Document}',button:'Open My Account',
   message:'We’re glad you’re here! You can find your {Document} in your own private account. Take a look when you have a moment. If there’s a dish you’d like to swap or a detail we missed, leave us a message there.',
   note:'This private invitation expires in seven days. Check Spam or Junk if you don’t see our emails.',fields:['First Name','Document'],facts:[]},
@@ -48,7 +51,7 @@ export const GARNISHED_EMAILS={
   fields:['First Name','Event','Event Date'],facts:[]}
 };
 // Made-up order for previews and tests.
-export const GARNISHED_SAMPLE={'First Name':'Maya',Event:'Brooks Family Reunion','Event Date':'Sat, Feb 20, 2027','Event Time':'5:00 PM',Guests:'45',Location:'Sample Hall, 200 Example Ave',Number:'Quote 1058',Total:'$1,418.79',Deposit:'$709.40',Paid:'$709.40',Balance:'$709.39','Due Date':'Sat, Feb 13, 2027',Payment:'$709.40','Payment Date':'Tue, Dec 22, 2026','Paid By':'Venmo','Receipt Number':'1058-1','Good Through':'Tue, Jan 5, 2027','Deposit Left':'$709.40',Document:'quote 1058',Today:'Tuesday, December 22','Tasks Due':'2','Invoices Due':'1'};
+export const GARNISHED_SAMPLE={'First Name':'Maya',Event:'Brooks Family Reunion','Event Date':'Sat, Feb 20, 2027','Event Time':'5:00 PM',Guests:'45',Location:'Sample Hall, 200 Example Ave',Number:'Quote 1058',Total:'$1,418.79',Deposit:'$709.40',Paid:'$709.40',Balance:'$709.39','Due Date':'Sat, Feb 13, 2027',Payment:'$709.40','Payment Date':'Tue, Dec 22, 2026','Paid By':'Venmo','Receipt Number':'1058-1','Good Through':'Tue, Jan 5, 2027','Deposit Left':'$709.40',Document:'quote 1058',Message:'Yes, we can swap the vegetables for salad. The price stays the same.',Today:'Tuesday, December 22','Tasks Due':'2','Invoices Due':'1'};
 const GARNISHED_FACT_LABELS={Number:'Order','Tasks Due':'Tasks due or overdue','Invoices Due':'Unpaid invoices due today or earlier','Event Date':'Date','Event Time':'Time',Deposit:'50% deposit','Deposit Left':'Left to hold your date','Good Through':'Good through','Receipt Number':'Receipt',Balance:'Balance','Due Date':'Balance due by',Paid:'Total paid',Payment:'This payment','Payment Date':'Received','Paid By':'Paid by'};
 const GARNISHED_BLANKS={'First Name':'there',Event:'your event','Event Date':'a date to be set',Business:'Garnished Catering',Phone:'(901) 482-3096',Document:'quotes and invoices'};
 export const GARNISHED_FONTS={soft:"Cormorant,Georgia,'Times New Roman',serif",bookish:"'Libre Baskerville',Baskerville,Georgia,serif",modern:"Montserrat,Helvetica,Arial,sans-serif"};
@@ -170,4 +173,16 @@ export async function loadGarnishedEmail(db,businessId,kind){
   one(()=>db.from('businesses').select('name,phone,website,timezone,accent_color,logo_url,branding').eq('id',businessId).maybeSingle()),
   one(()=>db.from('garnished_email_templates').select('subject,message,button').eq('business_id',businessId).eq('kind',kind).maybeSingle())]);
  return {business,template:template&&!garnishedEmailProblem(kind,template)?template:null};
+}
+// Tells Garnished a client wrote. The message is already saved, so a failure here never loses it.
+export async function alertGarnishedMessage({db,fetch,key,from,message,invoice,name,replyTo}){
+ const {data:owned,error}=await db.from('businesses').select('email').eq('id',message.business_id).maybeSingle();
+ if(error||!owned?.email||!key||!from)throw Error('Message alert is not configured');
+ const who=String(name||'A client').replace(/\s+/g,' ').trim(),order=(invoice.document_type==='quote'?'Quote ':'Invoice ')+invoice.invoice_number;
+ const url='https://garnishedcatering.com/?team=1&reply='+encodeURIComponent(message.invoice_id);
+ const res=await fetch('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(10000),headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':'garnished-message-'+message.id},body:JSON.stringify({from,to:[owned.email],...(replyTo?{reply_to:replyTo}:{}),
+  subject:'New Message from '+who+' About '+order,
+  text:who+' wrote about '+order+':\n\n'+message.body+'\n\nReply in the Studio: '+url,
+  html:'<div style="background:#f5f6f0;padding:24px 12px;font-family:Montserrat,Helvetica,Arial,sans-serif;color:#151712"><div style="max-width:560px;margin:auto;background:#fff;border-top:3px solid #3e552d;padding:28px"><p style="margin:0 0 20px;font-family:Georgia,serif;letter-spacing:2px">GARNISH.ED <span style="font-size:11px">CATERING &bull; 901</span></p><h1 style="margin:0 0 6px;font:400 24px Georgia,serif">New Message</h1><p style="margin:0 0 16px;font-size:15px;color:#5b6052">'+emailEsc(who)+' &middot; '+emailEsc(order)+'</p><p style="margin:0;padding:14px 16px;background:#f5f6f0;border-radius:10px;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere">'+emailEsc(message.body)+'</p><p style="margin:24px 0 0"><a href="'+url+'" style="display:block;background:#3e552d;color:#fff;padding:13px 18px;border-radius:10px;text-align:center;text-decoration:none;font-weight:600">Reply in the Studio</a></p></div></div>'})});
+ if(!res.ok)throw Error('Message alert: provider HTTP '+res.status);
 }
