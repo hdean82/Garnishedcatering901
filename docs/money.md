@@ -5,7 +5,7 @@
 - **Send Reminder** (owner only) opens the right email to look over: Quote, Deposit or Balance Reminder. Nothing sends until Send is tapped.
 - **Expiration**: `invoices.expires_on`, quotes only; blank means no limit. New quotes start at 14 days. The last day counts, in the business's time zone. The database refuses approval after that until the date is extended. An approved quote never expires.
 - **Payments**: Venmo, Zelle, Cash App or Apple Pay, with the date received. A database trigger marks a shared invoice Partially Paid or Paid. Quotes, drafts and void invoices keep their status, and older records were not changed.
-- **Receipts**: one per payment, numbered by the order payments were recorded (1058-1, 1058-2). `garnished_email_log.payment_id` notes which one was emailed.
+- **Receipts**: one per payment, numbered by the order payments were recorded (1058-1, 1058-2), with the date received and then the id breaking ties. `garnished_email_log.payment_id` notes which one was emailed.
 - **Food Groups** (Settings > Food & Prices, owner and managers): `garnished_food_groups` holds food names and categories, never prices. Prices are typed on each quote and start empty; 0 means included.
 
 Migration: `supabase/migrations/20261222220000_garnished_money.sql`.

@@ -291,7 +291,7 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
 .panel-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .item{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 0;border-top:1px solid var(--line);min-width:0}
 .panel>.item:first-child,.panel-head+.item,.panel>h2+.item,#invoiceListRows>.item:first-child{border-top:0}
-.item>div:first-child{min-width:0;overflow-wrap:anywhere}
+.item>div:first-child{min-width:0;overflow-wrap:anywhere}.nowrap{white-space:nowrap}
 .item>.btn,.item>.actions{flex:none}
 .item .btn{min-height:40px;padding:8px 15px;font-size:13px}
 .item strong{display:block;font-size:15px}
@@ -1615,13 +1615,13 @@ function reminderCenter(later=[]){
  if(requests)rows.push(row(requests+' New Quote '+(requests===1?'Request':'Requests'),'Waiting for a reply','<button class="btn alt" type="button" data-studio-tab="inquiries">Open</button>'));
  for(const t of activeClientMessageThreads().filter(t=>t.unread))rows.push(row('Message From '+person(t.invoice.customer_id),esc(t.last.body.slice(0,90)),'<button class="btn alt" type="button" data-team-review="'+esc(t.invoice.id)+'">Reply</button>'));
  for(const i of (state.invoices||[]).filter(i=>!['draft','void'].includes(i.status)&&replacedApproval(i.id)))
-  rows.push(row(person(i.customer_id)+': Waiting for a New Approval',esc((i.document_type==='quote'?'Quote ':'Invoice ')+i.invoice_number)+' · food or price changed','<button class="btn alt" type="button" data-reminder-invoice="'+esc(i.id)+'">Open</button>'));
+  rows.push(row(person(i.customer_id)+': Waiting for a New Approval',(i.document_type==='quote'?'Quote ':'Invoice ')+'<span class="nowrap">'+esc(i.invoice_number)+'</span> · food or price changed','<button class="btn alt" type="button" data-reminder-invoice="'+esc(i.id)+'">Open</button>'));
  const noDate=(state.events||[]).filter(e=>!e.event_at&&e.status!=='cancelled'),asked=noDate.filter(e=>requestedSlot(e).date).sort((a,b)=>requestedSlot(a).date.localeCompare(requestedSlot(b).date));
  for(const e of asked.slice(0,5))rows.push(row(calendarCustomerName(e)+': Not on the Calendar','Asked for '+esc(fmt(requestedSlot(e).date)),'<button class="btn alt" type="button" data-home-schedule="'+esc(e.id)+'">Add to Calendar</button>'));
  const unscheduled=noDate.length-Math.min(asked.length,5);
  if(unscheduled)rows.push(row(unscheduled+(unscheduled===1?' Order Needs':' Orders Need')+' a Date','Not on the calendar yet','<button class="btn alt" type="button" data-studio-tab="planner:calendar">Set Date</button>'));
  const unsent=isStudioOwner()?unsentReceipts():[];
- for(const u of unsent.slice(0,3))rows.push(row(person(u.invoice.customer_id)+': Receipt Not Emailed',money(u.payment.amount)+(u.payment.paid_at?' paid '+esc(shortDay(u.payment.paid_at)):'')+' · '+esc(u.invoice.invoice_number),'<button class="btn alt" type="button" data-home-receipt="'+esc(u.payment.id)+'">Email Receipt</button>'));
+ for(const u of unsent.slice(0,3))rows.push(row(person(u.invoice.customer_id)+': Receipt Not Emailed',money(u.payment.amount)+(u.payment.paid_at?' paid '+esc(shortDay(u.payment.paid_at)):'')+' · <span class="nowrap">'+esc(u.invoice.invoice_number)+'</span>','<button class="btn alt" type="button" data-home-receipt="'+esc(u.payment.id)+'">Email Receipt</button>'));
  if(unsent.length>3)rows.push(row(unsent.length-3+' More Receipts Not Emailed','Open the order to send each one','<button class="btn alt" type="button" data-studio-tab="invoices:paid">Open</button>'));
  for(const a of alerts.slice(0,10))rows.push(row(a.title,'<span'+(a.at<nowMs?' style="color:var(--alert);font-weight:600"':'')+'>'+a.kind+'</span> · '+esc(a.date?fmt(a.date):new Date(a.at).toLocaleString('en-US',{timeZone:activeBusiness?.timezone||'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+(a.detail?' · '+esc(a.detail):''),
   a.type==='task'?'<button class="btn alt" data-reminder-done="'+esc(a.id)+'">Done</button>':'<button class="btn alt" data-reminder-invoice="'+esc(a.id)+'">Open</button>'));
@@ -3469,7 +3469,7 @@ const garnishedToday=zone=>new Intl.DateTimeFormat('en-CA',{timeZone:zone||'Amer
 const garnishedQuoteExpired=(invoice,zone)=>invoice?.document_type==='quote'&&Boolean(invoice.expires_on)&&invoice.expires_on<garnishedToday(zone);
 // A receipt covers one payment. It counts payments in the order they were recorded, so its number and totals never change later.
 function garnishedReceiptFor(invoice,payments,id){
- const list=[...(payments||[])].sort((a,b)=>String(a.created_at||a.paid_at).localeCompare(String(b.created_at||b.paid_at)));
+ const list=[...(payments||[])].sort((a,b)=>String(a.created_at||a.paid_at).localeCompare(String(b.created_at||b.paid_at))||String(a.paid_at).localeCompare(String(b.paid_at))||String(a.id).localeCompare(String(b.id)));
  const at=id?list.findIndex(p=>p.id===id):list.length-1;
  return at<0?null:{payment:list[at],number:invoice.invoice_number+'-'+(at+1),payments:list.slice(0,at+1)};
 }
@@ -3834,7 +3834,7 @@ async function requestPasswordReset(){
 }
 
 function acceptClientInvite(){return acceptSavedInvite('client','garnished_client_pending_invite','client','Client account connected')}
-let clientPortalTab='invoices',clientPortalAccounts=[],clientLoadVersion=0;
+let clientPortalTab='invoices',clientPortalAccounts=[],clientLoadVersion=0,clientPortalTeamSignIn=false;
 
 function teamReviewPage(){
  const invoices=(state.invoices||[]).filter(i=>['sent','partial','paid','overdue'].includes(i.status));
@@ -3976,6 +3976,10 @@ async function loadClientPortal(){
   if(version!==clientLoadVersion)return;
   if(!res.ok)throw Error(result.error||'Unable to load client invoices');
   clientPortalAccounts=Array.isArray(result.accounts)?result.accounts:[];
+  // Only team members can read a business row, so this spots a team sign-in on the client page.
+  const team=clientPortalAccounts.length?[]:await req('/rest/v1/businesses?select=id&limit=1').catch(()=>[]);
+  if(version!==clientLoadVersion)return;
+  clientPortalTeamSignIn=Array.isArray(team)&&team.length>0;
   renderClientPortal();
  }catch(err){
   if(version!==clientLoadVersion)return;
@@ -4104,7 +4108,8 @@ function clientPortalHtml(accounts){
   const waiting=x=>x.invoice.document_type==='quote'&&clientCanApprove(x.invoice)?1:0;
   const sorted=[...all].sort((a,b)=>waiting(b)-waiting(a)||String(b.invoice.issue_date||'').localeCompare(String(a.invoice.issue_date||'')));
   html+=sorted.map((x,n)=>clientDocumentCard(x.invoice,x.index,n===0,x.account.business)).join('')||
-   '<section class="panel"><p>'+(accounts.length?'No quotes or invoices have been shared with you yet.':'No client account is linked to this email. If Garnished sent you an invitation, open that link and sign in with the email it was sent to.')+'</p></section>';
+   (!accounts.length&&clientPortalTeamSignIn?'<section class="panel"><p>You’re signed in with a team account, so there are no client quotes here. To see the client side, sign out and sign in as the client.</p><a class="btn alt" style="margin-top:12px" href="/?team=1">Back to the Studio</a></section>':
+   '<section class="panel"><p>'+(accounts.length?'No quotes or invoices have been shared with you yet.':'No client account is linked to this email. If Garnished sent you an invitation, open that link and sign in with the email it was sent to.')+'</p></section>');
  }
  return html+'<p class="garnished-client-help">Need help? Call <a href="tel:'+esc(String(business.phone||'(901) 482-3096').replace(/[^\d+]/g,''))+'">'+esc(business.phone||'(901) 482-3096')+'</a> or email <a href="mailto:'+esc(business.email||'garnishedcatering@gmail.com')+'">'+esc(business.email||'garnishedcatering@gmail.com')+'</a>.</p>';
 }
