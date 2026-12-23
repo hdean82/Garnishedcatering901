@@ -1,10 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
-// A client's private quote link: no sign-in. The link code shows one quote or invoice; approving also needs a code emailed to the client.
+// A client's private quote link: no sign-in. The link code shows one quote or invoice; approving also needs the code printed in their quote email.
 const ORIGINS=new Set(["https://garnishedcatering.com","https://www.garnishedcatering.com","https://garnishedcatering901.garnishedcatering.workers.dev"]);
 const UUID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const esc=(v:unknown)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
-const mask=(email:string)=>email.slice(0,1)+"•••••"+email.slice(email.indexOf("@"));
-const hash=async(value:string)=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)))].map(b=>b.toString(16).padStart(2,"0")).join("");
 const gone="This link no longer works. Ask Garnished for a new one.";
 Deno.serve(async (req:Request)=>{
  const origin=req.headers.get("origin")||"";
@@ -26,6 +23,9 @@ Deno.serve(async (req:Request)=>{
  const a={business_id:link.business_id,customer_id:link.customer_id};
 
  if(action==="view"){
+  // What this page is showing, so an approval is refused if it changes before they tap.
+  const seen=await db.rpc("garnished_quote_fingerprint",{p_invoice_id:link.invoice_id});
+  if(seen.error)return reply({error:"Couldn’t load this. Try again."},503);
   const [c,b,inv,it,pay,msg,ap,hist]=await Promise.all([
    db.from("customers").select("name,company_name,address").eq("id",a.customer_id).eq("business_id",a.business_id).maybeSingle(),
    db.from("businesses").select("name,phone,email,client_approval_terms,pay_venmo,pay_zelle,pay_cashapp,pay_applepay,website,timezone,branding,accent_color,logo_url,cancellation_policy,invoice_footer").eq("id",a.business_id).maybeSingle(),
@@ -39,7 +39,7 @@ Deno.serve(async (req:Request)=>{
   const i=inv.data;
   const ev=i.event_id?await db.from("events").select("address,event_at,title,guest_count").eq("id",i.event_id).eq("business_id",a.business_id).maybeSingle():{data:null,error:null};
   if(ev.error)return reply({error:"Couldn’t load this. Try again."},503);
-  return reply({email:mask(link.recipient_email),accounts:[{customer:{name:c.data.name,company_name:c.data.company_name},business:b.data||{name:"Garnished Catering"},invoices:[{
+  return reply({seen:seen.data,accounts:[{customer:{name:c.data.name,company_name:c.data.company_name},business:b.data||{name:"Garnished Catering"},invoices:[{
    id:i.id,business_id:a.business_id,customer_id:a.customer_id,
    invoice_number:i.invoice_number,status:i.status,document_type:i.document_type||"invoice",issue_date:i.issue_date,due_date:i.due_date,expires_on:i.expires_on,deposit_required:i.deposit_required,
    approval_terms:b.data?.client_approval_terms||null,
@@ -52,35 +52,12 @@ Deno.serve(async (req:Request)=>{
    items:it.data||[],payments:pay.data||[]}]}]});
  }
 
- if(action==="send_code"){
-  const key=Deno.env.get("RESEND_API_KEY"),from=Deno.env.get("GARNISHED_FROM_EMAIL");
-  if(!key||!from)return reply({error:"Email isn’t set up. Call Garnished to approve."},503);
-  // Six digits without bias.
-  const pick=new Uint32Array(1);do crypto.getRandomValues(pick);while(pick[0]>=4294000000);
-  const digits=String(pick[0]%1000000).padStart(6,"0");
-  const made=await db.rpc("garnished_link_new_code",{p_code:code,p_hash:await hash(link.id+":"+digits)});
-  if(made.error)return reply({error:"Couldn’t make a code. Try again."},503);
-  if(made.data?.error)return reply({error:made.data.error},429);
-  const {data:business}=await db.from("businesses").select("name").eq("id",a.business_id).maybeSingle();
-  const name=business?.name||"Garnished Catering";
-  let ok=false;
-  try{
-   const res=await fetch("https://api.resend.com/emails",{method:"POST",signal:AbortSignal.timeout(12000),headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"garnished-code-"+made.data.code_id},body:JSON.stringify({from,to:[made.data.email],
-    subject:"Your "+name+" Approval Code",
-    text:"Your approval code is "+digits+"\n\nIt works for 15 minutes. If you didn’t ask for it, ignore this email.\n\n"+name,
-    html:'<div style="font:400 16px/1.55 Helvetica,Arial,sans-serif;color:#364238;padding:20px"><p>Your approval code is</p><p style="font-size:34px;font-weight:700;letter-spacing:8px;color:#233026;margin:8px 0 16px">'+digits+'</p><p>It works for 15 minutes. If you didn’t ask for it, ignore this email.</p><p>'+esc(name)+'</p></div>'})});
-   ok=res.ok;
-  }catch{/* Treated as not sent; the client can ask again. */}
-  if(!ok){await db.from("garnished_quote_codes").delete().eq("id",made.data.code_id);return reply({error:"The code wasn’t sent. Try again."},502)}
-  return reply({sent:true,email:mask(made.data.email)});
- }
-
  if(action==="approve"){
   const digits=String(input.digits||"").replace(/\D/g,"");
   if(digits.length!==6)return reply({error:"Type the 6-digit code from your email."},400);
   const first=String(input.first_name||"").trim().slice(0,80),last=String(input.last_name||"").trim().slice(0,80);
   if(!first||!last)return reply({error:"Type your first and last name."},400);
-  const done=await db.rpc("garnished_link_approve",{p_code:code,p_hash:await hash(link.id+":"+digits),p_name:first+" "+last});
+  const done=await db.rpc("garnished_link_approve_code",{p_code:code,p_digits:digits,p_name:first+" "+last,p_seen:String(input.seen||"")});
   if(done.error)return reply({error:"Couldn’t save your approval. Try again."},503);
   if(done.data?.error)return reply({error:done.data.error,changed:Boolean(done.data.changed)},400);
   return reply({approved:true});

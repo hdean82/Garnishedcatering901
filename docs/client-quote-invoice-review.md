@@ -34,8 +34,9 @@
 
 ## Private quote links (no account needed)
 - Every quote and invoice email links to `/?client=1&quote=CODE`, which opens that one order without signing in.
-- Approving needs first and last name, the terms box, and a 6-digit code emailed to the customer. The code lasts 15 minutes, allows 5 tries, and can be sent 5 times an hour and 10 a day.
-- An approval is refused if food, price or terms changed after the code was sent.
+- The quote email also prints a 6-digit approval code. Approving needs first and last name, that code and the terms box. There is no second email.
+- The code stays the same for that order and recipient. Ten wrong tries lock it until the email is sent again. Anyone the email is forwarded to has both the link and the code.
+- An approval is refused if food, price or terms changed after the page was opened.
 - A link works while the quote is good plus 30 days, or 90 days after it was last emailed. The owner can turn it off under More. It also stops if the customer's email changes.
 - Accounts are optional and still work.
-- Release order: migration `20261223220000_garnished_quote_links.sql`, functions `garnished-quote-link` (no JWT check) and `send-garnished-email`, then the website.
+- Release order: migrations `20261223220000_garnished_quote_links.sql` and `20261223230000_garnished_code_in_email.sql`, functions `garnished-quote-link` (no JWT check) and `send-garnished-email`, then the website.

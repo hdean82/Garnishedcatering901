@@ -95,6 +95,9 @@ const sendEmail=async(over={},input={},ok=200)=>{
 let s=await sendEmail();
 assert.equal(s.status,200);assert.deepEqual(s.sent[0].to,['maya@example.invalid']);assert.equal(s.sent[0].reply_to,'team@example.invalid');
 assert(s.sent[0].text.startsWith('Hi Maya,')&&s.sent[0].text.includes('Total: $100.00')&&s.sent[0].text.includes('50% deposit: $50.00')&&s.sent[0].text.includes('quote=private-code'));
+assert(!s.sent[0].text.includes('Approval Code'));
+s=await sendEmail({garnished_quote_links:{id:'q',code:'kept-code',approval_code:'482915'}});assert(s.sent[0].text.includes('Your Approval Code: 482915')&&s.sent[0].html.includes('482915'));
+s=await sendEmail();
 assert.equal(s.writes.find(w=>w[0]==='garnished_email_log')[1],'insert');assert.equal(s.writes.at(-1)[2].status,'sent');
 // A client with a link already keeps it, and nobody gets a sign-up invitation.
 s=await sendEmail({garnished_quote_links:{id:'q',code:'kept-code'}});assert(s.sent[0].text.includes('?client=1&quote=kept-code')&&!s.sent[0].text.includes('invite=')&&!s.writes.some(w=>w[0]==='garnished_quote_links'&&w[1]==='insert'));
