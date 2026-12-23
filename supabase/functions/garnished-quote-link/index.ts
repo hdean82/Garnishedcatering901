@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
 import { garnishedEmail, garnishedEmailBlocked, garnishedEmailValues, loadGarnishedEmail } from "../_shared/garnished-email.js";
 // A client's private quote link: no sign-in. The link code shows one quote or invoice; approving also needs the code printed in their quote email.
+// Signed-in clients approve here too (approve_account), so both ways send the same two emails.
 const ORIGINS=new Set(["https://garnishedcatering.com","https://www.garnishedcatering.com","https://garnishedcatering901.garnishedcatering.workers.dev"]);
 const UUID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const gone="This link no longer works. Ask Garnished for a new one.";
@@ -46,7 +47,9 @@ async function thankClient(db:any,link:any,approvalId:string){
  // Same rules as the Send button: nothing if the event passed or the deposit is already in.
  if(garnishedEmailBlocked("approved",rows))return;
  const to=link.recipient_email;
- const mail=garnishedEmail("approved",template,business,garnishedEmailValues(rows),{url:SITE+"/?client=1&quote="+encodeURIComponent(link.code),note:"This private link is just for you. Please don’t forward it."});
+ // A signed-in client has no private link; theirs opens their account.
+ const open=link.code?{url:SITE+"/?client=1&quote="+encodeURIComponent(link.code),note:"This private link is just for you. Please don’t forward it."}:{url:SITE+"/?client=1&show=invoices"};
+ const mail=garnishedEmail("approved",template,business,garnishedEmailValues(rows),open);
  const {data:log,error}=await db.from("garnished_email_log").insert({business_id:link.business_id,kind:"approved",invoice_id:invoice.id,customer_id:link.customer_id,recipient:to,subject:mail.subject,request_id:approvalId}).select("id").single();
  if(error?.code==="23505")return;
  if(error||!log)throw Error("Order Approved email: could not record it, so nothing was sent");
@@ -59,6 +62,13 @@ async function thankClient(db:any,link:any,approvalId:string){
  await db.from("garnished_email_log").update({status,provider_id:provider}).eq("id",log.id);
  if(status!=="sent")throw Error("Order Approved email: "+status);
 }
+// Both emails follow a saved approval. A failure here never undoes it.
+async function sendApprovalEmails(db:any,link:any,name:string,approvalId:string){
+ const failed=(e:any)=>console.error(String(e?.message||"Approval email failed"));
+ const work=Promise.all([alertGarnished(db,link,name).catch(failed),thankClient(db,link,approvalId).catch(failed)]);
+ const runtime=(globalThis as any).EdgeRuntime;
+ if(runtime?.waitUntil)runtime.waitUntil(work);else await work;
+}
 Deno.serve(async (req:Request)=>{
  const origin=req.headers.get("origin")||"";
  const headers={"Access-Control-Allow-Origin":ORIGINS.has(origin)?origin:"https://garnishedcatering.com","Access-Control-Allow-Headers":"authorization,apikey,content-type","Access-Control-Allow-Methods":"POST,OPTIONS","Content-Type":"application/json","Vary":"Origin","Cache-Control":"no-store"};
@@ -70,8 +80,26 @@ Deno.serve(async (req:Request)=>{
  if(!url||!service)return reply({error:"This page isn’t available right now"},503);
  let input:any;try{input=await req.json()}catch{return reply({error:"Invalid request"},400)}
  const action=String(input?.action||""),code=String(input?.code||"");
- if(!UUID.test(code))return reply({error:gone},404);
  const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+
+ if(action==="approve_account"){
+  const token=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,""),id=String(input.invoice_id||"");
+  const {data:auth,error:authError}=await db.auth.getUser(token);
+  if(authError||!auth?.user?.email)return reply({error:"Sign in again to approve"},401);
+  if(!UUID.test(id)||input.accept!==true)return reply({error:"Invalid request"},400);
+  // Saved as the client themselves, so the database applies the same access checks as before.
+  const asClient=createClient(url,Deno.env.get("SUPABASE_ANON_KEY")||"",{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:"Bearer "+token}}});
+  const done=await asClient.rpc("garnished_approve_invoice",{p_invoice_id:id,p_accept:true});
+  if(done.error)return reply({error:done.error.code==="P0001"?done.error.message:"Couldn’t save your approval. Try again."},done.error.code==="P0001"?400:503);
+  if(!done.data?.approved)return reply({error:"Approval was not confirmed"},503);
+  const inv=await db.from("invoices").select("business_id,customer_id").eq("id",id).maybeSingle();
+  if(inv.data){
+   const c=await db.from("customers").select("name").eq("id",inv.data.customer_id).eq("business_id",inv.data.business_id).maybeSingle();
+   await sendApprovalEmails(db,{business_id:inv.data.business_id,customer_id:inv.data.customer_id,invoice_id:id,recipient_email:auth.user.email.toLowerCase()},String(c.data?.name||auth.user.email),String(done.data.approval_id||""));
+  }else console.error("Approval emails: could not read the order");
+  return reply({approved:true});
+ }
+ if(!UUID.test(code))return reply({error:gone},404);
  const found=await db.rpc("garnished_quote_link",{p_code:code});
  if(found.error)return reply({error:"This page isn’t available right now"},503);
  const link=found.data?.[0];
@@ -116,10 +144,7 @@ Deno.serve(async (req:Request)=>{
   const done=await db.rpc("garnished_link_approve_code",{p_code:code,p_digits:digits,p_name:first+" "+last,p_seen:String(input.seen||"")});
   if(done.error)return reply({error:"Couldn’t save your approval. Try again."},503);
   if(done.data?.error)return reply({error:done.data.error,changed:Boolean(done.data.changed)},400);
-  const failed=(e:any)=>console.error(String(e?.message||"Approval email failed"));
-  const work=Promise.all([alertGarnished(db,link,first+" "+last).catch(failed),thankClient(db,link,String(done.data?.approval_id||"")).catch(failed)]);
-  const runtime=(globalThis as any).EdgeRuntime;
-  if(runtime?.waitUntil)runtime.waitUntil(work);else await work;
+  await sendApprovalEmails(db,link,first+" "+last,String(done.data?.approval_id||""));
   return reply({approved:true});
  }
 

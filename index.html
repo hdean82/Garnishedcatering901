@@ -3746,7 +3746,7 @@ function emailsPage(){
  return header('Settings')+studioTabs('settings')+'<div id="emailList">'+EMAIL_GROUPS.map(([when,title])=>'<div class="panel"><h2>'+title+'</h2>'+
  (when==='tap'?'<p class="small">Use Send Reminder or Email the Receipt, or open a quote or invoice and tap More, then Send an Email.</p>':'')+
  Object.entries(GARNISHED_EMAILS).filter(([,e])=>e.when===when).map(([kind,e])=>{const saved=savedEmail(kind);
-  return '<div class="item"><div><strong>'+e.name+'</strong><div class="muted">'+esc((saved||e).subject)+'</div>'+(kind==='approved'?'<div class="muted">Also sends by itself when a client approves from their link.</div>':'')+'</div>'+(saved?'<span class="pill">Edited</span>':'')+'<button type="button" class="btn alt" data-email-edit="'+kind+'" aria-label="'+(isStudioOwner()?'Edit ':'View ')+e.name+'">'+(isStudioOwner()?'Edit':'View')+'</button></div>'}).join('')+'</div>').join('')+'</div>';
+  return '<div class="item"><div><strong>'+e.name+'</strong><div class="muted">'+esc((saved||e).subject)+'</div>'+(kind==='approved'?'<div class="muted">Also sends by itself when a client approves.</div>':'')+'</div>'+(saved?'<span class="pill">Edited</span>':'')+'<button type="button" class="btn alt" data-email-edit="'+kind+'" aria-label="'+(isStudioOwner()?'Edit ':'View ')+e.name+'">'+(isStudioOwner()?'Edit':'View')+'</button></div>'}).join('')+'</div>').join('')+'</div>';
 }
 async function callGarnishedEmail(body){
  const send=()=>fetch(SUPABASE_API_URL+'/functions/v1/send-garnished-email',{method:'POST',headers:authHeader(),body:JSON.stringify({business_id:businessId,...body})});
@@ -3960,7 +3960,10 @@ async function approveClientInvoice(id){
  if(!confirm('Approve '+(invoice.document_type==='quote'?'quote ':'invoice ')+invoice.invoice_number+' and accept the displayed terms? Your approval and a copy of these details will be saved.'))return;
  const btn=document.querySelector('[data-client-approve="'+id+'"]');if(btn)btn.disabled=true;
  try{
-  const result=await req('/rest/v1/rpc/garnished_approve_invoice','POST',{p_invoice_id:id,p_accept:true});
+  const send=()=>fetch(SUPABASE_API_URL+'/functions/v1/garnished-quote-link',{method:'POST',headers:authHeader(),body:JSON.stringify({action:'approve_account',invoice_id:id,accept:true})});
+  let res=await send();if(res.status===401&&session?.refresh_token&&await refreshSession())res=await send();
+  const result=await res.json().catch(()=>({}));
+  if(!res.ok)throw Error(result.error||'Approval isn’t available right now');
   if(!result?.approved)throw Error('Approval was not confirmed');
   await loadClientPortal();toast('Approval recorded');
  }catch(err){if(btn)btn.disabled=false;toast('Could not approve: '+err.message)}
