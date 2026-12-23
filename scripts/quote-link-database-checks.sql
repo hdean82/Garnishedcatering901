@@ -31,3 +31,16 @@ do $$begin begin perform public.garnished_record_approval('aaaaaaaa-0000-4000-80
  begin perform public.garnished_link_approve_code(gen_random_uuid(),'x','x','x'); raise exception 'open to users'; exception when insufficient_privilege then null; end;
  begin perform approval_code from public.garnished_quote_links; raise exception 'link code readable'; exception when insufficient_privilege then null; end; end$$;
 reset role;
+-- A signed-in client can't approve something that changed after their page loaded.
+insert into public.invoices(id,business_id,customer_id,invoice_number,status,document_type) values('aaaaaaaa-0000-4000-8000-000000000005',:biz,'aaaaaaaa-0000-4000-8000-000000000002','L2','sent','quote');
+insert into public.invoice_items(business_id,invoice_id,description,quantity,unit_price) values(:biz,'aaaaaaaa-0000-4000-8000-000000000005','Food',1,10);
+select seen from public.garnished_quote_fingerprints(array['aaaaaaaa-0000-4000-8000-000000000005']::uuid[]) \gset
+update public.invoice_items set unit_price=20 where invoice_id='aaaaaaaa-0000-4000-8000-000000000005';
+set test.uid='aaaaaaaa-0000-4000-8000-000000000006';
+insert into auth.users(id,email,email_confirmed_at) values('aaaaaaaa-0000-4000-8000-000000000006','test@example.com',now());
+insert into public.garnished_client_access(business_id,customer_id,user_id) values(:biz,'aaaaaaaa-0000-4000-8000-000000000002','aaaaaaaa-0000-4000-8000-000000000006');
+select pg_temp.says(public.garnished_approve_invoice_seen('aaaaaaaa-0000-4000-8000-000000000005',true,:'seen'),'changed');
+select pg_temp.says(public.garnished_approve_invoice_seen('aaaaaaaa-0000-4000-8000-000000000005',true,null),'changed');
+select pg_temp.yes((select count(*)=0 from public.garnished_client_approvals where invoice_id='aaaaaaaa-0000-4000-8000-000000000005'),'nothing saved');
+select seen from public.garnished_quote_fingerprints(array['aaaaaaaa-0000-4000-8000-000000000005']::uuid[]) \gset
+select pg_temp.yes((public.garnished_approve_invoice_seen('aaaaaaaa-0000-4000-8000-000000000005',true,:'seen')->>'approved')='true','approved what was shown');

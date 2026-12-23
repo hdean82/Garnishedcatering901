@@ -87,10 +87,12 @@ Deno.serve(async (req:Request)=>{
   const {data:auth,error:authError}=await db.auth.getUser(token);
   if(authError||!auth?.user?.email)return reply({error:"Sign in again to approve"},401);
   if(!UUID.test(id)||input.accept!==true)return reply({error:"Invalid request"},400);
+  if(!input.seen)return reply({error:"Refresh this page, then approve.",changed:true},409);
   // Saved as the client themselves, so the database applies the same access checks as before.
   const asClient=createClient(url,Deno.env.get("SUPABASE_ANON_KEY")||"",{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:"Bearer "+token}}});
-  const done=await asClient.rpc("garnished_approve_invoice",{p_invoice_id:id,p_accept:true});
+  const done=await asClient.rpc("garnished_approve_invoice_seen",{p_invoice_id:id,p_accept:true,p_seen:String(input.seen)});
   if(done.error)return reply({error:done.error.code==="P0001"?done.error.message:"Couldn’t save your approval. Try again."},done.error.code==="P0001"?400:503);
+  if(done.data?.error)return reply({error:done.data.error,changed:Boolean(done.data.changed)},409);
   if(!done.data?.approved)return reply({error:"Approval was not confirmed"},503);
   const inv=await db.from("invoices").select("business_id,customer_id").eq("id",id).maybeSingle();
   if(inv.data){

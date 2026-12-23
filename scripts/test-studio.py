@@ -503,7 +503,22 @@ def check_money(page, viewport):
     expect(old.locator("[data-client-approve]")).to_have_count(0)
     expect(yes).not_to_contain_text("expired")
     expect(still.locator("[data-client-approve]")).to_have_count(1)
+    expect(still).to_contain_text("To be confirmed")
     fits("Expired quote in the client area"); shot("client")
+    # The client sees the event date and guests, and an invoice past its date says so.
+    page.evaluate("""() => {
+      const v=(id,more)=>({id,invoice_number:id,document_type:'invoice',status:'partial',issue_date:'2020-01-01',event_at:'2099-02-21T00:00:00Z',guest_count:45,approval:{approved_at:'2019-12-30T18:00:00Z',terms_snapshot:'x'},items:[{description:'Dinner',quantity:1,unit_price:10}],payments:[{amount:5}],...more});
+      clientPortalAccounts[0].invoices=[v('fine'),v('late',{event_at:'2020-02-21T00:00:00Z'}),v('later',{event_at:'2020-02-21T00:00:00Z',due_date:'2099-01-01'}),v('settled',{event_at:'2020-02-21T00:00:00Z',payments:[{amount:10}]})];
+      renderClientPortal();document.querySelectorAll('.client-invoice').forEach(x=>{x.open=true});
+    }""")
+    fine, late, later, settled = (page.locator(f"[data-client-document={x}]") for x in ("fine", "late", "later", "settled"))
+    expect(fine).to_contain_text("Fri, Feb 20, 2099 · 6:00 PM")
+    expect(fine.locator(".client-facts")).to_contain_text("45")
+    expect(late).to_contain_text("Payment Overdue")
+    expect(late).to_contain_text("This was due Feb 13, 2020.")
+    for card in (fine, later, settled):
+        expect(card).not_to_contain_text("Overdue")
+    fits("Late invoice in the client area")
     page.unroute("https://*.supabase.co/**", server)
 
 def check_fixes(page, viewport):
@@ -710,6 +725,16 @@ with sync_playwright() as playwright:
             shots = Path("qa-artifacts")
             shots.mkdir(exist_ok=True)
             page.screenshot(path=str(shots / f"home-{args.browser}-{viewport['width']}.png"), full_page=True)
+            # An approved quote moves from Quotes to Payments Due, for its deposit.
+            page.evaluate("""() => {window.keep=state;state={...state,invoices:[...state.invoices,{id:'yes',invoice_number:'2001',customer_id:'customer',document_type:'quote',status:'sent'}],
+              invoice_items:[...state.invoice_items,{invoice_id:'yes',quantity:1,unit_price:300}]};render()}""")
+            before = [path.nth(1).locator(".order-step-count").inner_text(), path.nth(3).locator(".order-step-count").inner_text()]
+            page.evaluate("state.garnished_client_approvals=[{invoice_id:'yes'}];render()")
+            after = [path.nth(1).locator(".order-step-count").inner_text(), path.nth(3).locator(".order-step-count").inner_text()]
+            assert int(after[0]) == int(before[0]) - 1 and int(after[1]) == int(before[1]) + 1, (before, after)
+            expect(page.locator("#content")).to_contain_text("Avery Ellis: Approved, Deposit Due")
+            expect(page.locator("#content")).to_contain_text("$150.00 holds the date")
+            page.evaluate("state=window.keep;render()")
             path.first.click()
             expect(page.get_by_role("heading", name="Quote Requests")).to_be_visible()
             expect(page.locator(".inquiry-next").first).to_be_visible()

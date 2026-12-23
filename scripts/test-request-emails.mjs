@@ -146,17 +146,18 @@ a=await approve({type:'invoice'});assert.equal(a.toClient.length,1);assert(a.toC
 assert.equal((await approve({paid:100})).toClient.length,0);
 assert.equal((await approve({ok:false})).status,200);
 // A signed-in client approving sends the same two emails, saved under their own sign-in.
-const account=async({user={email:'Maya@example.invalid'},error=null}={})=>{
+const account=async({user={email:'Maya@example.invalid'},error=null,seen='v1'}={})=>{
  const sent=[],asked=[];
  const rows={invoices:{id:'i',business_id:'b',customer_id:'c',invoice_number:1058,document_type:'quote',status:'sent',event_id:null,tax_amount:0,discount_amount:0},businesses:{name:'TEST Garnished (not real)',email:'team@example.invalid'},customers:{id:'c',name:'Maya Test',email:'maya@example.invalid'},invoice_items:[{quantity:1,unit_price:200}],payments:[],garnished_email_templates:null};
- const db={auth:{getUser:async()=>({data:{user}})},rpc:async(name,a)=>{asked.push([name,a]);return error?{error}:{data:{approved:true,approval_id:'a-2'}}},
+ const db={auth:{getUser:async()=>({data:{user}})},rpc:async(name,a)=>{asked.push([name,a]);if(a.p_seen!=='v1')return {data:{error:'This changed while you were looking.',changed:true}};return error?{error}:{data:{approved:true,approval_id:'a-2'}}},
   from:t=>{const c={select:()=>c,eq:()=>c,maybeSingle:async()=>({data:rows[t]}),then:f=>f({data:rows[t]}),insert:()=>({select:()=>({single:async()=>({data:{id:'log'}})})}),update:()=>({eq:async()=>({})})};return c}};
  const h=load('garnished-quote-link',{...base,...mail},db,async(u,o)=>{sent.push(JSON.parse(o.body));return {ok:true,status:200,json:async()=>({id:'m'})}});
- const res=await h(new Request('https://f.invalid',{method:'POST',headers:{origin:'https://garnishedcatering.com',authorization:'Bearer t'},body:JSON.stringify({action:'approve_account',invoice_id:'11111111-1111-1111-1111-111111111111',accept:true})}));
+ const res=await h(new Request('https://f.invalid',{method:'POST',headers:{origin:'https://garnishedcatering.com',authorization:'Bearer t'},body:JSON.stringify({action:'approve_account',invoice_id:'11111111-1111-1111-1111-111111111111',accept:true,seen})}));
  return {status:res.status,sent,asked};
 };
-let acc=await account();assert.equal(acc.status,200);assert.equal(acc.asked[0][0],'garnished_approve_invoice');assert.equal(acc.sent.length,2);
+let acc=await account();assert.equal(acc.status,200);assert.equal(acc.asked[0][0],'garnished_approve_invoice_seen');assert.equal(acc.sent.length,2);
 assert(acc.sent.some(m=>m.to[0]==='team@example.invalid'));assert(acc.sent.find(m=>m.to[0]==='maya@example.invalid').text.includes('?client=1&show=invoices'));
+for(const seen of ['old',undefined,'']){acc=await account({seen:seen===undefined?null:seen});assert.equal(acc.status,409);assert.equal(acc.sent.length,0)}
 acc=await account({user:null});assert.equal(acc.status,401);assert.equal(acc.asked.length,0);assert.equal(acc.sent.length,0);
 acc=await account({error:{code:'P0001',message:'Already approved'}});assert.equal(acc.status,400);assert.equal(acc.sent.length,0);
 console.log('Request alert, confirmation, daily reminder, email wording and tapped email checks passed');

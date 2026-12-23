@@ -36,7 +36,8 @@
 - Every quote and invoice email links to `/?client=1&quote=CODE`, which opens that one order without signing in.
 - The quote email also prints a 6-digit approval code. Approving needs first and last name, that code and the terms box. There is no second email.
 - The code stays the same for that order and recipient. Ten wrong tries lock it until the email is sent again. Anyone the email is forwarded to has both the link and the code.
-- An approval is refused if food, price or terms changed after the page was opened.
+- An approval is refused if food, price or terms changed after the page was opened, from a link or a signed-in account (`garnished_approve_invoice_seen`).
+- Clients see the event date and guest count. An unpaid invoice shows Payment Overdue after the later of its due date and 7 days before the event.
 - When a client approves through their link, the business's email address gets an alert with name, number, total and a button that opens that order in the Studio. Signed-in client accounts approve through the same function (`approve_account`) and send the same alert.
 - Approving a quote or invoice, from the link or a signed-in account, also emails the client the saved "Order Approved" email, once per approval (the approval id is the email log request id). Not sent after the event, or when the deposit is already in.
 - A link works while the quote is good plus 30 days, or 90 days after it was last emailed. The owner can turn it off under More. It also stops if the customer's email changes.

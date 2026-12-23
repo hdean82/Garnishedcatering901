@@ -1621,6 +1621,9 @@ function reminderCenter(later=[]){
  for(const t of activeClientMessageThreads().filter(t=>t.unread))rows.push(row('Message From '+person(t.invoice.customer_id),esc(t.last.body.slice(0,90)),'<button class="btn alt" type="button" data-team-review="'+esc(t.invoice.id)+'">Reply</button>'));
  for(const i of (state.invoices||[]).filter(i=>!['draft','void'].includes(i.status)&&replacedApproval(i.id)))
   rows.push(row(person(i.customer_id)+': Waiting for a New Approval',(i.document_type==='quote'?'Quote ':'Invoice ')+'<span class="nowrap">'+esc(i.invoice_number)+'</span> · food or price changed','<button class="btn alt" type="button" data-reminder-invoice="'+esc(i.id)+'">Open</button>'));
+ const agreed=(state.invoices||[]).filter(i=>i.document_type==='quote'&&invoiceApproval(i.id)&&moneyTab(i)==='deposit');
+ for(const i of agreed.slice(0,5)){const m=invoiceMoney(i);rows.push(row(person(i.customer_id)+': Approved, Deposit Due','Quote <span class="nowrap">'+esc(i.invoice_number)+'</span> · '+money(Math.max(0,m.deposit-m.paid))+' holds the date','<button class="btn alt" type="button" data-reminder-invoice="'+esc(i.id)+'">Open</button>'))}
+ if(agreed.length>5)rows.push(row(agreed.length-5+' More Deposits Due','Approved quotes','<button class="btn alt" type="button" data-studio-tab="invoices:deposit">Open</button>'));
  const noDate=(state.events||[]).filter(e=>!e.event_at&&e.status!=='cancelled'),asked=noDate.filter(e=>requestedSlot(e).date).sort((a,b)=>requestedSlot(a).date.localeCompare(requestedSlot(b).date));
  for(const e of asked.slice(0,5))rows.push(row(calendarCustomerName(e)+': Not on the Calendar','Asked for '+esc(fmt(requestedSlot(e).date)),'<button class="btn alt" type="button" data-home-schedule="'+esc(e.id)+'">Add to Calendar</button>'));
  const unscheduled=noDate.length-Math.min(asked.length,5);
@@ -1647,7 +1650,7 @@ function orderPath(upcoming,due,remaining){
  const stages=canReadGarnishedInquiries()?inquiryDocumentStages():null;
  const requests=stages?(state.garnished_inquiries||[]).filter(x=>['new','seen','contacted'].includes(inquiryStage(x,stages))).length:null;
  const fresh=stages?studioNavCount('inquiries'):0;
- const quotes=(state.invoices||[]).filter(i=>i.document_type==='quote'&&['draft','sent'].includes(i.status));
+ const quotes=(state.invoices||[]).filter(i=>i.document_type==='quote'&&['drafts','waiting'].includes(moneyTab(i)));
  const drafts=quotes.filter(i=>i.status==='draft').length;
  const week=Date.now()+7*86400000,thisWeek=upcoming.filter(e=>Date.parse(e.event_at)<=week).length;
  const step=(n,tab,title,count,detail,hint)=>'<button type="button" class="order-step'+(count?' has-work':'')+'" data-studio-tab="'+tab+'"><span class="order-step-top"><span class="order-step-num" aria-hidden="true">'+n+'</span>'+title+'</span><span class="order-step-count">'+(count===null?'—':count)+'</span><span class="order-step-detail">'+detail+'</span><span class="order-step-hint">'+hint+'</span></button>';
@@ -1655,7 +1658,7 @@ function orderPath(upcoming,due,remaining){
   step(1,'inquiries','Requests',requests,requests===null?'Owner or manager only':fresh?fresh+' new':'Waiting on a reply','Reply and set a date')+
   step(2,quotes.length>drafts?'invoices:waiting':'invoices:drafts','Quotes',quotes.length,drafts?drafts+' to finish':'Waiting on a yes','Send it and get a yes')+
   step(3,'planner:calendar','Upcoming Events',upcoming.length,thisWeek?thisWeek+' this week':'None this week','Prep, shop and serve')+
-  step(4,due.some(i=>moneyTab(i)==='balance')?'invoices:balance':'invoices:deposit','Payments Due',due.length,due.length?money(remaining)+' owed':'Nothing owed','Collect and mark paid')+
+  step(4,due.some(i=>moneyTab(i)==='balance')?'invoices:balance':'invoices:deposit','Payments Due',due.length,due.length?money(remaining)+' to collect':'Nothing to collect','Collect and mark paid')+
  '</nav>';
 }
 function dashboard(){
@@ -1663,8 +1666,9 @@ function dashboard(){
  const soon=Date.now()+86400000;
  const open=state.tasks.filter(t=>t.status!=='done').sort((a,b)=>new Date(a.due_at||'9999')-new Date(b.due_at||'9999'));
  const later=open.filter(t=>!(t.due_at&&Date.parse(t.due_at)<=soon)&&!(t.remind_at&&Date.parse(t.remind_at)<=Date.now()));
- const due=state.invoices.filter(invoiceNeedsPayment);
- const remaining=due.reduce((sum,i)=>sum+Math.max(0,invoiceTotal(i.id)-invoicePaid(i.id)),0);
+ // Approved quotes count too. Amounts match the Deposit Due and Balance Due tabs.
+ const due=state.invoices.filter(i=>['deposit','balance'].includes(moneyTab(i)));
+ const remaining=due.reduce((sum,i)=>{const m=invoiceMoney(i);return sum+(moneyTab(i,m)==='deposit'?Math.max(0,m.deposit-m.paid):m.balance)},0);
  const latestDraft=[...state.invoices].filter(i=>i.status==='draft').sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')))[0];
  return '<div class="page-head home-head"><div><h1>'+formatCalendarDate(new Date(),{weekday:'long',month:'long',day:'numeric'})+'</h1></div><div class="actions">'+
   (latestDraft?'<button class="btn alt" data-quick-draft="'+esc(latestDraft.id)+'">Continue Draft '+esc(latestDraft.invoice_number)+'</button>':'')+
@@ -3960,9 +3964,10 @@ async function approveClientInvoice(id){
  if(!confirm('Approve '+(invoice.document_type==='quote'?'quote ':'invoice ')+invoice.invoice_number+' and accept the displayed terms? Your approval and a copy of these details will be saved.'))return;
  const btn=document.querySelector('[data-client-approve="'+id+'"]');if(btn)btn.disabled=true;
  try{
-  const send=()=>fetch(SUPABASE_API_URL+'/functions/v1/garnished-quote-link',{method:'POST',headers:authHeader(),body:JSON.stringify({action:'approve_account',invoice_id:id,accept:true})});
+  const send=()=>fetch(SUPABASE_API_URL+'/functions/v1/garnished-quote-link',{method:'POST',headers:authHeader(),body:JSON.stringify({action:'approve_account',invoice_id:id,accept:true,seen:invoice.seen||''})});
   let res=await send();if(res.status===401&&session?.refresh_token&&await refreshSession())res=await send();
   const result=await res.json().catch(()=>({}));
+  if(result.changed){await loadClientPortal();return toast(result.error)}
   if(!res.ok)throw Error(result.error||'Approval isn’t available right now');
   if(!result?.approved)throw Error('Approval was not confirmed');
   await loadClientPortal();toast('Approval recorded');
@@ -4099,16 +4104,22 @@ const clientOpenCards=new Map();
 function clientCanApprove(i){
  return !i.approval&&!i.expired&&['sent','partial','paid','overdue'].includes(i.status)&&Boolean(String(i.approval_terms||'').trim());
 }
-function clientStatusPill(i,balance){
+// The day the money was due, once it has passed. The later of the invoice's own due date and 7 days before the event.
+function clientLateSince(i,balance,zone){
+ if(i.document_type==='quote'||balance<=0||i.status==='void')return '';
+ const day=[i.due_date||'',garnishedRestDueDay(i,{event_at:i.event_at},zone)].sort().pop();
+ return day&&day<garnishedToday(zone)?day:'';
+}
+function clientStatusPill(i,balance,late){
  if(i.expired)return ['overdue','Expired'];
  if(i.document_type==='quote')return i.approval?['approved','Approved']:clientCanApprove(i)?['review',i.previous_approved_at?'Approve Again':'Ready to Approve']:['draft',i.status==='sent'?'Quote':displayStatus(i.status)];
  if(i.status==='void')return ['void','Void'];
- if(i.status==='overdue'&&balance>0)return ['overdue','Payment Overdue'];
+ if(late||i.status==='overdue'&&balance>0)return ['overdue','Payment Overdue'];
  return balance>0?['sent','Balance Due']:['paid','Paid'];
 }
 function clientDocumentCard(i,index,first,business){
  const {subtotal,total,paid,balance}=clientInvoiceFigures(i),isQuote=i.document_type==='quote';
- const [tone,label]=clientStatusPill(i,balance),title=(isQuote?'Quote ':'Invoice ')+esc(i.invoice_number);
+ const zone=business?.timezone,late=clientLateSince(i,balance,zone),[tone,label]=clientStatusPill(i,balance,late),title=(isQuote?'Quote ':'Invoice ')+esc(i.invoice_number);
  const open=clientOpenCards.has(i.id)?clientOpenCards.get(i.id):first||clientCanApprove(i);
  const fact=(name,value)=>value?'<div><dt>'+name+'</dt><dd>'+esc(value)+'</dd></div>':'';
  const line=(name,value,due)=>'<div'+(due?' class="due"':'')+'><span>'+name+'</span><span>'+value+'</span></div>';
@@ -4117,14 +4128,14 @@ function clientDocumentCard(i,index,first,business){
  return '<details class="client-invoice" data-client-invoice-card="'+index+'" data-client-document="'+esc(i.id)+'"'+(open?' open':'')+'><summary><div><h2>'+title+'</h2><span class="pill" data-tone="'+tone+'">'+esc(label)+'</span></div>'+
   '<div class="client-invoice-total">'+(isQuote?'Estimated Total':balance>0?'Balance Due':'Total Paid')+'<strong>'+money(isQuote?total:balance>0?balance:paid)+'</strong></div></summary>'+
   '<div class="client-invoice-body"><div class="client-invoice-document"><h2>'+title+'</h2>'+
-  '<dl class="client-facts">'+fact('Issued',i.issue_date?fmt(i.issue_date):'')+(isQuote||balance>0?fact('Due',i.due_date?fmt(i.due_date):''):'')+(isQuote?fact('Good Through',i.expires_on?fmt(i.expires_on):''):'')+delivery+'</dl>'+
+  '<dl class="client-facts">'+fact('Event Date',i.event_at?garnishedDay(i.event_at,zone)+' · '+new Date(i.event_at).toLocaleTimeString('en-US',{timeZone:zone||'America/Chicago',hour:'numeric',minute:'2-digit'}):isQuote?'To be confirmed':'')+fact('Guests',i.guest_count)+fact('Issued',i.issue_date?fmt(i.issue_date):'')+(isQuote||balance>0?fact('Due',i.due_date?fmt(i.due_date):''):'')+(isQuote?fact('Good Through',i.expires_on?fmt(i.expires_on):''):'')+delivery+'</dl>'+
   '<table class="client-lines"><thead><tr><th>Item</th><th>Qty</th><th class="unit">Each</th><th>Amount</th></tr></thead><tbody>'+
   (i.items||[]).map(x=>'<tr><td><strong>'+esc(x.description)+'</strong>'+(x.item_category&&x.item_category!==x.description?'<small>'+esc(displayStatus(x.item_category))+'</small>':'')+'</td><td>'+esc(x.quantity)+'</td><td class="unit">'+money(x.unit_price)+'</td><td>'+money(Number(x.quantity)*Number(x.unit_price))+'</td></tr>').join('')+'</tbody></table>'+
   '<div class="totals">'+(extras?line('Subtotal',money(subtotal)):'')+(Number(i.tax_amount)>0?line('Tax',money(i.tax_amount)):'')+(Number(i.discount_amount)>0?line('Discount','–'+money(i.discount_amount)):'')+
   (isQuote?line('Estimated Total',money(total),true):(paid>0||extras?line('Total',money(total)):'')+(paid>0?line('Paid','–'+money(paid)):'')+line('Balance Due',money(balance),true))+
   (Number(i.deposit_required)>0?line('Deposit Requested',money(i.deposit_required)):'')+'</div>'+
   clientOrderDetailsSection(i.client_order_details)+(garnishedBrand(business).show.policy&&String(business?.cancellation_policy||'').trim()?'<section class="client-order-details"><h3>Cancellation Policy</h3><p>'+esc(business.cancellation_policy)+'</p></section>':'')+'</div>'+
-  clientReviewActionButtons(i)+clientPayBox(i,business,total,paid,balance)+
+  clientReviewActionButtons(i)+clientPayBox(i,business,total,paid,balance,late)+
   '<button type="button" class="btn alt client-print" data-client-print="'+index+'">Print / Save PDF</button></div></details>';
 }
 function clientPayLinks(name,value){
@@ -4137,7 +4148,7 @@ function clientPayLinks(name,value){
  if(name==='Apple Pay'&&digits.length===10)return link('sms:+1'+digits,'Open Messages')+copy;
  return copy;
 }
-function clientPayBox(i,business,total,paid,balance){
+function clientPayBox(i,business,total,paid,balance,late){
  if(!i.approval||balance<=0||i.status==='void')return '';
  const half=Math.round(Math.round(total*100)/2)/100,deposit=Math.max(Number(i.deposit_required)||0,half),held=paid>=half;
  const due=i.event_at?garnishedDay(garnishedRestDueDay(i,{event_at:i.event_at},business?.timezone),'',{month:'short',day:'numeric',year:'numeric'}):'';
@@ -4147,7 +4158,7 @@ function clientPayBox(i,business,total,paid,balance){
  return '<section class="client-pay"><h3>How to Pay</h3>'+
   '<p>'+(held?'Your date is held. Thank you for your deposit!':'Pay at least 50% to hold your date, or pay in full.')+'</p>'+
   '<div class="client-pay-amounts">'+(held?'':row(deposit===half?(paid>0?'Left for 50% Deposit':'50% Deposit'):(paid>0?'Left on Deposit':'Deposit'),money(Math.max(0,deposit-paid))))+row(held?'Balance Due':paid>0?'Pay the Rest':'Pay in Full',money(balance))+'</div>'+
-  '<p class="small">'+(due?'The rest is due by '+esc(due)+'.':'The rest is due 7 days before your event.')+'</p>'+
+  '<p class="small">'+(late?'<strong class="money-late">This was due '+esc(garnishedDay(late,'',{month:'short',day:'numeric',year:'numeric'}))+'.</strong> If you already sent it, thank you.':due?'The rest is due by '+esc(due)+'.':'The rest is due 7 days before your event.')+'</p>'+
   (ways.length?'<ul class="client-pay-ways">'+ways.map(([name,value,,hint])=>'<li><div><span>'+name+'</span><strong>'+esc(String(value).trim())+'</strong><small>'+hint+'</small></div><div class="client-pay-actions">'+clientPayLinks(name,value)+'</div></li>').join('')+'</ul>'+
    (codes.length?'<details class="client-pay-codes"><summary>Scan a Code Instead</summary><div>'+codes.map(([name,,src])=>'<figure><img src="'+src+'" alt="'+name+' code for Garnished Catering" loading="lazy" width="160" height="160"><figcaption>'+name+'</figcaption></figure>').join('')+'</div></details>':'')+
    '<p class="small">Put '+(i.document_type==='quote'?'quote ':'invoice ')+esc(i.invoice_number)+' in the payment note. Garnished will mark it received.</p>'
