@@ -856,10 +856,13 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
 @media(max-width:379px){#invoiceEstimate:has(span+span) small{display:block}}
 .quote-dialog .invoice-action-list{display:block;margin-top:12px;padding:0 14px;background:var(--wash);box-shadow:0 10px 24px -16px #2c3b2f66}
 .quote-dialog .invoice-action-list[hidden]{display:none}
-.menu-group{padding:12px 0 14px}.menu-group+.menu-group{border-top:1px solid var(--line)}
-#modalBody .menu-group>p{margin:0 0 8px;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.menu-group{padding:10px 0 12px}.menu-group+.menu-group{border-top:1px solid var(--line)}
+#modalBody .menu-group>p{margin:0 0 6px;line-height:1.4;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
 .menu-group>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.menu-group .btn{width:100%;min-height:46px;padding:6px 8px;font-size:13px;line-height:1.2;text-align:center;background:var(--paper)}
+.menu-group .btn{width:100%;min-height:44px;padding:5px 6px;font-size:13px;line-height:1.2;text-align:center;text-wrap:balance;background:var(--paper)}
+:root[data-mode=team] .menu-group .btn.link-switch{border-color:#d9c48e;background:var(--amber-bg);color:var(--amber)}
+:root[data-mode=team] .menu-group .btn.link-switch:disabled{border:1px dashed var(--field);background:none;color:var(--muted);opacity:1}
+@media(max-width:374px){.menu-group .btn{font-size:12.5px;padding-inline:4px}}
 .menu-group .btn:last-child:nth-child(odd){grid-column:1/-1}
 .client-link-box{padding-bottom:14px}
 .invoice-overview-amount strong{font-variant-numeric:lining-nums tabular-nums}
@@ -3221,7 +3224,7 @@ async function copyClientLink(id){
  if(!out?.code)return toast(out?.error||'Could not get the link');
  const url='https://garnishedcatering.com/?client=1&quote='+encodeURIComponent(out.code),box=$('clientLinkBox');
  let copied=false;try{await navigator.clipboard.writeText(url);copied=true}catch{}
- if(box){box.hidden=false;const input=box.querySelector('input');input.value=url;if(!copied){input.focus();input.select()}}
+ if(box){box.hidden=false;const input=box.querySelector('input');input.value=url;if(!copied){input.focus();input.select()}showLinkSwitch(true);revealMoreMenu()}
  toast(copied?'Link copied':'Press and hold the link to copy it');
 }
 function newRecord(t,inquiryId=null){let forms={customers:field('First Name','first_name','text',true)+field('Last Name','last_name','text',true)+'<input id="f_name" type="hidden">'+
@@ -3266,6 +3269,24 @@ function approvalChangedNotice(i,total){
   (sent?'Emailed '+shortDay(sent.created_at)+'.':'No email has been sent'+(can?'.':', so let the client know.'))+
   (can?'<div class="actions" style="margin-top:8px"><button type="button" class="btn'+(sent?' alt':'')+'" id="approveAgainEmail">'+(sent?'Email Again':'Write the Email')+'</button></div>':'')+'</div>';
 }
+// The switch says whether the client's private link works right now.
+function showLinkSwitch(on){
+ const b=$('invoiceLinkOff');if(!b)return;
+ b.disabled=!on;b.textContent=on?'Turn Off Client Link':'Client Link Is Off';
+}
+async function checkLinkSwitch(id){
+ const b=$('invoiceLinkOff');if(!b)return;
+ try{const links=await req('/rest/v1/garnished_quote_links?select=id&invoice_id=eq.'+encodeURIComponent(id)+'&revoked_at=is.null&limit=1');if($('invoiceLinkOff')===b&&Array.isArray(links))showLinkSwitch(links.length>0)}catch{}
+}
+// Brings the whole More panel into view, starting at the nearest section above it so nothing is cut in half.
+// When the screen is too short for all of it, the panel's top comes first.
+function revealMoreMenu(){
+ const body=$('modalBody'),list=$('invoiceActionList');if(!list||list.hidden)return;
+ const view=body.getBoundingClientRect(),panel=list.getBoundingClientRect(),low=panel.bottom+12-view.bottom,room=panel.top-8-view.top;
+ if(low<=0)return;
+ const starts=[...document.querySelectorAll('.invoice-strip,.invoice-command-bar')].map(x=>x.getBoundingClientRect().top-14-view.top).filter(top=>top>=low);
+ body.scrollBy({top:Math.min(room,...starts),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
 // One short heading and its buttons in the More menu. A group with nothing to offer is left out.
 function menuGroup(label,buttons){
  const shown=buttons.filter(Boolean);
@@ -3293,6 +3314,8 @@ function openInvoice(id){
  // The owner shares and emails in one step. Only the owner can send email, so a manager just shares.
  const canEmail=isStudioOwner(),ownerCanEmail=canEmail&&Boolean(i.customer_id),canShare=!readOnly&&['sent','partial','paid','overdue'].includes(i.status),shareButton=canEmail?stepButton('shareAndEmail','Share & Email '+displayStatus(kind),true):stepButton('publishClientInvoice','Share with Client',true),payButton=stepButton('addPayment','Record Payment',nextStep==='pay');
  const turnButton=stepButton('turnInvoice','Turn Into Invoice',nextStep==='turn'),remindButton=stepButton('invoiceRemind',reminderKind(i,tab)==='quote_ready'?'Email Quote':'Send Reminder',nextStep==='remind'),extendButton=stepButton('extendQuote',expired?'Extend Quote':'Change Expiration Date',nextStep==='extend');
+ // The main button already sends the email, so More offers the history instead of a second send button.
+ const emailsFirst=ownerCanEmail&&['share','remind'].includes(nextStep);
  const editButton='<button class="btn'+(nextStep?' alt':'')+'" id="editInvoice" type="button">Edit '+displayStatus(kind)+'</button>',payUpFront=nextStep==='turn'&&facts.balance>0;
  const receipts=state.payments.filter(p=>p.invoice_id===id).map(p=>garnishedReceiptFor(i,state.payments.filter(x=>x.invoice_id===id),p.id)).sort((a,b)=>b.payments.length-a.payments.length);
  openModal((isQuote?'Quote ':'Invoice ')+i.invoice_number,
@@ -3305,8 +3328,8 @@ function openInvoice(id){
   '<div class="invoice-command-bar">'+(readOnly?'':{share:shareButton,pay:payButton,turn:turnButton,remind:remindButton,extend:extendButton}[nextStep]||'')+(readOnly?'':payUpFront?payButton:editButton)+
   '<button class="btn alt" id="invoiceActions" type="button" aria-expanded="false" aria-controls="invoiceActionList">More ▾</button></div>'+
   '<div class="invoice-action-list" id="invoiceActionList" hidden>'+
-  menuGroup('Share',[canShare&&stepButton('copyClientLink','Copy Link'),ownerCanEmail&&stepButton('invoiceEmails','Send an Email'),ownerCanEmail&&stepButton('invoiceSendPortalEmail','Invite to Client Area'),
-   ownerCanEmail&&i.status!=='draft'&&stepButton('invoiceLinkOff','Turn Off Client Link'),!readOnly&&nextStep==='share'&&canEmail&&stepButton('publishClientInvoice','Mark Sent'),!readOnly&&canRemind&&nextStep!=='remind'&&remindButton])+
+  menuGroup('Share',[canShare&&stepButton('copyClientLink','Copy Link'),ownerCanEmail&&stepButton('invoiceEmails',emailsFirst?'View Send History':'Send an Email'),ownerCanEmail&&stepButton('invoiceSendPortalEmail','Invite to Client Area'),
+   ownerCanEmail&&i.status!=='draft'&&'<button class="btn alt link-switch" type="button" id="invoiceLinkOff">Turn Off Client Link</button>',!readOnly&&nextStep==='share'&&canEmail&&stepButton('publishClientInvoice','Mark Sent'),!readOnly&&canRemind&&nextStep!=='remind'&&remindButton])+
   menuGroup('Billing',readOnly?[]:[!payUpFront&&nextStep!=='pay'&&payButton,canTurn&&nextStep!=='turn'&&turnButton,tab==='waiting'&&nextStep!=='extend'&&extendButton])+
   menuGroup(displayStatus(kind),[!readOnly&&payUpFront&&editButton,!readOnly&&stepButton('duplicateInvoice','Duplicate'),stepButton('printInvoice','Print / Save PDF'),i.customer_id&&stepButton('invoiceCustomerProfile','Customer Profile')])+
   '<div class="client-link-box" id="clientLinkBox" hidden><label for="clientLinkUrl">Client’s Private Link</label><input id="clientLinkUrl" readonly><p class="small">Only send this to the client. To approve, they also need the code from their quote email.</p></div></div>'+
@@ -3330,6 +3353,7 @@ function openInvoice(id){
    const list=$('invoiceActionList');
    list.hidden=!list.hidden;
    e.currentTarget.setAttribute('aria-expanded',String(!list.hidden));
+   if(!list.hidden){checkLinkSwitch(id);revealMoreMenu()}
  };
  if($('editInvoice'))$('editInvoice').onclick=()=>editInvoice(id);
  if($('duplicateInvoice'))$('duplicateInvoice').onclick=()=>duplicateDocument(id);
@@ -3345,10 +3369,10 @@ function openInvoice(id){
  if($('extendQuote'))$('extendQuote').onclick=()=>extendQuote(id,()=>openInvoice(id));
  document.querySelectorAll('[data-receipt]').forEach(b=>b.onclick=()=>openReceipt(id,b.dataset.receipt));
  $('printInvoice').onclick=()=>previewInvoice(id);
- if($('invoiceEmails'))$('invoiceEmails').onclick=()=>openCustomerEmails(id);
+ if($('invoiceEmails'))$('invoiceEmails').onclick=()=>openCustomerEmails(id,emailsFirst);
  if($('invoiceLinkOff'))$('invoiceLinkOff').onclick=async()=>{
   if(!confirm('Turn off the private link for '+kind+' '+i.invoice_number+'? Your client can’t open it again. Sending a new email makes a new link.'))return;
-  try{await req('/rest/v1/garnished_quote_links?invoice_id=eq.'+encodeURIComponent(id)+'&revoked_at=is.null','PATCH',{revoked_at:new Date().toISOString()});toast('Client link is off')}
+  try{await req('/rest/v1/garnished_quote_links?invoice_id=eq.'+encodeURIComponent(id)+'&revoked_at=is.null','PATCH',{revoked_at:new Date().toISOString()});showLinkSwitch(false);if($('clientLinkBox'))$('clientLinkBox').hidden=true;toast('Client link is off')}
   catch(err){toast('Could not turn off the link: '+err.message)}
  };
  if($('invoiceSendPortalEmail'))$('invoiceSendPortalEmail').onclick=()=>emailInvoicePortalInvite(id,true);
@@ -4019,14 +4043,16 @@ function invoiceEmailRows(id){
  return {business:activeBusiness,invoice,customer:state.customers.find(x=>x.id===invoice?.customer_id),event:state.events.find(x=>x.id===invoice?.event_id),items:state.invoice_items.filter(x=>x.invoice_id===id),
   payments:state.payments.filter(x=>x.invoice_id===id),approval:(state.garnished_client_approvals||[]).find(x=>x.invoice_id===id),previous:replacedApproval(id)};
 }
-function openCustomerEmails(id){
+// history: opened from View Send History, so what already went out comes first.
+function openCustomerEmails(id,history=false){
  const rows=invoiceEmailRows(id);if(!rows.invoice)return;
  const list=Object.entries(GARNISHED_EMAILS).filter(([,e])=>e.when==='tap').map(([kind,e])=>({kind,name:e.name,blocked:garnishedEmailBlocked(kind,rows),
   sent:(state.garnished_email_log||[]).find(x=>x.invoice_id===id&&x.kind===kind&&!x.test&&x.status==='sent')})).sort((a,b)=>Boolean(a.blocked)-Boolean(b.blocked));
- openModal('Send an Email','<p class="small">Nothing goes out until you see the email and tap Send.</p>'+list.map(x=>'<div class="item email-pick"><div><strong>'+x.name+'</strong><div class="muted">'+[x.sent?'Sent '+fmt(x.sent.created_at):'',x.blocked||(x.sent?'':'Ready')].filter(Boolean).join(' · ')+'</div></div>'+
+ const out=(state.garnished_email_log||[]).filter(x=>x.invoice_id===id&&!x.test&&x.status==='sent');
+ openModal(history?'Send History':'Send an Email',(history?(out.length?out.map(x=>'<div class="item"><span>'+esc(GARNISHED_EMAILS[x.kind]?.name||'Email')+'</span><span class="muted">'+fmt(x.created_at)+'</span></div>').join(''):'<p class="empty">No emails sent yet.</p>')+'<h3>'+(out.length?'Send Another Email':'Send an Email')+'</h3>':'')+'<p class="small">Nothing goes out until you see the email and tap Send.</p>'+list.map(x=>'<div class="item email-pick"><div><strong>'+x.name+'</strong><div class="muted">'+[x.sent?'Sent '+fmt(x.sent.created_at):'',x.blocked||(x.sent?'':'Ready')].filter(Boolean).join(' · ')+'</div></div>'+
   (x.blocked?'':'<button type="button" class="btn alt" data-email-pick="'+x.kind+'" aria-label="Preview '+x.name+'">Preview</button>')+'</div>').join('')+'<div class="actions"><button type="button" class="btn alt" id="emailsBack">Back</button></div>');
  $('emailsBack').onclick=()=>openInvoice(id);
- document.querySelectorAll('[data-email-pick]').forEach(b=>b.onclick=()=>previewCustomerEmail(id,b.dataset.emailPick));
+ document.querySelectorAll('[data-email-pick]').forEach(b=>b.onclick=()=>previewCustomerEmail(id,b.dataset.emailPick,{back:()=>openCustomerEmails(id,history)}));
 }
 // share: the document is still a private draft. Send makes it visible first, because the email links to it.
 function previewCustomerEmail(id,kind,{paymentId,back,share}={}){

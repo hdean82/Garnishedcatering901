@@ -897,10 +897,18 @@ with sync_playwright() as playwright:
             page.locator("#invoiceActions").click()
             groups = page.evaluate("[...document.querySelectorAll('.menu-group')].map(g=>[g.querySelector('p').textContent,...[...g.querySelectorAll('button')].map(b=>b.textContent)])")
             assert [g[0] for g in groups] == ["Share", "Billing", "Quote"], groups
-            assert groups[0][1:5] == ["Copy Link", "Send an Email", "Invite to Client Area", "Turn Off Client Link"], groups
+            assert groups[0][1:5] == ["Copy Link", "View Send History", "Invite to Client Area", "Turn Off Client Link"], groups
             assert groups[1][1:] == ["Record Payment", "Turn Into Invoice", "Change Expiration Date"], groups
             assert groups[2][1:] == ["Duplicate", "Print / Save PDF", "Customer Profile"], groups
             assert page.locator("#modalBody button", has_text="Add Item").count() == 1
+            # The whole panel is in view once opened, when the screen has room for it.
+            page.wait_for_timeout(700)
+            assert page.evaluate("(()=>{const b=document.querySelector('#modalBody').getBoundingClientRect(),l=document.querySelector('#invoiceActionList').getBoundingClientRect();return l.bottom<=b.bottom+1||(l.height>b.height-24&&l.top>=b.top-1)})()")
+            page.evaluate("showLinkSwitch(false)")
+            expect(page.locator("#invoiceLinkOff")).to_have_text("Client Link Is Off")
+            expect(page.locator("#invoiceLinkOff")).to_be_disabled()
+            page.evaluate("showLinkSwitch(true)")
+            expect(page.locator("#invoiceLinkOff")).to_have_text("Turn Off Client Link")
             page.locator("#addFoodItem").click()
             expect(page.locator("#modalTitle")).to_contain_text("Add Food & Services")
             page.evaluate("state.invoices.find(x=>x.id==='quote').status=window.keepStatus;closeModal()")
