@@ -898,12 +898,30 @@ with sync_playwright() as playwright:
             groups = page.evaluate("[...document.querySelectorAll('.menu-group')].map(g=>[g.querySelector('p').textContent,...[...g.querySelectorAll('button')].map(b=>b.textContent)])")
             assert [g[0] for g in groups] == ["Share", "Billing", "Quote"], groups
             assert groups[0][1:5] == ["Copy Link", "View Send History", "Invite to Client Area", "Turn Off Client Link"], groups
-            assert groups[1][1:] == ["Record Payment", "Turn Into Invoice", "Change Expiration Date"], groups
+            assert groups[1][1:] == ["Record Payment", "Turn Into Invoice", "Expiration Date"], groups
             assert groups[2][1:] == ["Duplicate", "Print / Save PDF", "Customer Profile"], groups
             assert page.locator("#modalBody button", has_text="Add Item").count() == 1
             # The whole panel is in view once opened, when the screen has room for it.
             page.wait_for_timeout(700)
             assert page.evaluate("(()=>{const b=document.querySelector('#modalBody').getBoundingClientRect(),l=document.querySelector('#invoiceActionList').getBoundingClientRect();return l.bottom<=b.bottom+1||(l.height>b.height-24&&l.top>=b.top-1)})()")
+            # Same size for every button in the menu, readable client-link colors, and nothing scrolls over the header.
+            sizes = page.evaluate("[...document.querySelectorAll('.menu-group .btn')].map(b=>{const r=b.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]})")
+            assert all(abs(w - sizes[0][0]) <= 1 and h == sizes[0][1] for w, h in sizes), sizes
+            contrast = """(()=>{const lum=c=>{const [r,g,b]=c.match(/[\\d.]+/g).slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
+              const b=document.querySelector('#invoiceLinkOff');let p=b;while(/, 0\\)$|transparent/.test(getComputedStyle(p).backgroundColor))p=p.parentElement;
+              const x=[lum(getComputedStyle(b).color),lum(getComputedStyle(p).backgroundColor)].sort((a,b)=>b-a);return (x[0]+.05)/(x[1]+.05)})()"""
+            page.mouse.move(1, 1)
+            page.evaluate("showLinkSwitch(true)")
+            page.wait_for_timeout(300)
+            on = page.evaluate(contrast)
+            page.evaluate("showLinkSwitch(false)")
+            page.wait_for_timeout(300)
+            off = page.evaluate(contrast)
+            print(f"client link contrast: on {on:.1f}, off {off:.1f}")
+            assert on >= 4.5 and off >= 4.5, (on, off)
+            for spot in (0, 200, 99999):
+                page.evaluate("y=>document.querySelector('#modalBody').scrollTop=y", spot)
+                assert page.evaluate("(()=>{const h=document.querySelector('#modal .dialog>.actions').getBoundingClientRect(),b=document.querySelector('#modalBody').getBoundingClientRect();return b.top>=h.bottom-1&&document.elementFromPoint(h.left+20,h.bottom-4).closest('.actions')===document.querySelector('#modal .dialog>.actions')})()")
             page.evaluate("showLinkSwitch(false)")
             expect(page.locator("#invoiceLinkOff")).to_have_text("Client Link Is Off")
             expect(page.locator("#invoiceLinkOff")).to_be_disabled()

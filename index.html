@@ -837,6 +837,8 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
 
 /* Quote and invoice screens: one framed card, grouped More panel, figures that line up */
 .quote-dialog{--line:#dde3d8}
+.quote-dialog #modalBody{scroll-padding-block:14px;-webkit-overflow-scrolling:touch}
+.quote-dialog>.actions:first-child{position:relative;z-index:3;background:var(--paper)}
 :root[data-mode=team] .dialog.quote-dialog{border:1px solid var(--line);border-radius:12px}
 :root[data-mode=team] .quote-dialog :is(.invoice-item-panel,.invoice-fulfillment,.invoice-entry-row,.invoice-strip,.invoice-action-list){border:1px solid var(--line);border-radius:12px}
 .quote-dialog .invoice-item-panel{margin-top:12px;padding:16px}
@@ -863,12 +865,11 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
 :root[data-mode=team] .menu-group .btn.link-switch{border-color:#d9c48e;background:var(--amber-bg);color:var(--amber)}
 :root[data-mode=team] .menu-group .btn.link-switch:disabled{border:1px dashed var(--field);background:none;color:var(--muted);opacity:1}
 @media(max-width:374px){.menu-group .btn{font-size:12.5px;padding-inline:4px}}
-.menu-group .btn:last-child:nth-child(odd){grid-column:1/-1}
 .client-link-box{padding-bottom:14px}
 .invoice-overview-amount strong{font-variant-numeric:lining-nums tabular-nums}
 /* The totals end where the line totals end, left of the Edit buttons. */
 .quote-dialog .compact-invoice-summary>div{padding-right:70px}
-@media(min-width:861px){.menu-group>div{grid-template-columns:repeat(4,minmax(0,1fr))}.menu-group .btn:last-child:nth-child(odd){grid-column:auto}}
+@media(min-width:861px){.menu-group>div{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:860px){
  #modal:has(.quote-dialog){padding:max(10px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 8px max(8px,env(safe-area-inset-left))}
  #modal .dialog.quote-dialog{max-height:100%}
@@ -3313,7 +3314,7 @@ function openInvoice(id){
  const readOnly=!isStudioManager(),stepButton=(id,label,main)=>'<button class="btn'+(main?'':' alt')+'" type="button" id="'+id+'">'+label+'</button>';
  // The owner shares and emails in one step. Only the owner can send email, so a manager just shares.
  const canEmail=isStudioOwner(),ownerCanEmail=canEmail&&Boolean(i.customer_id),canShare=!readOnly&&['sent','partial','paid','overdue'].includes(i.status),shareButton=canEmail?stepButton('shareAndEmail','Share & Email '+displayStatus(kind),true):stepButton('publishClientInvoice','Share with Client',true),payButton=stepButton('addPayment','Record Payment',nextStep==='pay');
- const turnButton=stepButton('turnInvoice','Turn Into Invoice',nextStep==='turn'),remindButton=stepButton('invoiceRemind',reminderKind(i,tab)==='quote_ready'?'Email Quote':'Send Reminder',nextStep==='remind'),extendButton=stepButton('extendQuote',expired?'Extend Quote':'Change Expiration Date',nextStep==='extend');
+ const turnButton=stepButton('turnInvoice','Turn Into Invoice',nextStep==='turn'),remindButton=stepButton('invoiceRemind',reminderKind(i,tab)==='quote_ready'?'Email Quote':'Send Reminder',nextStep==='remind'),extendButton=stepButton('extendQuote',expired?'Extend Quote':'Expiration Date',nextStep==='extend');
  // The main button already sends the email, so More offers the history instead of a second send button.
  const emailsFirst=ownerCanEmail&&['share','remind'].includes(nextStep);
  const editButton='<button class="btn'+(nextStep?' alt':'')+'" id="editInvoice" type="button">Edit '+displayStatus(kind)+'</button>',payUpFront=nextStep==='turn'&&facts.balance>0;
