@@ -184,7 +184,7 @@ export async function alertGarnishedMessage({db,fetch,key,from,message,invoice,n
  if(error||!owned?.email||!key||!from)throw Error('Message alert is not configured');
  const who=String(name||'a client').replace(/\s+/g,' ').trim(),order=(invoice.document_type==='quote'?'Quote ':'Invoice ')+invoice.invoice_number;
  // The same design as the client's email: crest, message box and contact footer.
- const mail=garnishedEmail('new_message',{subject:'A New Message from {First Name}',message:'{Message}',button:'Reply in the Studio'},garnishedContact(business),{'First Name':who,Number:order,Message:message.body},{url:'https://garnishedcatering.com/?team=1&reply='+encodeURIComponent(message.invoice_id),note:'',signature:''});
+ const mail=garnishedEmail('new_message',{subject:'A New Message from {First Name}',message:'{Message}',button:'View & Reply'},garnishedContact(business),{'First Name':who,Number:order,Message:message.body},{url:'https://garnishedcatering.com/?team=1&reply='+encodeURIComponent(message.invoice_id),note:'',signature:''});
  const res=await fetch('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(10000),headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':'garnished-message-'+message.id},body:JSON.stringify({from,to:[owned.email],...(replyTo?{reply_to:replyTo}:{}),...mail,subject:'New Message from '+who+' About '+order})});
  if(!res.ok)throw Error('Message alert: provider HTTP '+res.status);
 }
