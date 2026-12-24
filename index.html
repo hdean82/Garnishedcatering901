@@ -398,6 +398,16 @@ html.garnished-modal-open,body.garnished-modal-open{overflow:hidden;overscroll-b
 .dialog{display:flex;flex-direction:column;width:min(100%,740px);min-width:0;max-height:calc(100dvh - 36px);background:var(--paper);border-radius:4px;border-top:3px solid var(--ink);overflow:hidden}
 .dialog.compact-invoice-dialog,.dialog.compact-customer-dialog{width:min(100%,860px)}
 .dialog>.actions:first-child{flex:none;flex-wrap:nowrap;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--line)}
+/* Food on the Event Sheet, on screen and on paper */
+#modal .event-command-sheet .item,#invoicePrint .event-command-sheet .item{padding:7px 0;flex-wrap:nowrap}
+.sheet-facts{display:grid;grid-template-columns:1fr;gap:0 28px}@media print,(min-width:700px){.sheet-facts{grid-template-columns:1fr 1fr}}
+.event-command-sheet .item>*{min-width:0;overflow-wrap:anywhere}
+.sheet-flag{margin:0 0 10px;padding:10px;border:1px solid #e0b66b;border-radius:8px}
+.sheet-order{margin:0 0 14px}.sheet-order-head{margin:0 0 4px}
+.sheet-line{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid #dcdfd2;break-inside:avoid;overflow-wrap:anywhere}
+.sheet-line b{font-size:16px;font-variant-numeric:tabular-nums}.sheet-line small{color:#5d6455}
+.sheet-line-head{padding:4px 0}.sheet-line-head :is(b,span,small){font-size:12px;font-weight:600;color:#5d6455}
+.sheet-details{margin:8px 0 0;white-space:pre-wrap}
 /* Client Messages drawer */
 .modal-subtitle{display:block;margin-top:4px;font-family:var(--sans);font-size:13px;font-weight:500;line-height:1.4;color:var(--muted)}
 .drawer-notice{position:sticky;top:0;z-index:2;margin:0 0 12px;padding:11px 14px;border-radius:10px;background:var(--tint);color:var(--ink);font-size:14px;font-weight:600}
@@ -2298,29 +2308,53 @@ function prepOverview(){
   (past.length?'<div class="panel"><details class="fold"><summary>Past Events ('+past.length+')</summary><div>'+past.map(row).join('')+'</div></details></div>':'');
 }
 
+// The food and services on an event's quotes and invoices, straight from the order. Never prices, and fees are left out.
+const SHEET_SERVICES=['staffing','delivery','setup','equipment / rental'],SHEET_FEES=['service fee','additional charge'];
+function eventOrders(id){
+ return (state.invoices||[]).filter(i=>i.event_id===id&&i.status!=='void').map(order=>{
+  const lines=state.invoice_items.filter(x=>x.invoice_id===order.id&&!SHEET_FEES.includes(String(x.item_category||'').toLowerCase())).sort((a,b)=>Number(a.position||0)-Number(b.position||0));
+  const service=x=>SHEET_SERVICES.includes(String(x.item_category||'').toLowerCase());
+  const status=order.status==='draft'?'Private Draft':invoiceApproval(order.id)?'Approved':replacedApproval(order.id)?'Changed, Needs a New Approval':invoicePaid(order.id)>0?'Payment Received':'Not Approved Yet';
+  return {order,name:(order.document_type==='quote'?'Quote ':'Invoice ')+(order.invoice_number||''),status,food:lines.filter(x=>!service(x)),services:lines.filter(service)};
+ });
+}
+function eventFoodMarkup(orders){
+ const lines=list=>list.map(x=>'<div class="sheet-line"><b>'+esc(Number(x.quantity))+'</b><span>'+esc(x.description)+'</span><small>'+esc(displayStatus(x.item_category||''))+'</small></div>').join('');
+ const shown=orders.filter(o=>o.food.length||o.services.length||o.order.client_order_details);
+ return '<section style="margin-top:18px"><h2 style="margin-bottom:8px">Food & Services</h2>'+
+  (shown.length>1?'<p class="sheet-flag">'+shown.length+' orders are linked to this event. Check that nothing is listed twice.</p>':'')+
+  (shown.map(o=>'<div class="sheet-order"><p class="sheet-order-head"><strong>'+esc(o.name)+'</strong> · '+esc(o.status)+'</p>'+
+   (o.food.length?'<div class="sheet-line sheet-line-head"><b>Qty</b><span>Food</span><small>Type</small></div>'+lines(o.food):'<p class="small">No food on this order yet</p>')+
+   (o.services.length?'<div class="sheet-line sheet-line-head"><b>Qty</b><span>Services</span><small>Type</small></div>'+lines(o.services):'')+
+   (o.order.client_order_details?'<p class="sheet-details"><strong>Order Details:</strong> '+esc(o.order.client_order_details)+'</p>':'')+'</div>').join('')||
+   '<p class="small">No food yet. Link a quote or invoice to this event to list it here.</p>')+'</section>';
+}
 function eventCommandSheetMarkup(id){
  const event=state.events.find(e=>e.id===id);if(!event)return '';
  const customer=state.customers.find(c=>c.id===event.customer_id);
  const tasks=(state.tasks||[]).filter(t=>t.event_id===id);
  const supplies=(state.shopping_items||[]).filter(s=>s.event_id===id);
- const invoice=(state.invoices||[]).filter(i=>i.event_id===id&&i.status!=='void');
+ const orders=eventOrders(id),hasFood=orders.some(o=>o.food.length);
+ const place=[...new Set(orders.map(o=>invoiceFulfillmentSummary(o.order)).filter(Boolean))].join(' / ');
+ const asked=(state.garnished_inquiries||[]).find(q=>q.id===event.source_inquiry_id)?.dietary_notes,dietary=[...new Set([customer?.dietary_notes,asked].map(x=>String(x||'').trim()).filter(Boolean))].join(' · ');
  const when=x=>x?new Date(x).toLocaleString('en-US',{timeZone:activeBusiness?.timezone||'America/Chicago',dateStyle:'medium',timeStyle:'short'}):'Not Entered';
- const row=(label,value)=>'<div class="item"><strong style="min-width:135px">'+esc(label)+'</strong><span>'+esc(value===null||value===undefined||value===''?'Not Entered':value)+'</span></div>';
+ const row=(label,value)=>'<div class="item"><strong style="flex:0 0 118px">'+esc(label)+'</strong><span style="text-align:right">'+esc(value===null||value===undefined||value===''?'Not Entered':value)+'</span></div>';
  const section=(title,items,render,empty)=>'<section style="margin-top:18px;break-inside:avoid"><h2 style="margin-bottom:8px">'+esc(title)+'</h2>'+(items.length?items.map(render).join(''):'<p class="small">'+esc(empty)+'</p>')+'</section>';
- const missing=[!event.event_at?'event time':null,!event.venue?'venue':null,!event.guest_count?'guest count':null,!event.menu_notes?'menu':null,!event.customer_id?'customer':null].filter(Boolean);
+ const missing=[!event.event_at?'event time':null,!event.venue?'venue':null,!event.guest_count?'guest count':null,!event.menu_notes&&!hasFood?'menu':null,!event.customer_id?'customer':null].filter(Boolean);
  return '<article class="event-command-sheet" style="font-size:14px">'+
   '<div style="display:flex;align-items:center;gap:15px;border-bottom:3px double #151712;padding-bottom:14px">'+
   '<img src="/assets/garnished-circle-transparent.png" alt="Garnished Catering" width="76" height="76" style="object-fit:contain">'+
-  '<div><h1 style="margin:0;font-size:24px">Event Sheet</h1><p style="margin:3px 0">Internal team copy · '+esc(event.status||'')+'</p></div></div>'+
+  '<div><h1 style="margin:0;font-size:24px">Event Sheet</h1><p style="margin:3px 0">Internal team copy · '+esc(displayStatus(event.status))+'</p></div></div>'+
   '<h2 style="margin:18px 0 5px">'+esc(event.title)+'</h2>'+
   (missing.length?'<p style="padding:10px;border:1px solid #e0b66b;border-radius:8px">Still to confirm: '+esc(missing.join(', '))+'</p>':'')+
-  row('Event Starts',when(event.event_at))+row('Event Ends',when(event.end_at))+
+  '<div class="sheet-facts">'+row('Event Starts',when(event.event_at))+row('Event Ends',when(event.end_at))+
   row('Venue',event.venue)+row('Address',event.address)+row('Guests',event.guest_count)+
   row('Customer',customer?.name||'Not linked')+row('Customer Phone',customer?.phone)+row('Customer Email',customer?.email)+
-  row('Menu Notes',event.menu_notes)+row('Delivery / Setup',event.delivery_notes)+
+  row('Delivery / Setup',[event.delivery_notes,place].filter(Boolean).join(' · '))+row('Dietary / Allergies',dietary)+
+  (event.menu_notes||!hasFood?row('Menu Notes',event.menu_notes):'')+'</div>'+
+  eventFoodMarkup(orders)+
   section('Preparation Tasks',tasks,t=>'<div class="item"><span>'+esc(t.status==='done'?'✓':'□')+' '+esc(t.title)+'</span><small>'+esc(t.due_at?when(t.due_at):'No due date')+' · '+esc(displayStatus(t.status))+'</small></div>','No linked tasks')+
   section('Shopping and Packing',supplies,s=>'<div class="item"><span>'+esc(s.purchased?'✓':'□')+' '+esc(s.item)+' · '+esc(s.quantity||'Quantity not entered')+'</span><small>'+esc(s.purchased?'Purchased':'Needed')+'</small></div>','No linked supplies')+
-  section('Related Invoice References',invoice,i=>'<div class="item"><span>'+esc(i.invoice_number||'Unnumbered')+'</span><small>'+esc(displayStatus(i.status))+'</small></div>','No linked invoices')+
   '<p style="margin-top:20px;font-size:11px;color:#666">Created from current Garnished event records. Confirm all details with the client before production; not a substitute for food-safety procedures.</p></article>';
 }
 function openEventCommandSheet(id){
@@ -2341,7 +2375,7 @@ function openPlanner(id){
  const e=state.events.find(x=>x.id===id);if(!e)return;
  const tasks=state.tasks.filter(x=>x.event_id===id),shopping=state.shopping_items.filter(x=>x.event_id===id);
  openModal('Prep Plan · '+e.title,`<p><strong>${fmt(e.event_at)}</strong> · ${esc(e.venue||'Venue to confirm')} · ${esc(e.guest_count??'—')} guests</p>
- <p class="muted">${esc(e.menu_notes||'No menu notes entered')}</p>
+ <p class="muted">${esc(e.menu_notes||eventOrders(id).flatMap(o=>o.food).map(x=>Number(x.quantity)+' '+x.description).join(', ')||'No menu entered yet')}</p>
  <h2>Tasks: ${tasks.filter(t=>t.status==='done').length}/${tasks.length} Done</h2>
  ${tasks.map(t=>`<div class="item"><div><strong>${esc(t.title)}</strong><div class="muted">${fmt(t.due_at)} · ${esc(t.status)}</div></div></div>`).join('')||'<p class="muted">No tasks linked yet</p>'}
  <h2>Shopping: ${shopping.filter(x=>x.purchased).length}/${shopping.length} Bought</h2>
