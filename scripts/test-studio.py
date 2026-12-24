@@ -189,7 +189,7 @@ def check_branding(page, viewport):
     # Email wording: unknown fill-ins are refused, tests carry the draft, Reset removes the saved row.
     page.evaluate("view='emails';render()")
     fits("Emails")
-    expect(page.locator("[data-email-edit]")).to_have_count(15)
+    expect(page.locator("[data-email-edit]")).to_have_count(16)
     page.locator("[data-email-edit=quote_ready]").click()
     fits("Email editor")
     page.locator("#emailSubject").fill("Hello {Frist Name}")
@@ -201,7 +201,7 @@ def check_branding(page, viewport):
     expect(page.locator("#emailPreview h1")).to_have_text("Hello Maya")
     answers.append((200, {"sent": True, "recipient": "owner@example.invalid"}))
     page.locator("#emailTest").click()
-    expect(page.locator("#toast")).to_have_text("Test sent to owner@example.invalid")
+    expect(page.locator("#toast")).to_have_text("Test sent to a test address")
     assert calls[-1][2]["test"] is True and calls[-1][2]["template"]["subject"] == "Hello {First Name}" and "recipient" not in calls[-1][2]
     page.locator("#emailSave").click()
     expect(page.locator("#toast")).to_have_text("Email saved")
@@ -228,7 +228,7 @@ def check_branding(page, viewport):
     page.locator("#emailSend").click()
     expect(page.locator("#toast")).to_contain_text("it won’t send twice")
     page.locator("#emailSend").click()
-    expect(page.locator("#toast")).to_have_text("Sent to avery@example.invalid")
+    expect(page.locator("#toast")).to_have_text("Sent to a test address")
     first, second = calls[-2][2], calls[-1][2]
     assert first["request_id"] == second["request_id"] and second["recipient"] == "avery@example.invalid" and "test" not in second
     expect(page.locator(".email-pick").filter(has_text="Balance Reminder")).to_contain_text("Sent")
@@ -307,6 +307,29 @@ def check_money(page, viewport):
     # Half of $500.01 is $250.01 rounded up; $100 is already in.
     expect(rows.filter(has_text="Deposit Dee")).to_contain_text("$150.01")
     expect(page.locator("#moneySum")).to_contain_text("$650.01")
+    # Client Messages: the order number sits under the title, email and approval are separate, and a notice never covers the buttons.
+    page.evaluate("""() => {
+      state.customers.find(x=>x.id==='c-q1').email='wes@garnishedcatering.com';
+      state.garnished_client_review_messages=[{id:'m1',invoice_id:'q1',customer_id:'c-q1',author_role:'client',body:'Rolls?',created_at:day(-1)+'T18:00:00Z'}];
+      window.realEmail=emailSavedMessage;emailSavedMessage=async id=>{state.garnished_client_review_messages.push({id,invoice_id:'q1',customer_id:'c-q1',author_role:'team',body:'Yes',created_at:new Date().toISOString()});state.garnished_email_log=[{invoice_id:'q1',request_id:id,kind:'new_message',test:false,status:'sent',created_at:new Date().toISOString()},...state.garnished_email_log];return {sent:true,recipient:'wes@garnishedcatering.com'}};
+      window.keepLog=state.garnished_email_log;openTeamReview('q1');
+    }""")
+    expect(page.locator("#modalTitle small")).to_have_text("Waiting Wes · Quote Q1")
+    expect(page.locator(".message-facts")).to_contain_text("Waiting for Your Reply")
+    expect(page.locator(".message-facts")).to_contain_text("Not Approved Yet")
+    page.locator("#teamReviewMessage").fill("Yes")
+    page.get_by_role("button", name="Send Reply").click()
+    expect(page.locator("#replyNotice")).to_have_text("Reply emailed to Waiting Wes")
+    expect(page.locator(".message-facts")).to_contain_text("Last Reply Emailed")
+    assert page.evaluate("""() => {const n=document.getElementById('replyNotice').getBoundingClientRect();
+      return [...document.querySelectorAll('#teamReviewReply button')].every(b=>{const r=b.getBoundingClientRect();return r.top>=n.bottom||r.bottom<=n.top})}"""), "The notice covers a button"
+    fits("Client Messages"); shot("messages")
+    expect(page.locator("#replyNotice")).to_be_hidden(timeout=8000)
+    page.evaluate("state.customers.find(x=>x.id==='c-q1').email='q1@example.invalid';openTeamReview('q1')")
+    expect(page.locator("#modalBody")).to_contain_text("This customer has a test address.")
+    expect(page.locator("#modalBody")).not_to_contain_text("example.invalid")
+    expect(page.get_by_role("button", name="Save Reply")).to_be_visible()
+    page.evaluate("emailSavedMessage=window.realEmail;state.garnished_client_review_messages=[];state.garnished_email_log=window.keepLog;closeModal()")
     # A draft is shared and emailed in one step, after a look at the email.
     page.evaluate("window.keep=[state.invoices.find(x=>x.id==='d1'),state.garnished_email_log].map(x=>structuredClone(x));openInvoice('d1')")
     before = len(calls)
@@ -320,7 +343,7 @@ def check_money(page, viewport):
     fits("Share and email"); shot("share")
     assert len(calls) == before, "Looking at the email must not share or send"
     page.locator("#emailSend").click()
-    expect(page.locator("#toast")).to_have_text("Shared and sent to d1@example.invalid")
+    expect(page.locator("#toast")).to_have_text("Shared and sent to a test address")
     patch, mail = calls[-2:]
     assert patch[0] == "PATCH" and patch[2] == {"status": "sent"} and mail[2]["kind"] == "quote_ready", calls[-2:]
     expect(page.locator("#invoiceRemind")).to_have_text("Send Reminder")
@@ -366,7 +389,7 @@ def check_money(page, viewport):
     expect(page.locator("#emailPreview")).to_contain_text("$150.01")
     shot("reminder")
     page.locator("#emailSend").click()
-    expect(page.locator("#toast")).to_have_text("Sent to v1@example.invalid")
+    expect(page.locator("#toast")).to_have_text("Sent to a test address")
     assert calls[-1][2]["kind"] == "deposit_reminder" and calls[-1][2]["invoice_id"] == "v1" and "payment_id" not in calls[-1][2]
     expect(rows.filter(has_text="Deposit Dee")).to_contain_text("Reminded")
     # An expired quote is extended without emailing anyone.

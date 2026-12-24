@@ -6,7 +6,7 @@
 - The cancellation policy comes from Settings > Business and shows on all documents and in the client area. It is not part of the approval snapshot.
 - The logo is shrunk in the browser and stored in the public `garnished-branding` bucket under the business id. Old logos are kept so emails already sent still show them.
 
-**Settings > Emails** edits 15 emails. A row in `garnished_email_templates` holds the owner's wording; no row means the original, so Reset deletes the row. The owner's new-request alert has fixed wording.
+**Settings > Emails** edits 16 emails. A row in `garnished_email_templates` holds the owner's wording; no row means the original, so Reset deletes the row. The owner's new-request alert has fixed wording.
 
 - `supabase/functions/_shared/garnished-email.js` builds every email. `index.html` has an exact copy for previews. Change both together; `scripts/test-request-emails.mjs` fails if they differ.
 - The eleven customer emails go out only after Preview > Send (from Share & Email on a draft, Send Reminder, Email the Receipt, Write the Email under "Waiting for a new approval", or a quote or invoice > More > Send an Email), through `send-garnished-email` (owner only). It looks up the customer's address itself, refuses emails that don't fit the order, allows 100 a day, blocks a repeat within two minutes and records each send in `garnished_email_log`. One exception: `garnished-quote-link` sends "Order Approved" by itself when a client approves.

@@ -398,6 +398,12 @@ html.garnished-modal-open,body.garnished-modal-open{overflow:hidden;overscroll-b
 .dialog{display:flex;flex-direction:column;width:min(100%,740px);min-width:0;max-height:calc(100dvh - 36px);background:var(--paper);border-radius:4px;border-top:3px solid var(--ink);overflow:hidden}
 .dialog.compact-invoice-dialog,.dialog.compact-customer-dialog{width:min(100%,860px)}
 .dialog>.actions:first-child{flex:none;flex-wrap:nowrap;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--line)}
+/* Client Messages drawer */
+.modal-subtitle{display:block;margin-top:4px;font-family:var(--sans);font-size:13px;font-weight:500;line-height:1.4;color:var(--muted)}
+.drawer-notice{position:sticky;top:0;z-index:2;margin:0 0 12px;padding:11px 14px;border-radius:10px;background:var(--tint);color:var(--ink);font-size:14px;font-weight:600}
+.drawer-notice.problem{background:var(--alert-bg);color:var(--alert)}
+.message-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin:0 0 16px}
+.message-facts dt{font-size:12.5px;color:var(--muted)}.message-facts dd{margin:2px 0 0;font-size:14px;font-weight:600;color:var(--ink)}
 #modalTitle{font-size:19px;min-width:0;overflow-wrap:anywhere}
 .dialog>.actions:first-child .btn{min-height:40px;padding:8px 15px;font-size:13px;flex:none}
 #modalBody{flex:1 1 auto;min-height:0;min-width:0;padding:20px 24px 24px;overflow:hidden auto;overscroll-behavior:contain}
@@ -1281,7 +1287,7 @@ async function load(){
      req('/rest/v1/business_invites?select=*&business_id=eq.'+scope+'&order=created_at.desc').catch(()=>[]),
      req('/rest/v1/garnished_client_invites?select=*&business_id=eq.'+scope+'&order=created_at.desc').catch(()=>[]),
      req('/rest/v1/garnished_email_templates?select=*&business_id=eq.'+scope).catch(()=>[]),
-     req('/rest/v1/garnished_email_log?select=invoice_id,payment_id,kind,test,status,created_at&business_id=eq.'+scope+'&test=eq.false&order=created_at.desc&limit=1000').catch(()=>[])
+     req('/rest/v1/garnished_email_log?select=invoice_id,payment_id,request_id,kind,test,status,created_at&business_id=eq.'+scope+'&test=eq.false&order=created_at.desc&limit=1000').catch(()=>[])
     ]);
     if(!sameUser()||inquiryInbox!==box)return;
     Object.assign(state,Object.fromEntries(pairs),{garnished_menu_items:menu,garnished_food_groups:foodGroups,business_invites:invites,garnished_client_invites:clientInvites,garnished_email_templates:emailTemplates,garnished_email_log:emailLog});
@@ -1290,8 +1296,8 @@ async function load(){
    if(view==='inquiries'){paintInquiryInbox();refreshClientMessageBell()}else render();
   };
   await Promise.all([inbox,core()]);
-  // The approval alert's button lands on that order, once.
-  if(!openedFromLink&&studioCoreStatus==='ready'){openedFromLink=true;if(ROUTE_PARAMS.get('invoice'))openInvoice(ROUTE_PARAMS.get('invoice'))}
+  // The button in an approval or message alert lands on that order, once.
+  if(!openedFromLink&&studioCoreStatus==='ready'){openedFromLink=true;if(ROUTE_PARAMS.get('invoice'))openInvoice(ROUTE_PARAMS.get('invoice'));else if(ROUTE_PARAMS.get('reply'))openTeamReview(ROUTE_PARAMS.get('reply'))}
  }catch(err){
   if(!sameUser())return;
   studioCoreStatus='failed';
@@ -3405,6 +3411,9 @@ const GARNISHED_EMAILS={
  daily_reminder:{name:'Daily Reminder',when:'auto',subject:'Garnished Catering: Today’s Tasks and Unpaid Invoices',button:'Open the Studio',
   message:'Here’s what needs attention today, {Today}.',note:'Check payment status before following up with customers.',
   fields:['Today','Tasks Due','Invoices Due'],facts:['Tasks Due','Invoices Due']},
+ new_message:{name:'New Message',when:'auto',subject:'A New Message from {Business}',button:'Read and Reply',
+  message:'Hi {First Name},\n\nYou have a new message about your order:\n\n{Message}\n\nUse the button to write back.',
+  fields:['First Name','Number','Message'],facts:['Number']},
  client_invite:{name:'Client Invite',when:'invite',subject:'Your Garnished Catering {Document}',button:'Open My Account',
   message:'We’re glad you’re here! You can find your {Document} in your own private account. Take a look when you have a moment. If there’s a dish you’d like to swap or a detail we missed, leave us a message there.',
   note:'This private invitation expires in seven days. Check Spam or Junk if you don’t see our emails.',fields:['First Name','Document'],facts:[]},
@@ -3446,7 +3455,7 @@ const GARNISHED_EMAILS={
   fields:['First Name','Event','Event Date'],facts:[]}
 };
 // Made-up order for previews and tests.
-const GARNISHED_SAMPLE={'First Name':'Maya',Event:'Brooks Family Reunion','Event Date':'Sat, Feb 20, 2027','Event Time':'5:00 PM',Guests:'45',Location:'Sample Hall, 200 Example Ave',Number:'Quote 1058',Total:'$1,418.79',Deposit:'$709.40',Paid:'$709.40',Balance:'$709.39','Due Date':'Sat, Feb 13, 2027',Payment:'$709.40','Payment Date':'Tue, Dec 22, 2026','Paid By':'Venmo','Receipt Number':'1058-1','Good Through':'Tue, Jan 5, 2027','Deposit Left':'$709.40',Document:'quote 1058',Today:'Tuesday, December 22','Tasks Due':'2','Invoices Due':'1'};
+const GARNISHED_SAMPLE={'First Name':'Maya',Event:'Brooks Family Reunion','Event Date':'Sat, Feb 20, 2027','Event Time':'5:00 PM',Guests:'45',Location:'Sample Hall, 200 Example Ave',Number:'Quote 1058',Total:'$1,418.79',Deposit:'$709.40',Paid:'$709.40',Balance:'$709.39','Due Date':'Sat, Feb 13, 2027',Payment:'$709.40','Payment Date':'Tue, Dec 22, 2026','Paid By':'Venmo','Receipt Number':'1058-1','Good Through':'Tue, Jan 5, 2027','Deposit Left':'$709.40',Document:'quote 1058',Message:'Yes, we can swap the vegetables for salad. The price stays the same.',Today:'Tuesday, December 22','Tasks Due':'2','Invoices Due':'1'};
 const GARNISHED_FACT_LABELS={Number:'Order','Tasks Due':'Tasks due or overdue','Invoices Due':'Unpaid invoices due today or earlier','Event Date':'Date','Event Time':'Time',Deposit:'50% deposit','Deposit Left':'Left to hold your date','Good Through':'Good through','Receipt Number':'Receipt',Balance:'Balance','Due Date':'Balance due by',Paid:'Total paid',Payment:'This payment','Payment Date':'Received','Paid By':'Paid by'};
 const GARNISHED_BLANKS={'First Name':'there',Event:'your event','Event Date':'a date to be set',Business:'Garnished Catering',Phone:'(901) 482-3096',Document:'quotes and invoices'};
 const GARNISHED_FONTS={soft:"Cormorant,Georgia,'Times New Roman',serif",bookish:"'Libre Baskerville',Baskerville,Georgia,serif",modern:"Montserrat,Helvetica,Arial,sans-serif"};
@@ -3539,24 +3548,26 @@ function garnishedEmailProblem(kind,t){
  const odd=(t.subject+t.message+(t.button||'')).match(/\{[^{}]*\}/g)?.find(x=>![...spec.fields,'Business','Phone'].includes(x.slice(1,-1)));
  return odd?odd+' can’t be filled in for this email':'';
 }
+// Addresses reserved for testing. Nothing can be delivered to them, so they are never emailed or shown in a message.
+const garnishedTestEmail=address=>/[.@](invalid|test|example|localhost)$|[.@]example\.(com|net|org)$/i.test(String(address||'').trim());
 // template: the owner's saved wording, or null for the original.
-function garnishedEmail(kind,template,business,values,{url='',note,logo,code=''}={}){
+function garnishedEmail(kind,template,business,values,{url='',note,logo,code='',signature}={}){
  const spec=GARNISHED_EMAILS[kind],b=garnishedBrand(business),t={subject:spec.subject,message:spec.message,button:spec.button,...(template||{})};
  const all={Business:b.name,Phone:b.phone,...values},fill=s=>String(s||'').replace(/\{([^{}]+)\}/g,(_,k)=>String(all[k]||'').trim()||GARNISHED_BLANKS[k]||'');
  const subject=fill(t.subject).replace(/\s+/g,' ').trim(),paragraphs=fill(t.message).trim().split(/\n\s*\n/),label=fill(t.button).trim()||(spec.when==='invite'?spec.button:'');
  const facts=spec.facts.filter(k=>String(all[k]??'').trim()).map(k=>[(k==='Deposit'&&all['Deposit Label'])||GARNISHED_FACT_LABELS[k]||k,String(all[k])]);
- const small=note??spec.note??'',sign=b.signoff||b.name,button=url&&label;
+ const small=note??spec.note??'',sign=signature??(b.signoff||b.name),button=url&&label,boxed=/(^|\n)\s*\{Message\}\s*(\n|$)/.test(t.message)?String(all.Message||'').trim():'';
  const contact=[b.phone,b.website].filter(Boolean),social=[['Instagram',b.instagram],['Facebook',b.facebook]].filter(x=>x[1]);
  const link=b.readable?b.color:'#233026',ink='color:#233026',tint='#'+[1,3,5].map(i=>Math.round(parseInt(b.color.slice(i,i+2),16)*.09+232).toString(16).padStart(2,'0')).join('');
  const html='<div style="background:#eef2e9;padding:20px 10px;font:400 16px/1.55 Montserrat,Helvetica,Arial,sans-serif;color:#364238"><div style="max-width:560px;margin:auto;background:#fff;border-radius:14px;overflow:hidden">'+
   '<table role="presentation" style="width:100%;border-collapse:collapse;border-bottom:3px solid '+b.color+'"><tr><td style="width:1%;padding:16px 0 14px 22px"><img src="'+emailEsc(logo||b.logo||'https://garnishedcatering.com/assets/garnished-circle-transparent.png')+'" height="48" alt="" style="display:block;height:48px;width:auto;max-width:130px"></td>'+
   '<td style="padding:16px 22px 14px 12px;font:400 17px/1.2 Baskerville,Georgia,serif;letter-spacing:1.5px;'+ink+'">GARNISH.ED<br><span style="font:500 10px/1.5 Helvetica,Arial,sans-serif;letter-spacing:1.5px">CATERING &bull; 901</span></td></tr></table>'+
   '<div style="padding:22px 22px 20px"><h1 style="margin:0 0 12px;font-family:'+GARNISHED_FONTS[b.heading]+';font-size:'+(b.heading==='soft'?30:24)+'px;font-weight:'+(b.heading==='modern'?600:400)+';line-height:1.15;'+ink+'">'+emailEsc(subject)+'</h1>'+
-  paragraphs.map(p=>'<p style="margin:0 0 14px;white-space:pre-line;overflow-wrap:anywhere">'+emailEsc(p.trim())+'</p>').join('')+
+  (boxed?fill(t.message.replace('{Message}','\u0000')).trim().split(/\n\s*\n/):paragraphs).map(p=>p.trim()==='\u0000'?'<p style="margin:0 0 16px;padding:12px 14px;border-left:3px solid '+b.color+';border-radius:0 10px 10px 0;background:'+tint+';white-space:pre-line;overflow-wrap:anywhere;'+ink+'">'+emailEsc(boxed)+'</p>':'<p style="margin:0 0 14px;white-space:pre-line;overflow-wrap:anywhere">'+emailEsc(p.replace('\u0000',boxed).trim())+'</p>').join('')+
   (facts.length?'<table role="presentation" style="width:100%;margin:0 0 16px;border-collapse:separate;border-spacing:0;border-radius:10px;background:'+tint+';font-size:15px">'+facts.map(([k,v],i)=>{const pad=(i?3:11)+'px 14px '+(i===facts.length-1?11:3)+'px';return '<tr><td style="padding:'+pad+';vertical-align:top;white-space:nowrap">'+emailEsc(k)+'</td><td style="padding:'+pad+';vertical-align:top;text-align:right;font-weight:600;overflow-wrap:anywhere;'+ink+'">'+emailEsc(v)+'</td></tr>'}).join('')+'</table>':'')+
   (button&&code?'<div style="margin:0 0 16px;padding:12px;border:2px dashed '+b.color+';border-radius:10px;text-align:center"><div style="font-size:13px">Your Approval Code</div><div style="font-size:30px;font-weight:700;letter-spacing:7px;'+ink+'">'+emailEsc(code)+'</div><div style="font-size:13px">Type it on the page to approve.</div></div>':'')+
   (button?'<a href="'+emailEsc(url)+'" style="display:block;margin:0 0 16px;padding:13px 18px;border-radius:10px;background:'+b.color+';color:'+(b.readable?'#ffffff':'#151712')+';text-align:center;text-decoration:none;font-weight:600">'+emailEsc(label)+'</a>':'')+
-  '<p style="margin:0;white-space:pre-line">'+emailEsc(sign)+'</p>'+(small?'<p style="margin:14px 0 0;font-size:13px;color:#59665a">'+emailEsc(small)+'</p>':'')+'</div>'+
+  (sign?'<p style="margin:0;white-space:pre-line">'+emailEsc(sign)+'</p>':'')+(small?'<p style="margin:14px 0 0;font-size:13px;color:#59665a">'+emailEsc(small)+'</p>':'')+'</div>'+
   (contact.length||social.length?'<div style="padding:12px 22px 16px;border-top:1px solid #dfe5d9;font-size:13px;color:#59665a">'+contact.map(emailEsc).join(' &middot; ')+(contact.length&&social.length?'<br>':'')+social.map(([n,u])=>'<a href="'+emailEsc(u)+'" style="color:'+link+';font-weight:600">'+n+'</a>').join(' &middot; ')+'</div>':'')+'</div></div>';
  const text=[...paragraphs.map(p=>p.trim()),facts.map(([k,v])=>k+': '+v).join('\n'),button&&code?'Your Approval Code: '+code:'',button?label+': '+url:'',sign,small,[...contact,...social.map(x=>x[1])].join('\n')].filter(Boolean).join('\n\n');
  return {subject,html,text};
@@ -3799,7 +3810,7 @@ function editEmail(kind){
    state.garnished_email_templates=[...others(),row];done('Email saved');
   })};
  $('emailTest').onclick=()=>{const t=draft(),problem=garnishedEmailProblem(kind,t);if(problem)return toast(problem);
-  busy($('emailTest'),'Sending…',async()=>{try{const r=await callGarnishedEmail({kind,test:true,template:t,request_id:testId});testId=uid();toast('Test sent to '+r.recipient)}catch(err){if(err.answered)testId=uid();throw err}})};
+  busy($('emailTest'),'Sending…',async()=>{try{const r=await callGarnishedEmail({kind,test:true,template:t,request_id:testId});testId=uid();toast('Test sent to '+emailLabel(r.recipient))}catch(err){if(err.answered)testId=uid();throw err}})};
  $('emailReset').onclick=()=>{
   if(!savedEmail(kind)){for(const [id,k] of [['emailSubject','subject'],['emailMessage','message'],['emailButton','button']])$(id).value=spec[k];paint();return toast('Back to the original wording')}
   if(!confirm('Go back to the original wording for this email?'))return;
@@ -3839,7 +3850,7 @@ function previewCustomerEmail(id,kind,{paymentId,back,share}={}){
    shared=share;
    const sent=await callGarnishedEmail({kind,invoice_id:id,recipient:to,request_id:requestId,...(payment?{payment_id:payment}:{})});
    state.garnished_email_log=[{invoice_id:id,payment_id:payment||null,kind,test:false,status:'sent',created_at:now()},...(state.garnished_email_log||[])];
-   toast((share?'Shared and sent to ':'Sent to ')+sent.recipient);if(view==='invoices')render();if($('emailSend')===button&&$('modal').classList.contains('open'))done();
+   toast((share?'Shared and sent to ':'Sent to ')+emailLabel(sent.recipient));if(view==='invoices')render();if($('emailSend')===button&&$('modal').classList.contains('open'))done();
   }catch(err){if(err.answered)requestId=uid();button.disabled=false;button.textContent=shared?'Send Email':sendLabel;toast(err.answered?(shared?'It’s shared now. ':'')+err.message:'No answer from the server. Tap Send again to check; it won’t send twice.')}
  };
 }
@@ -3885,32 +3896,53 @@ function teamReviewPage(){
  }).join('');
  return header('Messages')+studioTabs('messages')+'<section class="panel">'+(rows||'<p class="empty">Share a quote or invoice with a client to start a conversation.</p>')+'</section>';
 }
-function openTeamReview(id){
+const emailLabel=address=>garnishedTestEmail(address)?'a test address':address;
+const messageTime=value=>new Date(value).toLocaleString('en-US',{timeZone:activeBusiness?.timezone||'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+// What happened to the email for one team reply. The log keeps each message's id as its request id.
+function replyDelivery(message){
+ const sent=(state.garnished_email_log||[]).find(x=>x.kind==='new_message'&&x.request_id===message.id);
+ return !sent?'Not Emailed':sent.status==='sent'?'Emailed':sent.status==='failed'?'Email Didn’t Go Out':'Email Not Confirmed';
+}
+function openTeamReview(id,notice){
  const invoice=state.invoices.find(x=>x.id===id);if(!invoice)return toast('Invoice unavailable');
  const messages=(state.garnished_client_review_messages||[]).filter(x=>x.invoice_id===id).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
- const approval=(state.garnished_client_approvals||[]).find(x=>x.invoice_id===id);
- const customer=state.customers.find(x=>x.id===invoice.customer_id);
+ const approval=invoiceApproval(id),last=messages.at(-1),noun=invoice.document_type==='quote'?'Quote':'Invoice';
+ const customer=state.customers.find(x=>x.id===invoice.customer_id),email=String(customer?.email||'').trim(),testOnly=garnishedTestEmail(email);
  const mayManage=activeBusiness?.owner_id===session?.user?.id||(state.business_members||[]).some(m=>m.user_id===session?.user?.id&&m.role==='manager');
- openModal('Client Messages · '+invoice.invoice_number,
-  '<p class="small"><strong>'+esc(person(invoice.customer_id))+'</strong> · '+esc(displayStatus(invoice.status))+
-  ' · '+(approval?'Approved '+new Date(approval.approved_at).toLocaleString()+(approval.invoice_snapshot?.approved_name?' by '+esc(approval.invoice_snapshot.approved_name):''):replacedApproval(id)?'Waiting for a new approval':'Approval not recorded')+'</p>'+
+ const shared=['sent','partial','paid','overdue'].includes(invoice.status),willEmail=Boolean(email)&&!testOnly&&shared;
+ const facts=[['Messages',!last?'None Yet':last.author_role==='team'?'Last Reply '+replyDelivery(last):'Waiting for Your Reply'],
+  [noun+' Approval',approval?'Approved '+shortDay(approval.approved_at)+(approval.invoice_snapshot?.approved_name?' by '+approval.invoice_snapshot.approved_name:''):!shared?'Not Shared Yet':replacedApproval(id)?'Needs a New Approval':'Not Approved Yet']];
+ openModal('Client Messages',
+  '<div id="replyNotice" class="drawer-notice" role="status" hidden></div>'+
+  '<dl class="message-facts">'+facts.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'+
   '<h2>Conversation</h2>'+
-  (messages.length?messages.map(x=>'<div class="item"><div><strong>'+esc(x.author_role==='team'?'Garnished Team':'Customer')+'</strong><div class="muted">'+new Date(x.created_at).toLocaleString()+'</div><p style="white-space:pre-wrap">'+esc(x.body)+'</p></div></div>').join(''):'<p class="small">No messages yet.</p>')+
+  (messages.length?messages.map(x=>'<div class="item"><div><strong>'+esc(x.author_role==='team'?'Garnished Team':person(invoice.customer_id))+'</strong><div class="muted">'+esc(messageTime(x.created_at))+(x.author_role==='team'?' · '+replyDelivery(x):'')+'</div><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(x.body)+'</p></div></div>').join(''):'<p class="small">No messages yet.</p>')+
   (mayManage?'<form id="teamReviewReply"><label for="teamReviewMessage">Reply to Client</label><textarea id="teamReviewMessage" maxlength="2000" required rows="3"></textarea>'+
-  '<div class="actions"><button class="btn" type="submit">Save Reply to Portal</button>'+
-  (activeBusiness?.owner_id===session?.user?.id&&customer?.email&&invoice.status!=='draft'?'<button class="btn alt" id="reviewEmailInvite" type="button">Email Client Portal Invitation</button>':'')+
-  '<button class="btn alt" id="reviewOpenInvoice" type="button">Open Invoice</button></div></form>':'')+
-  '<p class="small">Replies appear in the client portal. Saving a reply does not send an email.</p>');
+  '<p class="small">'+(willEmail?'Your reply is emailed to '+esc(email)+' with a link to write back.':'No email is sent. '+(!shared?'Share this order with the client first.':testOnly?'This customer has a test address.':'Add the customer’s email first.'))+'</p>'+
+  '<div class="actions"><button class="btn" type="submit">'+(willEmail?'Send Reply':'Save Reply')+'</button>'+
+  (activeBusiness?.owner_id===session?.user?.id&&email&&!testOnly&&invoice.status!=='draft'?'<button class="btn alt" id="reviewEmailInvite" type="button">Email Client Portal Invitation</button>':'')+
+  '<button class="btn alt" id="reviewOpenInvoice" type="button">Open Invoice</button></div></form>':''));
+ $('modalTitle').innerHTML='Client Messages<small class="modal-subtitle">'+esc(person(invoice.customer_id))+' · '+noun+' '+esc(invoice.invoice_number)+'</small>';
+ // Notices sit at the top of the drawer, never over the buttons. A problem stays until the drawer closes.
+ const say=(text,problem)=>{
+  const box=$('replyNotice');if(!box)return;
+  box.textContent=text;box.classList.toggle('problem',Boolean(problem));box.hidden=false;
+  if(!problem)setTimeout(()=>{if(box.textContent===text)box.hidden=true},5000);
+ };
+ if(notice)say(...notice);
  markClientThreadRead(id);
  if($('reviewOpenInvoice'))$('reviewOpenInvoice').onclick=()=>openInvoice(id);
  if($('reviewEmailInvite'))$('reviewEmailInvite').onclick=()=>emailInvoicePortalInvite(id);
  if($('teamReviewReply'))$('teamReviewReply').onsubmit=async e=>{
-  e.preventDefault();const body=$('teamReviewMessage').value.trim();if(!body||body.length>2000)return toast('Enter a message of up to 2,000 characters');
-  const btn=e.target.querySelector('button[type="submit"]');btn.disabled=true;
+  e.preventDefault();const body=$('teamReviewMessage').value.trim();if(!body||body.length>2000)return say('Enter a message of up to 2,000 characters',true);
+  const btn=e.target.querySelector('button[type="submit"]'),label=btn.textContent;btn.disabled=true;btn.textContent=willEmail?'Sending…':'Saving…';
   try{
-   await req('/rest/v1/garnished_client_review_messages','POST',{business_id:businessId,invoice_id:id,customer_id:invoice.customer_id,author_user_id:session.user.id,author_role:'team',body});
-   await load();openTeamReview(id);toast('Reply saved to client portal');
-  }catch(err){btn.disabled=false;toast('Could not save reply: '+err.message)}
+   const messageId=uid();
+   await req('/rest/v1/garnished_client_review_messages','POST',{id:messageId,business_id:businessId,invoice_id:id,customer_id:invoice.customer_id,author_user_id:session.user.id,author_role:'team',body});
+   let done=['Reply saved. No email was sent.'];
+   if(willEmail)try{const out=await emailSavedMessage(messageId);done=out.sent?['Reply emailed to '+person(invoice.customer_id)]:['Reply saved. '+(out.reason||'No email was sent')+'.',true]}catch{done=['Reply saved for the client to see, but the email may not have gone out.',true]}
+   await load();if($('modal').classList.contains('open')&&$('teamReviewReply')===e.target)openTeamReview(id,done);else toast(done[0]);
+  }catch(err){btn.disabled=false;btn.textContent=label;say('Could not save reply: '+err.message,true);$('modalBody').scrollTop=0}
  };
 }
 const pendingInvoiceInvitations=new Set();
@@ -3965,6 +3997,14 @@ function clientReviewActionButtons(i){
 }
 // Unsent messages survive Refresh, Approve and switching tabs.
 const clientDrafts=new Map();
+// The message is already saved. This only emails the other side about it, once.
+async function emailSavedMessage(id){
+ const send=()=>fetch(SUPABASE_API_URL+'/functions/v1/garnished-message-email',{method:'POST',headers:authHeader(),body:JSON.stringify({message_id:id}),signal:AbortSignal.timeout(20000)});
+ let r=await send();if(r.status===401&&session?.refresh_token&&await refreshSession())r=await send();
+ const out=await r.json().catch(()=>({}));
+ if(!r.ok)throw Error(out.error||'The email didn’t go out');
+ return out;
+}
 async function postClientReviewMessage(event){
  event.preventDefault();
  const form=event.currentTarget,id=form.getAttribute('data-client-message');
@@ -3974,9 +4014,9 @@ async function postClientReviewMessage(event){
  const button=form.querySelector('button[type="submit"]');button.disabled=true;
  try{
   if(QUOTE_CODE)await quoteLink('message',{body:textValue});
-  else await req('/rest/v1/garnished_client_review_messages','POST',{business_id:found.business_id,customer_id:found.customer_id,invoice_id:found.id,author_user_id:session.user.id,author_role:'client',body:textValue});
+  else{const messageId=uid();await req('/rest/v1/garnished_client_review_messages','POST',{id:messageId,business_id:found.business_id,customer_id:found.customer_id,invoice_id:found.id,author_user_id:session.user.id,author_role:'client',body:textValue});await emailSavedMessage(messageId).catch(()=>{})}
   clientDrafts.delete(id);form.querySelector('textarea').value='';
-  await loadClientPortal();toast('Your message was saved for the Garnished team');
+  await loadClientPortal();toast('Message sent to Garnished');
  }catch(err){button.disabled=false;toast('Message could not be saved: '+err.message)}
 }
 async function approveClientInvoice(id){

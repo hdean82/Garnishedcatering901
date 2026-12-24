@@ -7,6 +7,9 @@ export const GARNISHED_EMAILS={
  daily_reminder:{name:'Daily Reminder',when:'auto',subject:'Garnished Catering: Today’s Tasks and Unpaid Invoices',button:'Open the Studio',
   message:'Here’s what needs attention today, {Today}.',note:'Check payment status before following up with customers.',
   fields:['Today','Tasks Due','Invoices Due'],facts:['Tasks Due','Invoices Due']},
+ new_message:{name:'New Message',when:'auto',subject:'A New Message from {Business}',button:'Read and Reply',
+  message:'Hi {First Name},\n\nYou have a new message about your order:\n\n{Message}\n\nUse the button to write back.',
+  fields:['First Name','Number','Message'],facts:['Number']},
  client_invite:{name:'Client Invite',when:'invite',subject:'Your Garnished Catering {Document}',button:'Open My Account',
   message:'We’re glad you’re here! You can find your {Document} in your own private account. Take a look when you have a moment. If there’s a dish you’d like to swap or a detail we missed, leave us a message there.',
   note:'This private invitation expires in seven days. Check Spam or Junk if you don’t see our emails.',fields:['First Name','Document'],facts:[]},
@@ -48,7 +51,7 @@ export const GARNISHED_EMAILS={
   fields:['First Name','Event','Event Date'],facts:[]}
 };
 // Made-up order for previews and tests.
-export const GARNISHED_SAMPLE={'First Name':'Maya',Event:'Brooks Family Reunion','Event Date':'Sat, Feb 20, 2027','Event Time':'5:00 PM',Guests:'45',Location:'Sample Hall, 200 Example Ave',Number:'Quote 1058',Total:'$1,418.79',Deposit:'$709.40',Paid:'$709.40',Balance:'$709.39','Due Date':'Sat, Feb 13, 2027',Payment:'$709.40','Payment Date':'Tue, Dec 22, 2026','Paid By':'Venmo','Receipt Number':'1058-1','Good Through':'Tue, Jan 5, 2027','Deposit Left':'$709.40',Document:'quote 1058',Today:'Tuesday, December 22','Tasks Due':'2','Invoices Due':'1'};
+export const GARNISHED_SAMPLE={'First Name':'Maya',Event:'Brooks Family Reunion','Event Date':'Sat, Feb 20, 2027','Event Time':'5:00 PM',Guests:'45',Location:'Sample Hall, 200 Example Ave',Number:'Quote 1058',Total:'$1,418.79',Deposit:'$709.40',Paid:'$709.40',Balance:'$709.39','Due Date':'Sat, Feb 13, 2027',Payment:'$709.40','Payment Date':'Tue, Dec 22, 2026','Paid By':'Venmo','Receipt Number':'1058-1','Good Through':'Tue, Jan 5, 2027','Deposit Left':'$709.40',Document:'quote 1058',Message:'Yes, we can swap the vegetables for salad. The price stays the same.',Today:'Tuesday, December 22','Tasks Due':'2','Invoices Due':'1'};
 const GARNISHED_FACT_LABELS={Number:'Order','Tasks Due':'Tasks due or overdue','Invoices Due':'Unpaid invoices due today or earlier','Event Date':'Date','Event Time':'Time',Deposit:'50% deposit','Deposit Left':'Left to hold your date','Good Through':'Good through','Receipt Number':'Receipt',Balance:'Balance','Due Date':'Balance due by',Paid:'Total paid',Payment:'This payment','Payment Date':'Received','Paid By':'Paid by'};
 const GARNISHED_BLANKS={'First Name':'there',Event:'your event','Event Date':'a date to be set',Business:'Garnished Catering',Phone:'(901) 482-3096',Document:'quotes and invoices'};
 export const GARNISHED_FONTS={soft:"Cormorant,Georgia,'Times New Roman',serif",bookish:"'Libre Baskerville',Baskerville,Georgia,serif",modern:"Montserrat,Helvetica,Arial,sans-serif"};
@@ -141,24 +144,26 @@ export function garnishedEmailProblem(kind,t){
  const odd=(t.subject+t.message+(t.button||'')).match(/\{[^{}]*\}/g)?.find(x=>![...spec.fields,'Business','Phone'].includes(x.slice(1,-1)));
  return odd?odd+' can’t be filled in for this email':'';
 }
+// Addresses reserved for testing. Nothing can be delivered to them, so they are never emailed or shown in a message.
+export const garnishedTestEmail=address=>/[.@](invalid|test|example|localhost)$|[.@]example\.(com|net|org)$/i.test(String(address||'').trim());
 // template: the owner's saved wording, or null for the original.
-export function garnishedEmail(kind,template,business,values,{url='',note,logo,code=''}={}){
+export function garnishedEmail(kind,template,business,values,{url='',note,logo,code='',signature}={}){
  const spec=GARNISHED_EMAILS[kind],b=garnishedBrand(business),t={subject:spec.subject,message:spec.message,button:spec.button,...(template||{})};
  const all={Business:b.name,Phone:b.phone,...values},fill=s=>String(s||'').replace(/\{([^{}]+)\}/g,(_,k)=>String(all[k]||'').trim()||GARNISHED_BLANKS[k]||'');
  const subject=fill(t.subject).replace(/\s+/g,' ').trim(),paragraphs=fill(t.message).trim().split(/\n\s*\n/),label=fill(t.button).trim()||(spec.when==='invite'?spec.button:'');
  const facts=spec.facts.filter(k=>String(all[k]??'').trim()).map(k=>[(k==='Deposit'&&all['Deposit Label'])||GARNISHED_FACT_LABELS[k]||k,String(all[k])]);
- const small=note??spec.note??'',sign=b.signoff||b.name,button=url&&label;
+ const small=note??spec.note??'',sign=signature??(b.signoff||b.name),button=url&&label,boxed=/(^|\n)\s*\{Message\}\s*(\n|$)/.test(t.message)?String(all.Message||'').trim():'';
  const contact=[b.phone,b.website].filter(Boolean),social=[['Instagram',b.instagram],['Facebook',b.facebook]].filter(x=>x[1]);
  const link=b.readable?b.color:'#233026',ink='color:#233026',tint='#'+[1,3,5].map(i=>Math.round(parseInt(b.color.slice(i,i+2),16)*.09+232).toString(16).padStart(2,'0')).join('');
  const html='<div style="background:#eef2e9;padding:20px 10px;font:400 16px/1.55 Montserrat,Helvetica,Arial,sans-serif;color:#364238"><div style="max-width:560px;margin:auto;background:#fff;border-radius:14px;overflow:hidden">'+
   '<table role="presentation" style="width:100%;border-collapse:collapse;border-bottom:3px solid '+b.color+'"><tr><td style="width:1%;padding:16px 0 14px 22px"><img src="'+emailEsc(logo||b.logo||'https://garnishedcatering.com/assets/garnished-circle-transparent.png')+'" height="48" alt="" style="display:block;height:48px;width:auto;max-width:130px"></td>'+
   '<td style="padding:16px 22px 14px 12px;font:400 17px/1.2 Baskerville,Georgia,serif;letter-spacing:1.5px;'+ink+'">GARNISH.ED<br><span style="font:500 10px/1.5 Helvetica,Arial,sans-serif;letter-spacing:1.5px">CATERING &bull; 901</span></td></tr></table>'+
   '<div style="padding:22px 22px 20px"><h1 style="margin:0 0 12px;font-family:'+GARNISHED_FONTS[b.heading]+';font-size:'+(b.heading==='soft'?30:24)+'px;font-weight:'+(b.heading==='modern'?600:400)+';line-height:1.15;'+ink+'">'+emailEsc(subject)+'</h1>'+
-  paragraphs.map(p=>'<p style="margin:0 0 14px;white-space:pre-line;overflow-wrap:anywhere">'+emailEsc(p.trim())+'</p>').join('')+
+  (boxed?fill(t.message.replace('{Message}','\u0000')).trim().split(/\n\s*\n/):paragraphs).map(p=>p.trim()==='\u0000'?'<p style="margin:0 0 16px;padding:12px 14px;border-left:3px solid '+b.color+';border-radius:0 10px 10px 0;background:'+tint+';white-space:pre-line;overflow-wrap:anywhere;'+ink+'">'+emailEsc(boxed)+'</p>':'<p style="margin:0 0 14px;white-space:pre-line;overflow-wrap:anywhere">'+emailEsc(p.replace('\u0000',boxed).trim())+'</p>').join('')+
   (facts.length?'<table role="presentation" style="width:100%;margin:0 0 16px;border-collapse:separate;border-spacing:0;border-radius:10px;background:'+tint+';font-size:15px">'+facts.map(([k,v],i)=>{const pad=(i?3:11)+'px 14px '+(i===facts.length-1?11:3)+'px';return '<tr><td style="padding:'+pad+';vertical-align:top;white-space:nowrap">'+emailEsc(k)+'</td><td style="padding:'+pad+';vertical-align:top;text-align:right;font-weight:600;overflow-wrap:anywhere;'+ink+'">'+emailEsc(v)+'</td></tr>'}).join('')+'</table>':'')+
   (button&&code?'<div style="margin:0 0 16px;padding:12px;border:2px dashed '+b.color+';border-radius:10px;text-align:center"><div style="font-size:13px">Your Approval Code</div><div style="font-size:30px;font-weight:700;letter-spacing:7px;'+ink+'">'+emailEsc(code)+'</div><div style="font-size:13px">Type it on the page to approve.</div></div>':'')+
   (button?'<a href="'+emailEsc(url)+'" style="display:block;margin:0 0 16px;padding:13px 18px;border-radius:10px;background:'+b.color+';color:'+(b.readable?'#ffffff':'#151712')+';text-align:center;text-decoration:none;font-weight:600">'+emailEsc(label)+'</a>':'')+
-  '<p style="margin:0;white-space:pre-line">'+emailEsc(sign)+'</p>'+(small?'<p style="margin:14px 0 0;font-size:13px;color:#59665a">'+emailEsc(small)+'</p>':'')+'</div>'+
+  (sign?'<p style="margin:0;white-space:pre-line">'+emailEsc(sign)+'</p>':'')+(small?'<p style="margin:14px 0 0;font-size:13px;color:#59665a">'+emailEsc(small)+'</p>':'')+'</div>'+
   (contact.length||social.length?'<div style="padding:12px 22px 16px;border-top:1px solid #dfe5d9;font-size:13px;color:#59665a">'+contact.map(emailEsc).join(' &middot; ')+(contact.length&&social.length?'<br>':'')+social.map(([n,u])=>'<a href="'+emailEsc(u)+'" style="color:'+link+';font-weight:600">'+n+'</a>').join(' &middot; ')+'</div>':'')+'</div></div>';
  const text=[...paragraphs.map(p=>p.trim()),facts.map(([k,v])=>k+': '+v).join('\n'),button&&code?'Your Approval Code: '+code:'',button?label+': '+url:'',sign,small,[...contact,...social.map(x=>x[1])].join('\n')].filter(Boolean).join('\n\n');
  return {subject,html,text};
@@ -170,4 +175,16 @@ export async function loadGarnishedEmail(db,businessId,kind){
   one(()=>db.from('businesses').select('name,phone,website,timezone,accent_color,logo_url,branding').eq('id',businessId).maybeSingle()),
   one(()=>db.from('garnished_email_templates').select('subject,message,button').eq('business_id',businessId).eq('kind',kind).maybeSingle())]);
  return {business,template:template&&!garnishedEmailProblem(kind,template)?template:null};
+}
+// Message emails always end with a phone and website, even before Settings > Branding is filled in.
+export const garnishedContact=business=>({...business,phone:business?.phone||GARNISHED_BLANKS.Phone,website:business?.website||'garnishedcatering.com'});
+// Tells Garnished a client wrote. The message is already saved, so a failure here never loses it.
+export async function alertGarnishedMessage({db,fetch,key,from,message,invoice,name,replyTo}){
+ const [{data:owned,error},{business}]=await Promise.all([db.from('businesses').select('email').eq('id',message.business_id).maybeSingle(),loadGarnishedEmail(db,message.business_id,'new_message')]);
+ if(error||!owned?.email||!key||!from)throw Error('Message alert is not configured');
+ const who=String(name||'a client').replace(/\s+/g,' ').trim(),order=(invoice.document_type==='quote'?'Quote ':'Invoice ')+invoice.invoice_number;
+ // The same design as the client's email: crest, message box and contact footer.
+ const mail=garnishedEmail('new_message',{subject:'A New Message from {First Name}',message:'{Message}',button:'View & Reply'},garnishedContact(business),{'First Name':who,Number:order,Message:message.body},{url:'https://garnishedcatering.com/?team=1&reply='+encodeURIComponent(message.invoice_id),note:'',signature:''});
+ const res=await fetch('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(10000),headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':'garnished-message-'+message.id},body:JSON.stringify({from,to:[owned.email],...(replyTo?{reply_to:replyTo}:{}),...mail,subject:'New Message from '+who+' About '+order})});
+ if(!res.ok)throw Error('Message alert: provider HTTP '+res.status);
 }

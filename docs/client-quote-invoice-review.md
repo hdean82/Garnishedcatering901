@@ -20,7 +20,11 @@
 
 ## Client review
 - Client opens quote/invoice, sees an itemized total and can submit a message to the Garnished team.
-- Manager/owner sees the message in Studio → Client reviews, can reply without sending email.
+- Each client message emails the business once, with the message and a button that opens the conversation (`/?team=1&reply=ORDER`). One person's messages send at most 10 alerts a day.
+- An owner or manager taps **Send Reply** and the client is emailed the saved "New Message" email with their private link. Each reply is emailed once (the message id is the email log request id). Without an email on file, or on a draft, the reply is only saved.
+- Reserved test addresses (such as `example.com` or `.invalid`) are never emailed about messages, and the Studio shows "a test address" instead of the address.
+- Both message emails share one design: crest, message box, contact footer. Phone and website come from Settings > Branding, or (901) 482-3096 and garnishedcatering.com while those are blank.
+- Signed-in messages are saved first, then `garnished-message-email` (verify JWT on) sends the email. A failed email never loses a message. Private links do this inside `garnished-quote-link`.
 - Approval button is available for customer-visible, non-paid quotes or invoices only, and only once business owner has entered terms in **Business Settings → Client approval terms & conditions**.
 - Client must check explicit terms acceptance and confirm approval. Backend verifies signed-in and email-verified account ownership, shared invoice/customer association, non-empty live terms, and current invoice status.
 - Approval transaction snapshots the document details, line items, payment records and exact terms, along with the user's account email and timestamp. Snapshot remains fixed even if the current invoice is changed later; later edits are not covered by the previous approval.
