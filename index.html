@@ -823,11 +823,8 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
 @media(max-width:600px){
  .invoice-steps button{flex-direction:column;justify-content:center;gap:4px;padding:7px 3px;font-size:12px;text-align:center}
  .invoice-dates{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
- [data-invoice-step] .invoice-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
- [data-invoice-step] .invoice-shortcuts .btn{min-height:44px;padding:6px 2px;font-size:12.5px;white-space:nowrap}
- [data-invoice-step] .invoice-shortcuts #openFoodGroups{grid-column:1/-1}
 }
-@media(max-width:374px){.invoice-dates{grid-template-columns:minmax(0,1fr)}[data-invoice-step] .invoice-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:374px){.invoice-dates{grid-template-columns:minmax(0,1fr)}}
 
 /* Money: tabs, reminders, receipts and food groups */
 .money-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:12px;border:1px solid var(--line);border-radius:18px;background:var(--paper);overflow:hidden}
@@ -2798,7 +2795,7 @@ function invoiceEntryRow(category='Entree'){
  '<div class="invoice-food-grid"><div><label>Category</label><select class="inv-category">'+categories.replace('value="'+esc(category)+'"','value="'+esc(category)+'" selected')+'</select></div>'+
  '<div class="inv-food-name"><label>Food / Service Item</label><input class="inv-description" type="text" placeholder="e.g. Chicken alfredo" maxlength="500"></div>'+
  '<div><label>Qty</label><input class="inv-qty" type="number" min="0.001" step="any" value="1" inputmode="decimal"></div>'+
- '<div><label>Unit Price ($)</label><input class="inv-price" type="number" min="0" step="0.01" value="0" inputmode="decimal"></div></div>'+
+ '<div><label>Unit Price ($)</label><input class="inv-price" type="number" min="0" step="0.01" value="" placeholder="0.00" inputmode="decimal"></div></div>'+
  '<div class="actions" style="justify-content:space-between;align-items:center;margin-top:5px"><span class="small inv-line-total">$0.00</span><button type="button" class="btn alt inv-remove">Remove</button></div></div>';
 }
 function collectInvoiceEntries(){
@@ -3195,7 +3192,7 @@ function openInvoice(id){
   (['waiting','deposit','balance'].includes(tab)&&facts.total>0?'<p class="compact-invoice-event">'+(expired?'<strong class="money-late">Expired '+fmt(i.expires_on)+'.</strong> The client can’t approve it until you extend it.':
    tab==='waiting'?'Waiting for the client’s yes'+(i.expires_on?'. Good through '+fmt(i.expires_on):'')+'.':
    '<strong>'+(tab==='deposit'?money(facts.deposit-facts.paid)+' more holds the date.':'Date held.')+'</strong> The rest is due '+(garnishedDay(restDueDay(i),'',{month:'short',day:'numeric',year:'numeric'})||'7 days before the event')+'.')+'</p>':'')+
-  '<p class="compact-invoice-event">Issued '+fmt(i.issue_date)+' · Due '+fmt(i.due_date)+'</p>'+
+  '<p class="compact-invoice-event">Issued '+fmt(i.issue_date)+(isQuote&&!i.due_date?'':' · Due '+fmt(i.due_date))+'</p>'+
   (invoiceFulfillmentSummary(i)?'<p class="compact-invoice-event"><strong>Fulfillment:</strong> '+esc(invoiceFulfillmentSummary(i))+'</p>':'')+
   '<div class="compact-invoice-section-title"><strong>Food & Services</strong><span>'+items.length+(items.length===1?' item':' items')+'</span></div>'+
   '<div class="compact-invoice-table" role="table" aria-label="Invoice line items">'+
@@ -3325,7 +3322,7 @@ function wireInvoiceTermPreset(){
  input.value=terms?.[1]||'';};
 }
 function invoiceTermOptions(){return [['','Choose Payment Terms (Optional)'],['Due upon receipt','Due upon receipt'],['Net 7','Net 7 days from invoice date'],['Net 10','Net 10 days from invoice date'],['Net 15','Net 15 days from invoice date'],['Net 30','Net 30 days from invoice date'],['50% deposit','50% deposit required; balance due as agreed'],['Deposit to confirm','Deposit required to confirm booking; balance due as agreed'],['Custom','Custom — write your own terms below']]}
-function invoiceCategoryOptions(){return [['Menu package','Menu Package'],['Entree','Entree'],['Side dish','Side Dish'],['Dessert','Dessert'],['Beverage','Beverage'],['Serving / portion','Serving / Portion'],['Staffing','Staffing'],['Delivery','Delivery'],['Setup','Setup'],['Equipment / rental','Equipment / Rental'],['Service fee','Service Fee'],['Additional charge','Additional Charge'],['Other','Other']]}
+function invoiceCategoryOptions(){return [['Menu package','Menu Package'],['Entree','Entrée'],['Side dish','Side Dish'],['Dessert','Dessert'],['Beverage','Beverage'],['Serving / portion','Serving / Portion'],['Staffing','Staffing'],['Delivery','Delivery'],['Setup','Setup'],['Equipment / rental','Equipment / Rental'],['Service fee','Service Fee'],['Additional charge','Additional Charge'],['Other','Other']]}
 
 function addSeveralInvoiceLines(invoiceId){
  const invoice=state.invoices.find(x=>x.id===invoiceId);if(!invoice)return;

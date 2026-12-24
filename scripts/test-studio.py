@@ -826,6 +826,28 @@ with sync_playwright() as playwright:
             page.locator("[data-invoice-shortcut=Delivery]").click()
             expect(rows).to_have_count(2)
             expect(rows.locator(".inv-category").first).to_have_value("Dessert")
+            # Price starts blank, counts as zero, and never shows NaN. The label is accented; the saved value is not.
+            price = rows.locator(".inv-price").first
+            expect(price).to_have_value("")
+            expect(price).to_have_attribute("placeholder", "0.00")
+            rows.locator(".inv-description").first.fill("Cobbler")
+            expect(rows.locator(".inv-line-total").first).to_have_text("Line Total: $0.00")
+            expect(page.locator("#invoiceEstimate")).to_have_text("Estimated Total: $0.00")
+            assert page.evaluate("collectInvoiceEntries()[0].unit_price") == 0
+            price.fill("4.5")
+            expect(page.locator("#invoiceEstimate")).to_have_text("Estimated Total: $4.50")
+            assert page.evaluate("invoiceCategoryOptions()[1]") == ["Entree", "Entrée"]
+            # Both forms lay the quick buttons out the same way.
+            look = "(()=>{const b=document.querySelector('.invoice-shortcuts'),c=getComputedStyle(b);return [c.display,c.flexWrap,...[...b.children].map(x=>Math.round(x.getBoundingClientRect().width))]})()"
+            created = page.evaluate(look)
+            page.evaluate("addSeveralInvoiceLines('quote')")
+            assert page.evaluate(look) == created and created[:2] == ["flex", "wrap"], created
+            # A quote with no due date leaves "Due" out. A date, or any invoice, keeps it.
+            for doc, due, shown in (("quote", None, False), ("quote", "2099-01-05", True), ("invoice", None, True)):
+                page.evaluate("([id,due])=>{window.keepDue=state.invoices.find(x=>x.id===id).due_date;state.invoices.find(x=>x.id===id).due_date=due;openInvoice(id)}", [doc, due])
+                line = page.locator(".compact-invoice-event", has_text="Issued").inner_text()
+                assert ("Due" in line) == shown, line
+                page.evaluate("id=>{state.invoices.find(x=>x.id===id).due_date=window.keepDue;closeModal()}", doc)
             # A box someone already typed in is never reused.
             page.evaluate("newRecord('invoices')")
             page.locator("#f_customer_id").select_option("customer")
