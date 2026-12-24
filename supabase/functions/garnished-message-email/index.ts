@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
-import { alertGarnishedMessage, garnishedEmail, garnishedEmailValues, garnishedTestEmail, loadGarnishedEmail } from "../_shared/garnished-email.js";
+import { alertGarnishedMessage, garnishedContact, garnishedEmail, garnishedEmailValues, garnishedTestEmail, loadGarnishedEmail } from "../_shared/garnished-email.js";
 // Emails the other side about one saved message. The caller must be the person who just wrote it, and each message is emailed once.
 const ORIGINS=new Set(["https://garnishedcatering.com","https://www.garnishedcatering.com","https://garnishedcatering901.garnishedcatering.workers.dev"]);
 const SITE="https://garnishedcatering.com",UUID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -62,7 +62,7 @@ Deno.serve(async (req:Request)=>{
   if(!ap.data)code=quote.approval_code;
  }
  const undoLink=async()=>{if(newLink)await db.from("garnished_quote_links").delete().eq("id",newLink)};
- const mail=garnishedEmail("new_message",template,business,{...garnishedEmailValues({business,customer:c.data,invoice:inv.data,items:[],payments:[],event:null}),Message:message.body},{url:SITE+"/?client=1&quote="+encodeURIComponent(quote.code),note:"This private link is just for you. Please don’t forward it.",code});
+ const mail=garnishedEmail("new_message",template,garnishedContact(business),{...garnishedEmailValues({business,customer:c.data,invoice:inv.data,items:[],payments:[],event:null}),Message:message.body},{url:SITE+"/?client=1&quote="+encodeURIComponent(quote.code),note:"This private link is just for you. Please don’t forward it.",code});
  // The message's own id is the request id, which the log keeps unique, so one reply can never be emailed twice.
  const {data:log,error:logError}=await db.from("garnished_email_log").insert({business_id:biz,kind:"new_message",invoice_id:message.invoice_id,customer_id:message.customer_id,recipient:to,subject:mail.subject,sent_by:user.id,request_id:message.id}).select("id").single();
  if(logError||!log){await undoLink();return reply({error:logError?.code==="23505"?"This reply was already emailed":"Couldn’t record the email. Nothing was sent."},logError?.code==="23505"?409:503)}

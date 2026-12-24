@@ -157,10 +157,10 @@ const messageEmail=async({role='team',user='u',email='maya@garnishedcatering.com
 };
 let w=await messageEmail();assert.equal(w.status,200);assert.deepEqual(w.sent[0].to,['maya@garnishedcatering.com']);assert(w.sent[0].text.includes('Yes <b>we</b> can {Total}')&&w.sent[0].html.includes('&lt;b&gt;we')&&w.sent[0].text.includes('quote=kept')&&!w.sent[0].text.includes('Approval Code'));
 assert.equal(w.writes.find(x=>x[0]==='garnished_email_log')[1].request_id,'22222222-2222-4222-8222-222222222222');
-w=await messageEmail({link:null});assert(w.sent[0].text.includes('quote=fresh')&&w.sent[0].text.includes('Your Approval Code: 482915'));
+w=await messageEmail({link:null});assert(w.sent[0].html.includes('(901) 482-3096 &middot; garnishedcatering.com'));assert(w.sent[0].text.includes('quote=fresh')&&w.sent[0].text.includes('Your Approval Code: 482915'));
 for(const [a,b] of [['x@example.invalid',1],['x@example.com',1],['x@a.example.org',1],['x@site.test',1],['delivered+x@resend.dev',0],['x@gmail.com',0],['x@bestexample.com',0],['x@contest.com',0]])assert.equal(shared.garnishedTestEmail(a),Boolean(b),a);
 w=await messageEmail({email:'maya@example.invalid'});assert.equal(w.sent.length,0);
-w=await messageEmail({role:'client'});assert(w.sent[0].html.includes('garnished-circle-transparent.png'));assert.deepEqual(w.sent[0].to,['team@example.invalid']);assert.equal(w.sent[0].subject,'New Message from Maya Test About Quote 1058');assert(w.sent[0].text.includes('?team=1&reply=i')&&!w.sent[0].html.includes('<b>we'));
+w=await messageEmail({role:'client'});assert(w.sent[0].html.includes('garnished-circle-transparent.png')&&w.sent[0].html.includes('(901) 482-3096 &middot; garnishedcatering.com'));assert.deepEqual(w.sent[0].to,['team@example.invalid']);assert.equal(w.sent[0].subject,'New Message from Maya Test About Quote 1058');assert(w.sent[0].text.includes('?team=1&reply=i')&&!w.sent[0].html.includes('<b>we'));
 for(const [o,status] of [[{user:'someone-else'},404],[{user:null},401],[{age:700000},400],[{email:''},200],[{status:'draft'},200],[{duplicate:true,link:null},409],[{count:100},429],[{role:'client',count:11},200]]){w=await messageEmail(o);assert.equal(w.status,status,JSON.stringify(o));assert.equal(w.sent.length,0,JSON.stringify(o));assert(!w.sent.length&&w.sent!==true)}
 w=await messageEmail({ok:422,link:null});assert.equal(w.status,502);assert(w.writes.some(x=>x[1]==='delete'));
 // A question from a private link is saved, then Garnished is told once. A failed alert still saves it.
