@@ -44,3 +44,12 @@ select pg_temp.says(public.garnished_approve_invoice_seen('aaaaaaaa-0000-4000-80
 select pg_temp.yes((select count(*)=0 from public.garnished_client_approvals where invoice_id='aaaaaaaa-0000-4000-8000-000000000005'),'nothing saved');
 select seen from public.garnished_quote_fingerprints(array['aaaaaaaa-0000-4000-8000-000000000005']::uuid[]) \gset
 select pg_temp.yes((public.garnished_approve_invoice_seen('aaaaaaaa-0000-4000-8000-000000000005',true,:'seen')->>'approved')='true','approved what was shown');
+-- Copy Link: only an owner or manager, only for a shared order, and never with the approval code.
+set test.uid='aaaaaaaa-0000-4000-8000-000000000006';
+do $$begin begin perform public.garnished_copy_client_link('aaaaaaaa-0000-4000-8000-000000000005'); raise exception 'open to clients'; exception when raise_exception then if sqlerrm not like 'Only an owner%' then raise; end if; end; end$$;
+select set_config('test.uid',(select owner_id::text from public.businesses where id=:biz),false) as as_owner \gset
+select public.garnished_copy_client_link('aaaaaaaa-0000-4000-8000-000000000005') as copied \gset
+select pg_temp.yes(:'copied'::jsonb-'code'='{}'::jsonb and (select count(*)=1 from public.garnished_quote_links where invoice_id='aaaaaaaa-0000-4000-8000-000000000005' and code=(:'copied'::jsonb->>'code')::uuid),'one link, code only');
+select pg_temp.yes(public.garnished_copy_client_link('aaaaaaaa-0000-4000-8000-000000000005')=:'copied'::jsonb,'same link again');
+update public.invoices set status='draft' where id='aaaaaaaa-0000-4000-8000-000000000005';
+select pg_temp.says(public.garnished_copy_client_link('aaaaaaaa-0000-4000-8000-000000000005'),'Share it first');
