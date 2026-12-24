@@ -437,11 +437,7 @@ html.garnished-modal-open,body.garnished-modal-open{overflow:hidden;overscroll-b
 .invoice-strip dt{color:var(--muted);font-size:12px}.invoice-strip dd{margin:0;color:var(--ink);font-size:14px;font-weight:600;overflow-wrap:anywhere}.invoice-strip .wide{grid-column:1/-1}
 @media(min-width:700px){.invoice-strip{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .entry-divider{margin:18px 0 0!important;padding-top:14px;border-top:1px solid var(--line);font-size:13px;font-weight:600;color:var(--muted)}.invoice-entry-row.is-fee{background:var(--wash)}
-.menu-group{flex:1 1 100%}.menu-group>div{display:flex;flex-wrap:wrap;gap:8px}
-#modalBody .menu-group>p{margin:0 0 6px;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
-.invoice-action-list{row-gap:14px}
 .with-action{align-items:center}.with-action>span{margin-right:auto}.with-action .btn{min-height:40px;padding:7px 13px;font-size:13px}
-#invoiceEstimate>span{white-space:nowrap}
 .client-link-box{flex:1 1 100%}.client-link-box label{margin-top:4px}
 #modalBody:has(.invoice-step-bar){scroll-padding-bottom:150px}
 @media(max-height:520px){.invoice-step-bar>strong{flex:1 1 auto;font-size:14px}.invoice-step-bar .btn{min-height:42px}#modalBody:has(.invoice-step-bar){scroll-padding-bottom:80px}}
@@ -838,6 +834,48 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
  .invoice-dates{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
 }
 @media(max-width:374px){.invoice-dates{grid-template-columns:minmax(0,1fr)}}
+
+/* Quote and invoice screens: one framed card, grouped More panel, figures that line up */
+.quote-dialog{--line:#dde3d8}
+:root[data-mode=team] .dialog.quote-dialog{border:1px solid var(--line);border-radius:12px}
+:root[data-mode=team] .quote-dialog :is(.invoice-item-panel,.invoice-fulfillment,.invoice-entry-row,.invoice-strip,.invoice-action-list){border:1px solid var(--line);border-radius:12px}
+.quote-dialog .invoice-item-panel{margin-top:12px;padding:16px}
+.quote-dialog .invoice-item-panel>.actions:first-child{flex-wrap:nowrap}
+.quote-dialog .invoice-item-panel>.actions:first-child .btn{flex:none;min-height:40px;padding:7px 13px;font-size:13px}
+.quote-dialog .invoice-shortcuts{margin:10px 0}.quote-dialog #invoiceGuestNote{margin:0}
+.quote-dialog .invoice-entry-row{padding:14px}.quote-dialog .invoice-entry-row select{padding-inline:12px 24px;text-overflow:ellipsis}
+#modalBody .portal-badge{display:flex;align-items:center;gap:8px;width:fit-content;max-width:100%;margin:0;padding:5px 11px;border:1px solid var(--line);border-radius:8px;background:var(--wash);color:var(--rosemary);font-size:12.5px;font-weight:600;line-height:1.4;white-space:nowrap}
+.portal-badge::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--leaf)}
+.invoice-food-grid{align-items:end}
+:is(.inv-qty,.inv-price){-moz-appearance:textfield;appearance:textfield;font-variant-numeric:tabular-nums}
+:is(.inv-qty,.inv-price)::-webkit-inner-spin-button,:is(.inv-qty,.inv-price)::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.inv-line-total{color:var(--ink);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+#invoiceEstimate{display:flex;align-items:center}
+#invoiceEstimate>span{white-space:nowrap}#invoiceEstimate>span+span{margin-left:14px;padding-left:14px;border-left:1px solid #c5cfbf}
+#invoiceEstimate small{color:var(--muted);font-size:13px;font-weight:500}#invoiceEstimate b{font-weight:600}
+@media(max-width:379px){#invoiceEstimate:has(span+span) small{display:block}}
+.quote-dialog .invoice-action-list{display:block;margin-top:12px;padding:0 14px;background:var(--wash);box-shadow:0 10px 24px -16px #2c3b2f66}
+.quote-dialog .invoice-action-list[hidden]{display:none}
+.menu-group{padding:12px 0 14px}.menu-group+.menu-group{border-top:1px solid var(--line)}
+#modalBody .menu-group>p{margin:0 0 8px;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.menu-group>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.menu-group .btn{width:100%;min-height:46px;padding:6px 8px;font-size:13px;line-height:1.2;text-align:center;background:var(--paper)}
+.menu-group .btn:last-child:nth-child(odd){grid-column:1/-1}
+.client-link-box{padding-bottom:14px}
+.invoice-overview-amount strong{font-variant-numeric:lining-nums tabular-nums}
+/* The totals end where the line totals end, left of the Edit buttons. */
+.quote-dialog .compact-invoice-summary>div{padding-right:70px}
+@media(min-width:861px){.menu-group>div{grid-template-columns:repeat(4,minmax(0,1fr))}.menu-group .btn:last-child:nth-child(odd){grid-column:auto}}
+@media(max-width:860px){
+ #modal:has(.quote-dialog){padding:max(10px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 8px max(8px,env(safe-area-inset-left))}
+ #modal .dialog.quote-dialog{max-height:100%}
+ .quote-dialog .invoice-item-panel{padding:14px 12px}.quote-dialog .invoice-entry-row{padding:12px}.quote-dialog .invoice-food-grid{gap:8px 12px;margin-top:8px}
+ .quote-dialog .compact-invoice-summary{width:100%}
+}
+@media(max-width:600px){
+ .quote-dialog :is(.compact-invoice-head,.compact-invoice-row){grid-template-columns:minmax(0,1fr) 30px 80px 50px}
+ .quote-dialog .compact-invoice-summary>div{padding-right:58px}
+}
 
 /* Money: tabs, reminders, receipts and food groups */
 .money-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:12px;border:1px solid var(--line);border-radius:18px;background:var(--paper);overflow:hidden}
@@ -2058,7 +2096,7 @@ function wirePersonalAccountSettings(){
 function activeMenuItems(){return (state.garnished_menu_items||[]).filter(x=>x.active!==false)}
 function menuCatalogSelect(id='menuCatalogPick'){
  const list=activeMenuItems();
- return '<label>Choose a Saved Food or Service</label><select '+(id==='invoiceMenuPick'?'class="invoice-catalog-choice"':'id="'+esc(id)+'"')+' aria-label="Choose a saved food or service"><option value="">Custom Line Item (Type Below)</option>'+
+ return '<label>Choose a Saved Food or Service</label><select '+(id==='invoiceMenuPick'?'class="invoice-catalog-choice"':'id="'+esc(id)+'"')+' aria-label="Choose a saved food or service"><option value="">Custom Item (Type Below)</option>'+
  list.map(x=>'<option value="'+esc(x.id)+'">'+esc(displayStatus(x.category)+' · '+x.name+' — '+money(x.unit_price)+' / '+x.unit_label)+'</option>').join('')+'</select>';
 }
 function menuCatalogPanel(){
@@ -2706,7 +2744,7 @@ function turnIntoInvoice(id){
   try{await req('/rest/v1/rpc/garnished_turn_into_invoice','POST',{p_invoice_id:id});await load();openInvoice(id);toast('Quote '+i.invoice_number+' is now an invoice')}
   catch(err){if($('turnConfirm')===button){button.disabled=false;button.textContent='Turn Into Invoice'}toast('Could not turn it into an invoice: '+err.message)}};
 }
-function openModal(title,body){document.querySelector('#modal .dialog')?.classList.remove('compact-invoice-dialog','compact-customer-dialog');$('garnishedBackToTop').hidden=true;$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('modalBody').scrollTop=0;$('modal').classList.add('open');document.documentElement.classList.add('garnished-modal-open');document.body.classList.add('garnished-modal-open')}function closeModal(){$('modal').classList.remove('open');document.documentElement.classList.remove('garnished-modal-open');document.body.classList.remove('garnished-modal-open');updateGarnishedBackToTop()}window.closeModal=closeModal;
+function openModal(title,body){document.querySelector('#modal .dialog')?.classList.remove('compact-invoice-dialog','compact-customer-dialog','quote-dialog');$('garnishedBackToTop').hidden=true;$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('modalBody').scrollTop=0;$('modal').classList.add('open');document.documentElement.classList.add('garnished-modal-open');document.body.classList.add('garnished-modal-open')}function closeModal(){$('modal').classList.remove('open');document.documentElement.classList.remove('garnished-modal-open');document.body.classList.remove('garnished-modal-open');updateGarnishedBackToTop()}window.closeModal=closeModal;
 function field(label,id,type='text',required=false,step=null){return `<div><label for="f_${id}">${label}</label><input ${required?'required':''} id="f_${id}" type="${type}" ${step?`min="0" step="${step}" inputmode="decimal"`:''} ${type==='date'||type==='datetime-local'?'':''}></div>`}function area(label,id){return `<div class="full"><label>${label}</label><textarea id="f_${id}"></textarea></div>`}function choose(label,id,items){return `<div><label>${label}</label><select id="f_${id}">${items.map(([val,name])=>`<option value="${esc(val)}">${esc(name)}</option>`).join('')}</select></div>`}function clientOrderDetailsField(){
  return '<div class="full"><label for="f_client_order_details">Order Details for the Customer</label>'+
   '<textarea id="f_client_order_details" aria-describedby="clientOrderDetailsHelp"></textarea>'+
@@ -2821,7 +2859,7 @@ const LineItemEditor={
   '<div class="inv-food-name"><label>Food / Service Item</label><input class="inv-description" aria-label="Food or service item" type="text" placeholder="e.g., Herb Chicken" maxlength="500"></div>'+
   '<div><label>Qty</label><input class="inv-qty" aria-label="Quantity" type="number" min="0.001" step="any" value="1" inputmode="decimal"></div>'+
   '<div><label>Unit Price ($)</label><input class="inv-price" aria-label="Unit price in dollars" type="number" min="0" step="0.01" value="" placeholder="0.00" inputmode="decimal"></div></div>'+
-  '<div class="actions" style="justify-content:space-between;align-items:center;margin-top:5px"><span class="small inv-line-total">Line Total: $0.00</span><button type="button" class="btn alt inv-remove">Remove</button></div></div>';
+  '<div class="actions" style="justify-content:space-between;align-items:center;margin-top:5px"><span class="inv-line-total">Line Total: $0.00</span><button type="button" class="btn alt inv-remove">Remove</button></div></div>';
  },
  rows(){return [...($('invoiceEntries')?.querySelectorAll('.invoice-entry-row')||[])]},
  // Nobody has named it, priced it or changed the amount we filled in.
@@ -2876,7 +2914,7 @@ function mountLineItemEditor({existingDocument=null,guestCount=()=>null,totalLab
   row.querySelector('.inv-description').placeholder=fee?'e.g., Drop-Off Delivery':'e.g., Herb Chicken';
   divider.hidden=!holder.querySelector('.is-fee');
  };
- const guestNote=()=>{const n=guests();$('invoiceGuestNote').hidden=!n;$('invoiceGuestNote').textContent=n?'Food starts at '+n+', the event’s guest count. Change any amount.':''};
+ const guestNote=()=>{const n=guests();$('invoiceGuestNote').hidden=!n;$('invoiceGuestNote').textContent=n?'Food starts at '+n+(n===1?' guest':' guests')+'. Change any amount.':''};
  function recalc(){
   let sum=0;
   rows().forEach(row=>{
@@ -2887,7 +2925,8 @@ function mountLineItemEditor({existingDocument=null,guestCount=()=>null,totalLab
   const tax=Number(val('tax_amount')||0),discount=Number(val('discount_amount')||0);
   const added=Math.max(0,sum+(Number.isFinite(tax)?tax:0)-(Number.isFinite(discount)?discount:0));
   // Adding to a saved order also shows what its total becomes.
-  $('invoiceEstimate').innerHTML='<span>'+esc(totalLabel)+': '+money(added)+'</span>'+(existingTotal===null?'':' · <span>New Total: '+money(existingTotal+added)+'</span>');
+  const figure=(label,amount)=>'<span><small>'+esc(label)+':</small> <b>'+money(amount)+'</b></span>';
+  $('invoiceEstimate').innerHTML=figure(totalLabel,added)+(existingTotal===null?'':' '+figure('New Total',existingTotal+added));
  }
  function addOne(category='Entree',focusField=true){
   if(rows().length>=50)return toast('Maximum 50 items at once');
@@ -3241,7 +3280,7 @@ function openInvoice(id){
  const kind=isQuote?'quote':'invoice';
  const categories=items.reduce((acc,x)=>{const k=x.item_category||'Other';if(!acc.includes(k))acc.push(k);return acc},[]);
  const rows=items.map(x=>'<div class="compact-invoice-row" role="row">'+
-  '<div class="compact-invoice-name" role="cell"><strong>'+esc(x.description)+'</strong><span>'+esc(displayStatus(x.item_category||'Other'))+'</span></div>'+
+  '<div class="compact-invoice-name" role="cell"><strong>'+esc(x.description)+'</strong><span>'+esc(x.item_category==='Entree'?'Entrée':displayStatus(x.item_category||'Other'))+'</span></div>'+
   '<span class="compact-invoice-qty" role="cell">'+esc(Number(x.quantity))+'</span>'+
   '<span class="compact-invoice-price" role="cell">'+money(x.unit_price)+'</span>'+
   '<strong class="compact-invoice-amount" role="cell">'+money(Number(x.quantity)*Number(x.unit_price))+'</strong>'+
@@ -3285,7 +3324,7 @@ function openInvoice(id){
    return '<div class="payment-row"><div><strong>'+money(r.payment.amount)+'</strong><span>'+[r.payment.method,r.payment.paid_at?shortDay(r.payment.paid_at):'',mailed?'Receipt emailed '+shortDay(mailed.created_at):''].filter(Boolean).map(esc).join(' · ')+'</span></div><button type="button" class="btn alt" data-receipt="'+esc(r.payment.id)+'" aria-label="Receipt '+esc(r.number)+'">Receipt</button></div>'}).join(''):'')+
   (i.status==='draft'?'<p class="compact-invoice-private">Private draft. Your client can’t see it until you share it.</p>':'')+
   '</div>');
- document.querySelector('#modal .dialog')?.classList.add('compact-invoice-dialog');
+ document.querySelector('#modal .dialog')?.classList.add('compact-invoice-dialog','quote-dialog');
  if($('invoiceCustomerProfile'))$('invoiceCustomerProfile').onclick=()=>editCustomer(i.customer_id);
  $('invoiceActions').onclick=e=>{
    const list=$('invoiceActionList');
@@ -3409,9 +3448,10 @@ function addSeveralInvoiceLines(invoiceId){
  const invoice=state.invoices.find(x=>x.id===invoiceId);if(!invoice)return;
  const isVisible=['sent','partial','paid','overdue'].includes(invoice.status),noun=invoice.document_type==='quote'?'quote':'invoice';
  openModal('Add Food & Services',
-  (isVisible?'<div class="notice">This '+noun+' is already visible in the customer portal. Added items will change the amount customers see.</div>':'')+
+  (isVisible?'<p class="portal-badge">Visible to Client · Updates on Save</p>':'')+
   '<form id="multiInvoiceLineForm">'+LineItemEditor.markup()+
   '<div class="invoice-step-bar"><strong id="invoiceEstimate"></strong><button type="button" class="btn alt" id="cancelMultiInvoiceLines">Cancel</button><button type="submit" class="btn" id="saveMultiInvoiceLines">Save All Items</button></div></form>');
+ document.querySelector('#modal .dialog')?.classList.add('quote-dialog');
  $('modalTitle').innerHTML='Add Food & Services<small class="modal-subtitle">'+displayStatus(noun)+' '+esc(invoice.invoice_number)+'</small>';
  LineItemEditor.mount({existingDocument:invoice,guestCount:state.events.find(x=>x.id===invoice.event_id)?.guest_count,totalLabel:'New Items',existingTotal:invoiceTotal(invoiceId)});
  $('cancelMultiInvoiceLines').onclick=()=>openInvoice(invoiceId);
