@@ -9,6 +9,7 @@ on:
       - assets/**
       - scripts/prepare-cloudflare-release.py
       - wrangler.jsonc
+      - 404.html
       - .github/workflows/deploy-cloudflare.yml
   workflow_dispatch:
 

@@ -427,6 +427,11 @@ html.garnished-modal-open,body.garnished-modal-open{overflow:hidden;overscroll-b
  #invoicePrint .event-command-sheet .item{padding:4px 0}.sheet-line,.sheet-check{padding:3.5px 0}.sheet-line-head{padding:2px 0}.event-command-sheet .sheet-section,.sheet-dietary{margin-top:10px}
  .sheet-dietary mark{background:none}#invoicePrint:has(.event-command-sheet){padding:4mm 8mm 0}.sheet-foot{margin-top:8px!important;font-size:8pt}
 }
+/* Staff can read orders, customers and events, and work with tasks, shopping and messages. The database refuses the rest, so its buttons are hidden. */
+:root[data-view-only] :is([data-new=invoices],[data-new=customers],[data-new=events],[data-quick-new=invoices],[data-quick-new=customers],[data-quick-new=events],[data-quick-draft],[data-home-schedule],[data-schedule-event],
+ [data-editline],[data-money-act],#editInvoice,#addToCalendar,#addLine,#addManyLines,#addPayment,#turnInvoice,#extendQuote,#publishClientInvoice,#customerCopyQuote,.profile-edit-details,
+ .add-menu:has(#importPdfInvoice),.row-menu:has([data-remove=customers],[data-remove=events],[data-remove=invoices])){display:none!important}
+.view-only-note{display:none}:root[data-view-only] .view-only-note{display:block}
 /* Client Messages drawer */
 .modal-subtitle{display:block;margin-top:4px;font-family:var(--sans);font-size:13px;font-weight:500;line-height:1.4;color:var(--muted)}
 .drawer-notice{position:sticky;top:0;z-index:2;margin:0 0 12px;padding:11px 14px;border-radius:10px;background:var(--tint);color:var(--ink);font-size:14px;font-weight:600}
@@ -1412,7 +1417,8 @@ async function createInvite(e){
  }catch(error){toast(error.message);btn.disabled=false;btn.textContent='Send Invitation Email'}
 }
 async function add(t,obj){const made=await req('/rest/v1/'+t,'POST',{business_id:businessId,...obj});await load();return made[0]}
-async function update(t,id,obj){await req('/rest/v1/'+t+'?id=eq.'+encodeURIComponent(id),'PATCH',obj);await load()}
+// A refused change comes back as an empty list, not an error, so it must not look saved.
+async function update(t,id,obj){const saved=await req('/rest/v1/'+t+'?id=eq.'+encodeURIComponent(id),'PATCH',obj);if(Array.isArray(saved)&&!saved.length)throw Error('Nothing was changed. Ask an owner or manager.');await load()}
 async function remove(t,id){if(!confirm('Delete this record?'))return;await req('/rest/v1/'+t+'?id=eq.'+encodeURIComponent(id),'DELETE');await load()}
 function displayStatus(value){return String(value??'').replace(/_/g,' ').replace(/\b[a-z]/g,c=>c.toUpperCase())}
 function person(id){return state.customers.find(x=>x.id===id)?.name||'Unassigned'}function invoiceTotal(id){const raw=state.invoice_items.filter(x=>x.invoice_id===id).reduce((n,x)=>n+Number(x.quantity)*Number(x.unit_price),0)+(Number(state.invoices.find(x=>x.id===id)?.tax_amount)||0)-(Number(state.invoices.find(x=>x.id===id)?.discount_amount)||0);return Math.max(0,raw)}function invoicePaid(id){return state.payments.filter(x=>x.invoice_id===id).reduce((n,x)=>n+Number(x.amount),0)}function setTeamMenu(open){
@@ -1578,7 +1584,7 @@ function updateGarnishedBackToTop(){const b=$('garnishedBackToTop');if(b)b.hidde
 window.addEventListener('scroll',()=>{if(garnishedScrollQueued)return;garnishedScrollQueued=true;requestAnimationFrame(()=>{garnishedScrollQueued=false;updateGarnishedBackToTop()})},{passive:true});
 $('garnishedBackToTop').onclick=()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
 
-function render(){nav();refreshClientMessageBell();updateInquiryAlert();
+function render(){document.documentElement.toggleAttribute('data-view-only',TEAM_MODE&&Boolean(businessId)&&!isStudioManager());nav();refreshClientMessageBell();updateInquiryAlert();
  if(view!=='inquiries'&&studioCoreStatus!=='ready'){
   $('content').innerHTML=studioCoreStatus==='loading'?'<div class="panel" role="status">Loading Studio…</div>':
   '<div class="notice error" role="status">Some Studio records couldn’t load. You can still open Inquiries. <button type="button" class="btn alt" id="retryStudioLoad">Try Again</button></div>';
@@ -2858,7 +2864,7 @@ function wireInvoiceEntries(existingDocument=null){
       [...holder.querySelectorAll('.invoice-entry-row:not([data-calculated-delivery])')].some(row=>isDelivery({
        item_category:row.querySelector('.inv-category').value,description:row.querySelector('.inv-description').value
       })))return toast('A delivery line already exists. Edit or remove it to avoid charging twice.');
-   const row=holder.querySelector('[data-calculated-delivery]')||addOne('Delivery',false);
+   const row=holder.querySelector('[data-calculated-delivery]')||addKind('Delivery',false);
    if(!row)return;
    row.dataset.calculatedDelivery='true';
    row.querySelector('.inv-category').value='Delivery';
@@ -2870,12 +2876,20 @@ function wireInvoiceEntries(existingDocument=null){
   refresh();
  }
  $('addInvoiceFood').onclick=()=>addOne();
- document.querySelectorAll('[data-invoice-shortcut]').forEach(btn=>btn.onclick=()=>addOne(btn.dataset.invoiceShortcut));
+ // The first box starts empty. A shortcut uses it once, instead of adding a second box under it.
+ let starterFree=true;
+ const addKind=(category,focusField=true)=>{
+  const row=starter,free=starterFree&&row.isConnected&&!row.querySelector('.inv-description').value.trim()&&!(Number(row.querySelector('.inv-price').value)>0)&&Number(row.querySelector('.inv-qty').value)===1;
+  starterFree=false;
+  if(!free)return addOne(category,focusField);
+  row.querySelector('.inv-category').value=category;recalc();if(focusField)row.querySelector('.inv-description').focus();return row;
+ };
+ document.querySelectorAll('[data-invoice-shortcut]').forEach(btn=>btn.onclick=()=>addKind(btn.dataset.invoiceShortcut));
  holder.addEventListener('input',recalc);
  holder.addEventListener('change',e=>{if(e.target.matches('.invoice-catalog-choice'))applyCatalogSelection(e.target,e.target.closest('.invoice-entry-row'))});
  holder.addEventListener('click',e=>{if(!e.target.closest('.inv-remove'))return;e.target.closest('.invoice-entry-row').remove();recalc()});
  for(const id of ['f_tax_amount','f_discount_amount'])$(id)?.addEventListener('input',recalc);
- addOne('Entree',false);
+ const starter=addOne('Entree',false);
  const fill=items=>{
   for(const item of items){
    const row=addOne('Other',false),category=row.querySelector('.inv-category'),name=item.item_category||'Other';
@@ -2920,7 +2934,7 @@ function invoiceDeliveryFields(){
  '<label for="f_delivery_address_mode">Delivery Address</label><select id="f_delivery_address_mode"><option value="saved">Use Saved Order or Customer Address</option><option value="custom">Deliver to a Different Address</option></select>'+
  '<div id="invoiceSavedDestination" class="notice small" style="margin:8px 0"></div>'+
  '<div id="invoiceCustomAddress" hidden><label for="f_delivery_address">Different Delivery Address</label><textarea id="f_delivery_address" rows="2" maxlength="500" aria-describedby="invoiceDeliveryError" placeholder="Street address, unit, city, state, ZIP"></textarea></div>'+
- '<p id="invoiceDeliveryError" class="small notice error" role="alert" hidden></p><p class="small">Using the saved address does not change it. A different address applies only to this invoice.</p></div></div>';
+ '<p id="invoiceDeliveryError" class="small notice error" role="alert" hidden></p><p class="small">Using the saved address does not change it. A different address applies only to this order.</p></div></div>';
 }
 function wireInvoiceDeliveryFields(){
  const method=$('f_fulfillment_method'),mode=$('f_delivery_address_mode');
@@ -3166,7 +3180,7 @@ function openInvoice(id){
   '<header class="invoice-overview"><div>'+moneyPill(i,tab)+'<h3>'+esc(person(i.customer_id))+'</h3>'+
   '<p>'+(ev?.event_at?'Event · '+fmt(ev.event_at):ev?.requested_event_date?'Client asked for '+fmt(ev.requested_event_date)+' · not on the calendar yet':'Event date pending')+(ev?.title?' · '+esc(ev.title):'')+'</p>'+(ev&&!ev.event_at&&ev.status!=='cancelled'&&requestedSlot(ev).date?'<button class="btn alt" type="button" id="addToCalendar">Add to Calendar</button>':'')+'</div>'+
   '<div class="invoice-overview-amount"><small>'+(isQuote?'Estimated Total':'Balance Due')+'</small><strong>'+money(isQuote?total:balance)+'</strong></div></header>'+
-  approvalChangedNotice(i,total)+
+  approvalChangedNotice(i,total)+'<p class="notice view-only-note">View only. An owner or manager can make changes.</p>'+
   '<div class="invoice-command-bar">'+({share:shareButton,pay:payButton,turn:turnButton,remind:remindButton,extend:extendButton}[nextStep]||'')+(payUpFront?payButton:editButton)+
   '<button class="btn alt" id="invoiceActions" type="button" aria-expanded="false" aria-controls="invoiceActionList">More ▾</button></div>'+
   '<div class="invoice-action-list" id="invoiceActionList" hidden>'+
@@ -3228,7 +3242,7 @@ function openInvoice(id){
   previewCustomerEmail(id,readyKind(i),{share:true,back:()=>openInvoice(id)});
  };
  if($('publishClientInvoice'))$('publishClientInvoice').onclick=async()=>{
-   if(!i.customer_id)return toast('Select a customer before making this invoice visible');
+   if(!i.customer_id)return toast('Select a customer before sharing this '+kind);
    if(!items.length)return toast('Add at least one food or service item first');
    if(!confirm('Make '+kind+' '+i.invoice_number+' visible to the linked customer in their private portal? This does not send an email.'))return;
    const button=$('publishClientInvoice');button.disabled=true;button.textContent='Saving…';
@@ -3315,9 +3329,9 @@ function invoiceCategoryOptions(){return [['Menu package','Menu Package'],['Entr
 
 function addSeveralInvoiceLines(invoiceId){
  const invoice=state.invoices.find(x=>x.id===invoiceId);if(!invoice)return;
- const isVisible=['sent','partial','paid','overdue'].includes(invoice.status);
+ const isVisible=['sent','partial','paid','overdue'].includes(invoice.status),noun=invoice.document_type==='quote'?'quote':'invoice';
  openModal('Add Food & Services · '+invoice.invoice_number,
-  (isVisible?'<div class="notice">This invoice is already visible in the customer portal. Added items will change the amount customers see.</div>':'')+
+  (isVisible?'<div class="notice">This '+noun+' is already visible in the customer portal. Added items will change the amount customers see.</div>':'')+
   '<form id="multiInvoiceLineForm"><div class="invoice-item-panel">'+
   '<div class="actions" style="justify-content:space-between;align-items:center"><h2>Food & Service Items</h2><button class="btn alt" type="button" id="addInvoiceFood">+ Add Item</button></div>'+
   '<div class="invoice-shortcuts"><button type="button" class="btn alt" data-invoice-shortcut="Entree">+ Entrée</button><button type="button" class="btn alt" data-invoice-shortcut="Side dish">+ Side</button>'+
@@ -3332,7 +3346,7 @@ function addSeveralInvoiceLines(invoiceId){
   if(!entries.length)return toast('Enter at least one food or service item');
   if(entries.length>50)return toast('Maximum 50 items in one batch');
   if(entries.some(x=>!x.description||!Number.isFinite(x.quantity)||x.quantity<=0||!Number.isFinite(x.unit_price)||x.unit_price<0||x.unit_price>10000000))return toast('Check every item name, quantity and price');
-  if(isVisible&&!confirm('This invoice is already visible to its customer. Add '+entries.length+' item(s) and update the customer total? No email will be sent.'))return;
+  if(isVisible&&!confirm('This '+noun+' is already visible to its customer. Add '+entries.length+' item(s) and update the customer total? No email will be sent.'))return;
   const button=$('saveMultiInvoiceLines');button.disabled=true;button.textContent='Saving…';
   const nextPosition=state.invoice_items.filter(x=>x.invoice_id===invoiceId).reduce((p,x)=>Math.max(p,Number(x.position)||0),-1)+1;
   try{
@@ -3344,11 +3358,11 @@ function addSeveralInvoiceLines(invoiceId){
 function editInvoiceLine(invoiceId,lineId,trigger){
  const item=state.invoice_items.find(x=>x.id===lineId);
  const invoice=state.invoices.find(x=>x.id===invoiceId);
- const clientVisible=['sent','partial','paid','overdue'].includes(invoice?.status);
+ const clientVisible=['sent','partial','paid','overdue'].includes(invoice?.status),noun=invoice?.document_type==='quote'?'quote':'invoice';
  const categories=invoiceCategoryOptions();
  if(item?.item_category&&!categories.some(([value])=>value===item.item_category))
    categories.push([item.item_category,item.item_category]);
- const formHtml=(clientVisible?'<div class="notice">This invoice is visible to the client. Changes to items or prices will immediately update their invoice.'+((state.garnished_client_approvals||[]).some(a=>a.invoice_id===invoiceId)?' <strong>They already approved it, so they will need to approve again.</strong> No email is sent, so let them know.':'')+'</div>':'')+
+ const formHtml=(clientVisible?'<div class="notice">This '+noun+' is visible to the client. Changes to items or prices will immediately update their '+noun+'.'+((state.garnished_client_approvals||[]).some(a=>a.invoice_id===invoiceId)?' <strong>They already approved it, so they will need to approve again.</strong> No email is sent, so let them know.':'')+'</div>':'')+
   '<form id="lineForm">'+(item?'':menuCatalogSelect('singleInvoiceMenuPick'))+
   '<div class="invoice-line-values"><div>'+field('Quantity','quantity','number',true)+'</div><div>'+field('Price per Unit ($)','unit_price','number',true)+'</div></div>'+
   (trigger?'<details><summary>Item Details</summary>':'')+
@@ -3378,7 +3392,7 @@ function editInvoiceLine(invoiceId,lineId,trigger){
    $('invoiceLineEditor').remove();trigger.focus();
  };
  if(item)$('deleteLine').onclick=async()=>{
-  if(!confirm(clientVisible?'Remove this item from a client-visible invoice? The total will change; no email is sent.':'Remove this invoice item?'))return;
+  if(!confirm(clientVisible?'Remove this item from a client-visible '+noun+'? The total will change; no email is sent.':'Remove this item?'))return;
   try{await req('/rest/v1/invoice_items?id=eq.'+encodeURIComponent(item.id)+'&business_id=eq.'+encodeURIComponent(businessId),'DELETE');
       await load();openInvoice(invoiceId);toast('Item removed')}catch(err){toast('Could not remove item: '+err.message)}
  };
@@ -3398,7 +3412,7 @@ function editInvoiceLine(invoiceId,lineId,trigger){
 }
 const pendingInvoicePayments=new Set();
 function recordPayment(id){
- if(pendingInvoicePayments.has(id))return toast('A payment is already being saved for this invoice');
+ if(pendingInvoicePayments.has(id))return toast('A payment is already being saved for this order');
  const invoice=state.invoices.find(x=>x.id===id);if(!invoice)return;
  const remaining=Math.max(0,invoiceTotal(id)-invoicePaid(id));
  openModal('Record Payment · '+invoice.invoice_number,
@@ -3990,7 +4004,7 @@ function openTeamReview(id,notice){
   '<p class="small">'+(willEmail?'Your reply is emailed to '+esc(email)+' with a link to write back.':'No email is sent. '+(!shared?'Share this order with the client first.':testOnly?'This customer has a test address.':'Add the customer’s email first.'))+'</p>'+
   '<div class="actions"><button class="btn" type="submit">'+(willEmail?'Send Reply':'Save Reply')+'</button>'+
   (activeBusiness?.owner_id===session?.user?.id&&email&&!testOnly&&invoice.status!=='draft'?'<button class="btn alt" id="reviewEmailInvite" type="button">Email Client Portal Invitation</button>':'')+
-  '<button class="btn alt" id="reviewOpenInvoice" type="button">Open Invoice</button></div></form>':''));
+  '<button class="btn alt" id="reviewOpenInvoice" type="button">Open '+noun+'</button></div></form>':''));
  $('modalTitle').innerHTML='Client Messages<small class="modal-subtitle">'+esc(person(invoice.customer_id))+' · '+noun+' '+esc(invoice.invoice_number)+'</small>';
  // Notices sit at the top of the drawer, never over the buttons. A problem stays until the drawer closes.
  const say=(text,problem)=>{

@@ -11,6 +11,7 @@ root = Path(__file__).resolve().parent.parent
 dist = root / "dist"
 required = [
     "index.html",
+    "404.html",
     "_headers",
     "manifest.webmanifest",
     "assets/garnished-logo.svg",
@@ -84,6 +85,8 @@ source_html = source_html.replace(
     f"const GARNISHED_BUILD='{updated}'", 1
 )
 (dist / "index.html").write_text(source_html, encoding="utf-8")
+# The app shows the request form at /contact. Every other unknown address gets 404.html.
+(dist / "contact.html").write_text(source_html, encoding="utf-8")
 print(f"Garnished build {updated}; staged {len(required)} public files")
 for rel in required:
     assert (dist / rel).is_file()
