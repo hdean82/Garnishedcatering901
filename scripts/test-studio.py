@@ -875,7 +875,12 @@ with sync_playwright() as playwright:
             # The footer stays on screen and nothing hides under it.
             assert page.evaluate("(()=>{const b=document.querySelector('.invoice-step-bar').getBoundingClientRect(),d=document.querySelector('#modal .dialog').getBoundingClientRect();return b.bottom<=d.bottom+1&&b.top>d.top})()")
             page.evaluate("addSeveralInvoiceLines('invoice')")
-            expect(page.locator("#invoiceEstimate")).to_have_text("New Items: $0.00")
+            total = page.evaluate("invoiceTotal('invoice')")
+            expect(page.locator("#invoiceEstimate")).to_have_text(f"New Items: $0.00 · New Total: ${total:,.2f}")
+            rows.locator(".inv-qty").fill("2")
+            rows.locator(".inv-price").fill("1000.25")
+            expect(page.locator("#invoiceEstimate")).to_have_text(f"New Items: $2,000.50 · New Total: ${total + 2000.5:,.2f}")
+            assert page.evaluate("document.querySelector('#modalBody').scrollWidth<=document.querySelector('#modalBody').clientWidth")
             assert page.evaluate("(()=>{const b=document.querySelector('.invoice-step-bar').getBoundingClientRect(),d=document.querySelector('#modal .dialog').getBoundingClientRect();return b.bottom<=d.bottom+1})()")
             page.evaluate("closeModal();state=window.keepGuests")
             # Duplicate starts a new, unsaved draft; the original does not change.
@@ -887,6 +892,18 @@ with sync_playwright() as playwright:
             page.locator("#duplicateInvoice").click()
             expect(page.locator("#copyLastQuote")).to_contain_text("Copied from Quote")
             assert page.evaluate("[LineItemEditor.collect().length>0,JSON.stringify(state.invoices)]") == [True, before]
+            # More is grouped, and items are added from one place: beside the item count.
+            page.evaluate("window.keepStatus=state.invoices.find(x=>x.id==='quote').status;state.invoices.find(x=>x.id==='quote').status='sent';openInvoice('quote')")
+            page.locator("#invoiceActions").click()
+            groups = page.evaluate("[...document.querySelectorAll('.menu-group')].map(g=>[g.querySelector('p').textContent,...[...g.querySelectorAll('button')].map(b=>b.textContent)])")
+            assert [g[0] for g in groups] == ["Share", "Billing", "Quote"], groups
+            assert groups[0][1:5] == ["Copy Link", "Send an Email", "Invite to Client Area", "Turn Off Client Link"], groups
+            assert groups[1][1:] == ["Record Payment", "Turn Into Invoice", "Change Expiration Date"], groups
+            assert groups[2][1:] == ["Duplicate", "Print / Save PDF", "Customer Profile"], groups
+            assert page.locator("#modalBody button", has_text="Add Item").count() == 1
+            page.locator("#addFoodItem").click()
+            expect(page.locator("#modalTitle")).to_contain_text("Add Food & Services")
+            page.evaluate("state.invoices.find(x=>x.id==='quote').status=window.keepStatus;closeModal()")
             # Copy Link shows the client's own link.
             page.evaluate("window.keepReq=req;req=async(p,m,b)=>{window.asked=[p,b];return {code:'c-1'}};window.keepStatus=state.invoices.find(x=>x.id==='quote').status;state.invoices.find(x=>x.id==='quote').status='sent';openInvoice('quote')")
             page.locator("#invoiceActions").click()
@@ -911,7 +928,7 @@ with sync_playwright() as playwright:
             # Staff see no buttons the database would refuse. Tasks and shopping still work.
             page.evaluate("window.keepSession=session;session={...session,user:{...session.user,id:'staff-user'}};state.business_members=[{user_id:'staff-user',role:'staff'}];closeModal();render();openInvoice('invoice')")
             page.locator("#invoiceActions").click()
-            for button in ("#editInvoice", "#addPayment", "#addLine", "[data-editline]", "#duplicateInvoice", "#copyClientLink", "#publishClientInvoice"):
+            for button in ("#editInvoice", "#addPayment", "#addFoodItem", "[data-editline]", "#duplicateInvoice", "#copyClientLink", "#publishClientInvoice"):
                 expect(page.locator(button)).to_have_count(0)
             expect(page.locator("#printInvoice")).to_be_visible()
             expect(page.get_by_text("View only. An owner or manager")).to_be_visible()

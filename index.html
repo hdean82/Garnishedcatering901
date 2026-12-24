@@ -429,7 +429,7 @@ html.garnished-modal-open,body.garnished-modal-open{overflow:hidden;overscroll-b
 }
 /* Staff can read orders, customers and events, and work with tasks, shopping and messages. The database refuses the rest, so its buttons are hidden. */
 :root[data-view-only] :is([data-new=invoices],[data-new=customers],[data-new=events],[data-quick-new=invoices],[data-quick-new=customers],[data-quick-new=events],[data-quick-draft],[data-home-schedule],[data-schedule-event],
- [data-editline],[data-money-act],#editInvoice,#addToCalendar,#addLine,#addManyLines,#addPayment,#turnInvoice,#extendQuote,#publishClientInvoice,#duplicateInvoice,#copyClientLink,#customerCopyQuote,.profile-edit-details,
+ [data-editline],[data-money-act],#editInvoice,#addToCalendar,#addFoodItem,#addPayment,#turnInvoice,#extendQuote,#publishClientInvoice,#duplicateInvoice,#copyClientLink,#customerCopyQuote,.profile-edit-details,
  .add-menu:has(#importPdfInvoice),.row-menu:has([data-remove=customers],[data-remove=events],[data-remove=invoices])){display:none!important}
 #modalBody .view-only-note{margin:0 0 10px;color:var(--muted);font-size:13px}
 /* Quote and invoice screens */
@@ -437,6 +437,11 @@ html.garnished-modal-open,body.garnished-modal-open{overflow:hidden;overscroll-b
 .invoice-strip dt{color:var(--muted);font-size:12px}.invoice-strip dd{margin:0;color:var(--ink);font-size:14px;font-weight:600;overflow-wrap:anywhere}.invoice-strip .wide{grid-column:1/-1}
 @media(min-width:700px){.invoice-strip{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .entry-divider{margin:18px 0 0!important;padding-top:14px;border-top:1px solid var(--line);font-size:13px;font-weight:600;color:var(--muted)}.invoice-entry-row.is-fee{background:var(--wash)}
+.menu-group{flex:1 1 100%}.menu-group>div{display:flex;flex-wrap:wrap;gap:8px}
+#modalBody .menu-group>p{margin:0 0 6px;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.invoice-action-list{row-gap:14px}
+.with-action{align-items:center}.with-action>span{margin-right:auto}.with-action .btn{min-height:40px;padding:7px 13px;font-size:13px}
+#invoiceEstimate>span{white-space:nowrap}
 .client-link-box{flex:1 1 100%}.client-link-box label{margin-top:4px}
 #modalBody:has(.invoice-step-bar){scroll-padding-bottom:150px}
 @media(max-height:520px){.invoice-step-bar>strong{flex:1 1 auto;font-size:14px}.invoice-step-bar .btn{min-height:42px}#modalBody:has(.invoice-step-bar){scroll-padding-bottom:80px}}
@@ -2850,7 +2855,7 @@ function quoteDeliveryCalculator(){
  '<p id="quoteMileagePrice" class="small" role="status"></p>'+
  '<button type="button" class="btn alt" id="applyQuoteDelivery">Add or Update Delivery Line</button></div>';
 }
-function mountLineItemEditor({existingDocument=null,guestCount=()=>null,totalLabel='Estimated Total'}={}){
+function mountLineItemEditor({existingDocument=null,guestCount=()=>null,totalLabel='Estimated Total',existingTotal=null}={}){
  const holder=$('invoiceEntries');if(!holder)return;
  const {rows,row:rowMarkup,untouched}=LineItemEditor,divider=holder.querySelector('.entry-divider');
  const guests=()=>{const n=Number(typeof guestCount==='function'?guestCount():guestCount);return n>0?n:null};
@@ -2880,7 +2885,9 @@ function mountLineItemEditor({existingDocument=null,guestCount=()=>null,totalLab
    row.querySelector('.inv-line-total').textContent='Line Total: '+money(line);sum+=line;
   });
   const tax=Number(val('tax_amount')||0),discount=Number(val('discount_amount')||0);
-  $('invoiceEstimate').textContent=totalLabel+': '+money(Math.max(0,sum+(Number.isFinite(tax)?tax:0)-(Number.isFinite(discount)?discount:0)));
+  const added=Math.max(0,sum+(Number.isFinite(tax)?tax:0)-(Number.isFinite(discount)?discount:0));
+  // Adding to a saved order also shows what its total becomes.
+  $('invoiceEstimate').innerHTML='<span>'+esc(totalLabel)+': '+money(added)+'</span>'+(existingTotal===null?'':' · <span>New Total: '+money(existingTotal+added)+'</span>');
  }
  function addOne(category='Entree',focusField=true){
   if(rows().length>=50)return toast('Maximum 50 items at once');
@@ -3220,6 +3227,11 @@ function approvalChangedNotice(i,total){
   (sent?'Emailed '+shortDay(sent.created_at)+'.':'No email has been sent'+(can?'.':', so let the client know.'))+
   (can?'<div class="actions" style="margin-top:8px"><button type="button" class="btn'+(sent?' alt':'')+'" id="approveAgainEmail">'+(sent?'Email Again':'Write the Email')+'</button></div>':'')+'</div>';
 }
+// One short heading and its buttons in the More menu. A group with nothing to offer is left out.
+function menuGroup(label,buttons){
+ const shown=buttons.filter(Boolean);
+ return shown.length?'<div class="menu-group" role="group" aria-label="'+label+'"><p>'+label+'</p><div>'+shown.join('')+'</div></div>':'';
+}
 function openInvoice(id){
  const i=state.invoices.find(x=>x.id===id);if(!i)return;
  const items=state.invoice_items.filter(x=>x.invoice_id===id).sort((a,b)=>Number(a.position||0)-Number(b.position||0));
@@ -3240,7 +3252,7 @@ function openInvoice(id){
  const nextStep=tab==='drafts'?'share':agreed&&canTurn?'turn':expired?'extend':tab==='waiting'?(canRemind?'remind':''):invoiceNeedsPayment(i)?'pay':'';
  const readOnly=!isStudioManager(),stepButton=(id,label,main)=>'<button class="btn'+(main?'':' alt')+'" type="button" id="'+id+'">'+label+'</button>';
  // The owner shares and emails in one step. Only the owner can send email, so a manager just shares.
- const canEmail=isStudioOwner(),shareButton=canEmail?stepButton('shareAndEmail','Share & Email '+displayStatus(kind),true):stepButton('publishClientInvoice','Share with Client',true),payButton=stepButton('addPayment','Record Payment',nextStep==='pay');
+ const canEmail=isStudioOwner(),ownerCanEmail=canEmail&&Boolean(i.customer_id),canShare=!readOnly&&['sent','partial','paid','overdue'].includes(i.status),shareButton=canEmail?stepButton('shareAndEmail','Share & Email '+displayStatus(kind),true):stepButton('publishClientInvoice','Share with Client',true),payButton=stepButton('addPayment','Record Payment',nextStep==='pay');
  const turnButton=stepButton('turnInvoice','Turn Into Invoice',nextStep==='turn'),remindButton=stepButton('invoiceRemind',reminderKind(i,tab)==='quote_ready'?'Email Quote':'Send Reminder',nextStep==='remind'),extendButton=stepButton('extendQuote',expired?'Extend Quote':'Change Expiration Date',nextStep==='extend');
  const editButton='<button class="btn'+(nextStep?' alt':'')+'" id="editInvoice" type="button">Edit '+displayStatus(kind)+'</button>',payUpFront=nextStep==='turn'&&facts.balance>0;
  const receipts=state.payments.filter(p=>p.invoice_id===id).map(p=>garnishedReceiptFor(i,state.payments.filter(x=>x.invoice_id===id),p.id)).sort((a,b)=>b.payments.length-a.payments.length);
@@ -3254,17 +3266,14 @@ function openInvoice(id){
   '<div class="invoice-command-bar">'+(readOnly?'':{share:shareButton,pay:payButton,turn:turnButton,remind:remindButton,extend:extendButton}[nextStep]||'')+(readOnly?'':payUpFront?payButton:editButton)+
   '<button class="btn alt" id="invoiceActions" type="button" aria-expanded="false" aria-controls="invoiceActionList">More ▾</button></div>'+
   '<div class="invoice-action-list" id="invoiceActionList" hidden>'+
-  (readOnly?'':stepButton('duplicateInvoice','Duplicate'))+stepButton('printInvoice','Print / Save PDF')+
-  (!readOnly&&['sent','partial','paid','overdue'].includes(i.status)?stepButton('copyClientLink','Copy Link'):'')+
-  (!readOnly&&nextStep==='share'&&canEmail?stepButton('publishClientInvoice','Mark Sent'):'')+
-  (isStudioOwner()&&i.customer_id?stepButton('invoiceSendPortalEmail','Invite to Client Area')+stepButton('invoiceEmails','Send an Email')+(i.status!=='draft'?stepButton('invoiceLinkOff','Turn Off Client Link'):''):'')+
-  (i.customer_id?stepButton('invoiceCustomerProfile','Customer Profile'):'')+
-  (readOnly?'':stepButton('addLine','Add Item')+stepButton('addManyLines','Add Several Items')+
-  (payUpFront?editButton:nextStep==='pay'?'':payButton)+(canRemind&&nextStep!=='remind'?remindButton:'')+(canTurn&&nextStep!=='turn'?turnButton:'')+(tab==='waiting'&&nextStep!=='extend'?extendButton:''))+
+  menuGroup('Share',[canShare&&stepButton('copyClientLink','Copy Link'),ownerCanEmail&&stepButton('invoiceEmails','Send an Email'),ownerCanEmail&&stepButton('invoiceSendPortalEmail','Invite to Client Area'),
+   ownerCanEmail&&i.status!=='draft'&&stepButton('invoiceLinkOff','Turn Off Client Link'),!readOnly&&nextStep==='share'&&canEmail&&stepButton('publishClientInvoice','Mark Sent'),!readOnly&&canRemind&&nextStep!=='remind'&&remindButton])+
+  menuGroup('Billing',readOnly?[]:[!payUpFront&&nextStep!=='pay'&&payButton,canTurn&&nextStep!=='turn'&&turnButton,tab==='waiting'&&nextStep!=='extend'&&extendButton])+
+  menuGroup(displayStatus(kind),[!readOnly&&payUpFront&&editButton,!readOnly&&stepButton('duplicateInvoice','Duplicate'),stepButton('printInvoice','Print / Save PDF'),i.customer_id&&stepButton('invoiceCustomerProfile','Customer Profile')])+
   '<div class="client-link-box" id="clientLinkBox" hidden><label for="clientLinkUrl">Client’s Private Link</label><input id="clientLinkUrl" readonly><p class="small">Only send this to the client. To approve, they also need the code from their quote email.</p></div></div>'+
   (expired?'<p class="compact-invoice-event"><strong class="money-late">This quote expired.</strong> The client can’t approve it until you extend it.</p>':
    ['deposit','balance'].includes(tab)&&facts.total>0?'<p class="compact-invoice-event"><strong>'+(tab==='deposit'?money(facts.deposit-facts.paid)+' more holds the date.':'Date held.')+'</strong> The rest is due '+(garnishedDay(restDueDay(i),'',{month:'short',day:'numeric',year:'numeric'})||'7 days before the event')+'.</p>':'')+
-  '<div class="compact-invoice-section-title"><strong>Food & Services</strong><span>'+items.length+(items.length===1?' item':' items')+'</span></div>'+
+  '<div class="compact-invoice-section-title with-action"><strong>Food & Services</strong><span>'+items.length+(items.length===1?' item':' items')+'</span>'+(readOnly?'':stepButton('addFoodItem','+ Add Item'))+'</div>'+
   '<div class="compact-invoice-table" role="table" aria-label="Invoice line items">'+
   '<div class="compact-invoice-head" role="row"><span>Item</span><span>Qty</span><span>Unit</span><span>Line Total</span><span></span></div>'+
   (rows||'<p class="empty">No line items yet</p>')+'</div>'+
@@ -3289,8 +3298,7 @@ function openInvoice(id){
  if($('approveAgainEmail'))$('approveAgainEmail').onclick=()=>previewCustomerEmail(id,'approve_again',{back:()=>openInvoice(id)});
  if($('addToCalendar'))$('addToCalendar').onclick=()=>scheduleEventFromCalendar(ev.id,()=>openInvoice(id));
  if(!readOnly){
-  $('addLine').onclick=()=>editInvoiceLine(id,null);
-  $('addManyLines').onclick=()=>addSeveralInvoiceLines(id);
+  $('addFoodItem').onclick=()=>addSeveralInvoiceLines(id);
   $('addPayment').onclick=()=>recordPayment(id);
  }
  if($('turnInvoice'))$('turnInvoice').onclick=()=>turnIntoInvoice(id);
@@ -3403,9 +3411,9 @@ function addSeveralInvoiceLines(invoiceId){
  openModal('Add Food & Services',
   (isVisible?'<div class="notice">This '+noun+' is already visible in the customer portal. Added items will change the amount customers see.</div>':'')+
   '<form id="multiInvoiceLineForm">'+LineItemEditor.markup()+
-  '<div class="invoice-step-bar"><strong id="invoiceEstimate">New Items: $0.00</strong><button type="button" class="btn alt" id="cancelMultiInvoiceLines">Cancel</button><button type="submit" class="btn" id="saveMultiInvoiceLines">Save All Items</button></div></form>');
+  '<div class="invoice-step-bar"><strong id="invoiceEstimate"></strong><button type="button" class="btn alt" id="cancelMultiInvoiceLines">Cancel</button><button type="submit" class="btn" id="saveMultiInvoiceLines">Save All Items</button></div></form>');
  $('modalTitle').innerHTML='Add Food & Services<small class="modal-subtitle">'+displayStatus(noun)+' '+esc(invoice.invoice_number)+'</small>';
- LineItemEditor.mount({existingDocument:invoice,guestCount:state.events.find(x=>x.id===invoice.event_id)?.guest_count,totalLabel:'New Items'});
+ LineItemEditor.mount({existingDocument:invoice,guestCount:state.events.find(x=>x.id===invoice.event_id)?.guest_count,totalLabel:'New Items',existingTotal:invoiceTotal(invoiceId)});
  $('cancelMultiInvoiceLines').onclick=()=>openInvoice(invoiceId);
  $('multiInvoiceLineForm').onsubmit=async e=>{
   e.preventDefault();if(!$('foodGroupPicker').hidden)return toast('Add the food group first, or go back and tap Cancel');const entries=collectInvoiceEntries();
