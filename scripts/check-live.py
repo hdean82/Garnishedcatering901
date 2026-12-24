@@ -4,6 +4,7 @@ import os
 import re
 import time
 from urllib.parse import urljoin
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 ORIGIN = "https://garnishedcatering.com/"
@@ -30,9 +31,15 @@ for attempt in range(5):
 else:
     raise AssertionError(f"Expected deployed commit {EXPECTED}, found {build[1] if build else 'no build marker'}")
 
-for route, identifier in [("/", "publicLanding"), ("/?contact=1", "contactLanding"),
+for route, identifier in [("/", "publicLanding"), ("/contact", "contactLanding"), ("/?contact=1", "contactLanding"),
                           ("/?client=1", "authBox"), ("/?team=1", "authBox")]:
     assert f'id="{identifier}"' in read(route, "text/html").decode(), route
+
+try:
+    read("/no-such-page", "text/html")
+    raise AssertionError("An unknown address should not load a page")
+except HTTPError as error:
+    assert error.code == 404 and "Page Not Found" in error.read().decode(), error.code
 
 manifest = json.loads(read("/manifest.webmanifest", "application/manifest+json"))
 for icon in manifest["icons"]:

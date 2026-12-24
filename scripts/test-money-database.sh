@@ -31,6 +31,8 @@ sql < supabase/migrations/20261224000500_garnished_new_message_email.sql
 sql < supabase/migrations/20261224000500_garnished_new_message_email.sql
 sql < supabase/migrations/20261224011500_garnished_event_setup_time.sql
 sql < supabase/migrations/20261224011500_garnished_event_setup_time.sql
+sql < supabase/migrations/20261224030000_garnished_copy_client_link.sql
+sql < supabase/migrations/20261224030000_garnished_copy_client_link.sql
 sql -o /dev/null -f scripts/money-database-checks.sql
 sql -o /dev/null -f scripts/quote-link-database-checks.sql
 echo "Money database checks passed"

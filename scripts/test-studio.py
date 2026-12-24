@@ -814,6 +814,173 @@ with sync_playwright() as playwright:
             expect(sheet).to_contain_text("Link a quote or invoice")
             expect(sheet.locator(".sheet-dietary")).to_contain_text("Nothing written down. Ask the client")
             page.evaluate("closeModal();state=window.keep;render()")
+            # A shortcut uses the empty first box once; after that it adds boxes.
+            page.evaluate("newRecord('invoices')")
+            page.locator("#f_customer_id").select_option("customer")
+            page.locator("#invoiceStepNext").click()
+            rows = page.locator(".invoice-entry-row")
+            expect(rows).to_have_count(1)
+            page.locator("[data-invoice-shortcut=Dessert]").click()
+            expect(rows).to_have_count(1)
+            expect(rows.locator(".inv-category")).to_have_value("Dessert")
+            page.locator("[data-invoice-shortcut=Delivery]").click()
+            expect(rows).to_have_count(2)
+            expect(rows.locator(".inv-category").first).to_have_value("Dessert")
+            # Price starts blank, counts as zero, and never shows NaN. The label is accented; the saved value is not.
+            price = rows.locator(".inv-price").first
+            expect(price).to_have_value("")
+            expect(price).to_have_attribute("placeholder", "0.00")
+            rows.locator(".inv-description").first.fill("Cobbler")
+            expect(rows.locator(".inv-line-total").first).to_have_text("Line Total: $0.00")
+            expect(page.locator("#invoiceEstimate")).to_have_text("Estimated Total: $0.00")
+            assert page.evaluate("collectInvoiceEntries()[0].unit_price") == 0
+            price.fill("4.5")
+            expect(page.locator("#invoiceEstimate")).to_have_text("Estimated Total: $4.50")
+            assert page.evaluate("invoiceCategoryOptions()[1]") == ["Entree", "Entrée"]
+            # Both forms lay the quick buttons out the same way.
+            look = "(()=>{const b=document.querySelector('.invoice-shortcuts'),c=getComputedStyle(b);return [c.display,c.flexWrap,...[...b.children].map(x=>Math.round(x.getBoundingClientRect().width))]})()"
+            created = page.evaluate(look)
+            page.evaluate("addSeveralInvoiceLines('quote')")
+            assert page.evaluate(look) == created and created[:2] == ["flex", "wrap"], created
+            # A quote with no due date leaves "Due" out. A date, or any invoice, keeps it.
+            for doc, due, shown in (("quote", None, False), ("quote", "2099-01-05", True), ("invoice", None, True)):
+                page.evaluate("([id,due])=>{window.keepDue=state.invoices.find(x=>x.id===id).due_date;state.invoices.find(x=>x.id===id).due_date=due;openInvoice(id)}", [doc, due])
+                line = page.locator(".invoice-strip").inner_text()
+                assert ("Due" in line) == shown, line
+                page.evaluate("id=>{state.invoices.find(x=>x.id===id).due_date=window.keepDue;closeModal()}", doc)
+            # Food starts at the guest count; fees and tray-priced foods start at 1; typed amounts stay.
+            page.evaluate("window.keepGuests=state;state=structuredClone(state);state.events[0].guest_count=80;state.garnished_menu_items=[{id:'tray',name:'Mac',category:'Side dish',unit_label:'tray',unit_price:48,active:true}];newRecord('invoices')")
+            page.locator("#f_customer_id").select_option("customer")
+            page.evaluate("$('f_event_id').value=state.events[0].id;$('f_event_id').dispatchEvent(new Event('change',{bubbles:true}))")
+            page.locator("#invoiceStepNext").click()
+            expect(rows).to_have_count(1)
+            expect(page.locator("#invoiceGuestNote")).to_contain_text("Food starts at 80")
+            page.locator("#invoiceStepNext").click()
+            expect(page.locator("#toast")).to_have_text("Add at least one food or service item")
+            page.locator("[data-invoice-shortcut=Entree]").click()
+            page.locator("[data-invoice-shortcut=Delivery]").click()
+            page.locator("[data-invoice-shortcut='Side dish']").click()
+            assert page.evaluate("LineItemEditor.rows().map(r=>[r.querySelector('.inv-category').value,r.querySelector('.inv-qty').value,r.classList.contains('is-fee')])") == [["Entree", "80", False], ["Side dish", "80", False], ["Delivery", "1", True]]
+            expect(page.locator(".entry-divider")).to_be_visible()
+            for n in range(3):
+                expect(rows.nth(n).locator(".inv-line-total")).to_have_text("Line Total: $0.00")
+                expect(rows.nth(n).locator(".inv-remove")).to_be_visible()
+            rows.nth(1).locator(".invoice-catalog-choice").select_option("tray")
+            expect(rows.nth(1).locator(".inv-qty")).to_have_value("1")
+            rows.nth(0).locator(".inv-qty").fill("95")
+            rows.nth(0).locator(".inv-category").select_option("Dessert")
+            expect(rows.nth(0).locator(".inv-qty")).to_have_value("95")
+            rows.nth(2).locator(".inv-remove").click()
+            expect(page.locator(".entry-divider")).to_be_hidden()
+            # The footer stays on screen and nothing hides under it.
+            assert page.evaluate("(()=>{const b=document.querySelector('.invoice-step-bar').getBoundingClientRect(),d=document.querySelector('#modal .dialog').getBoundingClientRect();return b.bottom<=d.bottom+1&&b.top>d.top})()")
+            page.evaluate("addSeveralInvoiceLines('invoice')")
+            total = page.evaluate("invoiceTotal('invoice')")
+            expect(page.locator("#invoiceEstimate")).to_have_text(f"New Items: $0.00 New Total: ${total:,.2f}")
+            rows.locator(".inv-qty").fill("2")
+            rows.locator(".inv-price").fill("1000.25")
+            expect(page.locator("#invoiceEstimate")).to_have_text(f"New Items: $2,000.50 New Total: ${total + 2000.5:,.2f}")
+            assert page.evaluate("document.querySelector('#modalBody').scrollWidth<=document.querySelector('#modalBody').clientWidth")
+            assert page.evaluate("(()=>{const b=document.querySelector('.invoice-step-bar').getBoundingClientRect(),d=document.querySelector('#modal .dialog').getBoundingClientRect();return b.bottom<=d.bottom+1})()")
+            page.evaluate("closeModal();state=window.keepGuests")
+            # Duplicate starts a new, unsaved draft; the original does not change.
+            before = page.evaluate("JSON.stringify(state.invoices)")
+            page.evaluate("openInvoice('quote')")
+            expect(page.locator(".compact-invoice-summary")).to_contain_text("Balance Due")
+            assert page.locator(".compact-invoice-summary").inner_text().count("Estimated Total") == 1
+            page.locator("#invoiceActions").click()
+            page.locator("#duplicateInvoice").click()
+            expect(page.locator("#copyLastQuote")).to_contain_text("Copied from Quote")
+            assert page.evaluate("[LineItemEditor.collect().length>0,JSON.stringify(state.invoices)]") == [True, before]
+            # More is grouped, and items are added from one place: beside the item count.
+            page.evaluate("window.keepStatus=state.invoices.find(x=>x.id==='quote').status;state.invoices.find(x=>x.id==='quote').status='sent';openInvoice('quote')")
+            # Closed on opening, so items and totals come first. The keyboard can open it and reach every button.
+            expect(page.locator("#invoiceActionList")).to_be_hidden()
+            assert page.locator("#invoiceActions").get_attribute("aria-expanded") == "false"
+            page.locator("#invoiceActions").focus()
+            page.keyboard.press("Enter")
+            expect(page.locator("#invoiceActionList")).to_be_visible()
+            assert page.locator("#invoiceActions").get_attribute("aria-expanded") == "true"
+            page.evaluate("showLinkSwitch(true)")
+            for n in range(page.locator(".menu-group .btn:enabled").count()):
+                page.keyboard.press("Tab")
+                ring = page.evaluate("(()=>{const b=document.activeElement,s=getComputedStyle(b),r=b.getBoundingClientRect();return [b===[...document.querySelectorAll('.menu-group .btn:enabled')]["+str(n)+"],s.outlineStyle,parseFloat(s.outlineWidth),r.height]})()")
+                assert ring[0] and ring[1] == "solid" and ring[2] >= 2 and ring[3] >= 44, (n, ring)
+            page.locator("#invoiceActions").focus()
+            page.keyboard.press("Space")
+            expect(page.locator("#invoiceActionList")).to_be_hidden()
+            page.locator("#invoiceActions").click()
+            groups = page.evaluate("[...document.querySelectorAll('.menu-group')].map(g=>[g.querySelector('p').textContent,...[...g.querySelectorAll('button')].map(b=>b.textContent)])")
+            assert [g[0] for g in groups] == ["Share", "Billing", "Quote"], groups
+            assert groups[0][1:5] == ["Copy Link", "View Send History", "Invite to Client Area", "Turn Off Client Link"], groups
+            assert groups[1][1:] == ["Record Payment", "Turn Into Invoice", "Expiration Date"], groups
+            assert groups[2][1:] == ["Duplicate", "Print / Save PDF", "Customer Profile"], groups
+            assert page.locator("#modalBody button", has_text="Add Item").count() == 1
+            # The whole panel is in view once opened, when the screen has room for it.
+            page.wait_for_timeout(700)
+            assert page.evaluate("(()=>{const b=document.querySelector('#modalBody').getBoundingClientRect(),l=document.querySelector('#invoiceActionList').getBoundingClientRect();return l.bottom<=b.bottom+1||(l.height>b.height-24&&l.top>=b.top-1)})()")
+            # Same size for every button in the menu, readable client-link colors, and nothing scrolls over the header.
+            sizes = page.evaluate("[...document.querySelectorAll('.menu-group .btn')].map(b=>{const r=b.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]})")
+            assert all(abs(w - sizes[0][0]) <= 1 and h == sizes[0][1] for w, h in sizes), sizes
+            contrast = """(()=>{const lum=c=>{const [r,g,b]=c.match(/[\\d.]+/g).slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
+              const b=document.querySelector('#invoiceLinkOff');let p=b;while(/, 0\\)$|transparent/.test(getComputedStyle(p).backgroundColor))p=p.parentElement;
+              const x=[lum(getComputedStyle(b).color),lum(getComputedStyle(p).backgroundColor)].sort((a,b)=>b-a);return (x[0]+.05)/(x[1]+.05)})()"""
+            page.mouse.move(1, 1)
+            page.evaluate("showLinkSwitch(true)")
+            page.wait_for_timeout(300)
+            on = page.evaluate(contrast)
+            page.evaluate("showLinkSwitch(false)")
+            page.wait_for_timeout(300)
+            off = page.evaluate(contrast)
+            print(f"client link contrast: on {on:.1f}, off {off:.1f}")
+            assert on >= 4.5 and off >= 4.5, (on, off)
+            for spot in (0, 200, 99999):
+                page.evaluate("y=>document.querySelector('#modalBody').scrollTop=y", spot)
+                assert page.evaluate("(()=>{const h=document.querySelector('#modal .dialog>.actions').getBoundingClientRect(),b=document.querySelector('#modalBody').getBoundingClientRect();return b.top>=h.bottom-1&&document.elementFromPoint(h.left+20,h.bottom-4).closest('.actions')===document.querySelector('#modal .dialog>.actions')})()")
+            page.evaluate("showLinkSwitch(false)")
+            expect(page.locator("#invoiceLinkOff")).to_have_text("Client Link Is Off")
+            expect(page.locator("#invoiceLinkOff")).to_be_disabled()
+            page.evaluate("showLinkSwitch(true)")
+            expect(page.locator("#invoiceLinkOff")).to_have_text("Turn Off Client Link")
+            page.locator("#addFoodItem").click()
+            expect(page.locator("#modalTitle")).to_contain_text("Add Food & Services")
+            page.evaluate("state.invoices.find(x=>x.id==='quote').status=window.keepStatus;closeModal()")
+            # Copy Link shows the client's own link.
+            page.evaluate("window.keepReq=req;req=async(p,m,b)=>{window.asked=[p,b];return {code:'c-1'}};window.keepStatus=state.invoices.find(x=>x.id==='quote').status;state.invoices.find(x=>x.id==='quote').status='sent';openInvoice('quote')")
+            page.locator("#invoiceActions").click()
+            page.locator("#copyClientLink").click()
+            expect(page.locator("#clientLinkUrl")).to_have_value("https://garnishedcatering.com/?client=1&quote=c-1")
+            page.evaluate("req=window.keepReq;state.invoices.find(x=>x.id==='quote').status=window.keepStatus;closeModal()")
+            # A box someone already typed in is never reused.
+            page.evaluate("newRecord('invoices')")
+            page.locator("#f_customer_id").select_option("customer")
+            page.locator("#invoiceStepNext").click()
+            rows.locator(".inv-description").fill("Typed first")
+            page.locator("[data-invoice-shortcut=Dessert]").click()
+            expect(rows).to_have_count(2)
+            expect(rows.locator(".inv-description").first).to_have_value("Typed first")
+            # Shared quotes are called quotes, and invoices invoices.
+            page.evaluate("closeModal();window.keep=state;state=structuredClone(state);state.invoices.find(x=>x.id==='quote').status='sent';editInvoiceLine('quote',null)")
+            expect(page.locator("#modalBody")).to_contain_text("This quote is visible to the client")
+            page.evaluate("addSeveralInvoiceLines('quote')")
+            expect(page.locator("#modalBody")).to_contain_text("Visible to Client · Updates on Save")
+            page.evaluate("editInvoiceLine('invoice',null)")
+            expect(page.locator("#modalBody")).to_contain_text("This invoice is visible to the client")
+            # Staff see no buttons the database would refuse. Tasks and shopping still work.
+            page.evaluate("window.keepSession=session;session={...session,user:{...session.user,id:'staff-user'}};state.business_members=[{user_id:'staff-user',role:'staff'}];closeModal();render();openInvoice('invoice')")
+            page.locator("#invoiceActions").click()
+            for button in ("#editInvoice", "#addPayment", "#addFoodItem", "[data-editline]", "#duplicateInvoice", "#copyClientLink", "#publishClientInvoice"):
+                expect(page.locator(button)).to_have_count(0)
+            expect(page.locator("#printInvoice")).to_be_visible()
+            expect(page.get_by_text("View only. An owner or manager")).to_be_visible()
+            page.evaluate("closeModal();navigateStudio('customers')")
+            expect(page.locator("[data-new=customers]")).to_be_hidden()
+            page.evaluate("navigateStudio('tasks')")
+            expect(page.locator("[data-new=tasks]").first).to_be_visible()
+            page.evaluate("state.business_members=[{user_id:'staff-user',role:'manager'}];render();openInvoice('invoice')")
+            expect(page.locator("#invoiceActions")).to_be_visible()
+            expect(page.locator("[data-editline]").first).to_be_visible()
+            page.evaluate("closeModal();session=window.keepSession;state=window.keep;navigateStudio('dashboard');render()")
             # An approved quote moves from Quotes to Payments Due, for its deposit.
             page.evaluate("""() => {window.keep=state;state={...state,invoices:[...state.invoices,{id:'yes',invoice_number:'2001',customer_id:'customer',document_type:'quote',status:'sent'}],
               invoice_items:[...state.invoice_items,{invoice_id:'yes',quantity:1,unit_price:300}]};render()}""")
@@ -860,9 +1027,11 @@ with sync_playwright() as playwright:
             expect(page.locator("#invoicePrint .client-order-details")).to_have_count(0)
             page.locator("#previewBack").click()
             page.locator("#invoiceActions").click()
-            page.locator("#invoiceDirectPrint").click()
+            page.locator("#printInvoice").click()
+            page.locator("#previewPrint").click()
             assert page.evaluate("window.printCalls") == 2
             expect(page.locator("#invoicePrint")).not_to_contain_text("Private legacy service note")
+            page.locator("#previewBack").click()
             page.locator("#editInvoice").click()
             expect(page.get_by_text("Private legacy service note", exact=True)).to_be_visible()
             page.evaluate("closeModal();view='customers';render()")

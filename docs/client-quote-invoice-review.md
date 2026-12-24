@@ -14,7 +14,7 @@
 - Existing client portal: `https://garnishedcatering.com/?client=1`.
 - Invoices and quotes marked customer-visible are displayed only to clients with `garnished_client_access` to the matching customer.
 - Owner action in the invoice preview or Team Studio → Client reviews: **Email client portal link**. Explicit confirmation is required. Sends an invitation email referencing the shared quote or invoice; the link opens the client's secure portal on the Quotes & Invoices tab.
-- On a draft, the owner taps **Share & Email**, looks over the Quote Ready or Invoice Ready email, then taps Share & Send. It becomes visible first, then the email goes out. If the email fails it stays shared, and Email Quote is the next button. More has Share Without Email. Managers can only share.
+- On a draft, the owner taps **Share & Email**, looks over the Quote Ready or Invoice Ready email, then taps Share & Send. It becomes visible first, then the email goes out. If the email fails it stays shared, and Email Quote is the next button. More has Mark Sent, which shares it without an email. Managers can only share.
 - No emails are sent merely by creating/editing an invoice, saving a reply, or changing a quote.
 - New or pending client invitations follow existing security and spam limits; a pending invitation may require the owner to copy the existing link from Team access.
 
@@ -48,3 +48,4 @@
 - A link works while the quote is good plus 30 days, or 90 days after it was last emailed. The owner can turn it off under More. It also stops if the customer's email changes.
 - Accounts are optional and still work.
 - Release order: migrations `20261223220000_garnished_quote_links.sql` and `20261223230000_garnished_code_in_email.sql`, functions `garnished-quote-link` (no JWT check) and `send-garnished-email`, then the website.
+- **Copy Link** (owner or manager, shared orders only) gives the client's private link through `garnished_copy_client_link`. It never returns the approval code, which only travels in the client's email.
