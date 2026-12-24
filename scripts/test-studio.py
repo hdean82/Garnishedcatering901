@@ -894,6 +894,21 @@ with sync_playwright() as playwright:
             assert page.evaluate("[LineItemEditor.collect().length>0,JSON.stringify(state.invoices)]") == [True, before]
             # More is grouped, and items are added from one place: beside the item count.
             page.evaluate("window.keepStatus=state.invoices.find(x=>x.id==='quote').status;state.invoices.find(x=>x.id==='quote').status='sent';openInvoice('quote')")
+            # Closed on opening, so items and totals come first. The keyboard can open it and reach every button.
+            expect(page.locator("#invoiceActionList")).to_be_hidden()
+            assert page.locator("#invoiceActions").get_attribute("aria-expanded") == "false"
+            page.locator("#invoiceActions").focus()
+            page.keyboard.press("Enter")
+            expect(page.locator("#invoiceActionList")).to_be_visible()
+            assert page.locator("#invoiceActions").get_attribute("aria-expanded") == "true"
+            page.evaluate("showLinkSwitch(true)")
+            for n in range(page.locator(".menu-group .btn:enabled").count()):
+                page.keyboard.press("Tab")
+                ring = page.evaluate("(()=>{const b=document.activeElement,s=getComputedStyle(b),r=b.getBoundingClientRect();return [b===[...document.querySelectorAll('.menu-group .btn:enabled')]["+str(n)+"],s.outlineStyle,parseFloat(s.outlineWidth),r.height]})()")
+                assert ring[0] and ring[1] == "solid" and ring[2] >= 2 and ring[3] >= 44, (n, ring)
+            page.locator("#invoiceActions").focus()
+            page.keyboard.press("Space")
+            expect(page.locator("#invoiceActionList")).to_be_hidden()
             page.locator("#invoiceActions").click()
             groups = page.evaluate("[...document.querySelectorAll('.menu-group')].map(g=>[g.querySelector('p').textContent,...[...g.querySelectorAll('button')].map(b=>b.textContent)])")
             assert [g[0] for g in groups] == ["Share", "Billing", "Quote"], groups

@@ -875,7 +875,29 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
  #modal .dialog.quote-dialog{max-height:100%}
  .quote-dialog .invoice-item-panel{padding:14px 12px}.quote-dialog .invoice-entry-row{padding:12px}.quote-dialog .invoice-food-grid{gap:8px 12px;margin-top:8px}
  .quote-dialog .compact-invoice-summary{width:100%}
+ /* Closed, a two-item quote shows its items and total without scrolling. */
+ .quote-dialog #modalBody{padding-top:12px}
+ .quote-dialog .invoice-overview{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;margin-bottom:10px}
+ .quote-dialog .invoice-overview>div:first-child{display:contents}
+ .quote-dialog .invoice-overview .pill{justify-self:start;align-self:start}
+ :root[data-mode=team] #modalBody .invoice-overview h3{margin:4px 0 0!important}
+ .quote-dialog .invoice-overview>div:first-child>:is(p,.btn){grid-column:1/-1;justify-self:start}
+ .quote-dialog .invoice-overview-amount{grid-column:2;grid-row:1/3}
+ .quote-dialog .invoice-strip{gap:4px 16px;line-height:1.4;margin-bottom:10px;padding:8px 12px}
+ .quote-dialog .compact-invoice-section-title{margin:12px 0 6px}
+ .quote-dialog .compact-invoice-head{padding-block:6px}.quote-dialog .compact-invoice-row{padding:8px 0}
+ .quote-dialog .compact-invoice-name span{display:block;line-height:1.35}
+ .quote-dialog .compact-invoice-summary{margin-top:6px}.quote-dialog .compact-invoice-summary>div{padding-block:2px}
+ .quote-dialog .compact-invoice-summary>.compact-invoice-due{margin-top:4px;padding-top:6px}
 }
+.quote-dialog .with-action :is(span,.btn){flex:none;white-space:nowrap}.quote-dialog .with-action .btn{min-height:44px}
+.more-arrow{display:inline-block}#invoiceActions[aria-expanded=true]{background:var(--tint)}#invoiceActions[aria-expanded=true] .more-arrow{transform:rotate(180deg)}
+@media(prefers-reduced-motion:no-preference){
+ .more-arrow{transition:transform .18s ease}
+ .quote-dialog .invoice-action-list:not([hidden]){animation:more-open .18s ease-out}
+ @keyframes more-open{from{opacity:0;transform:translateY(-6px)}}
+}
+@media(max-width:374px){:root[data-mode=team] .quote-dialog .with-action strong{font-size:20px}.quote-dialog .with-action{gap:8px}}
 @media(max-width:600px){
  .quote-dialog :is(.compact-invoice-head,.compact-invoice-row){grid-template-columns:minmax(0,1fr) 30px 80px 50px}
  .quote-dialog .compact-invoice-summary>div{padding-right:58px}
@@ -3285,7 +3307,7 @@ function revealMoreMenu(){
  const body=$('modalBody'),list=$('invoiceActionList');if(!list||list.hidden)return;
  const view=body.getBoundingClientRect(),panel=list.getBoundingClientRect(),low=panel.bottom+12-view.bottom,room=panel.top-8-view.top;
  if(low<=0)return;
- const starts=[...document.querySelectorAll('.invoice-strip,.invoice-command-bar')].map(x=>x.getBoundingClientRect().top-14-view.top).filter(top=>top>=low);
+ const starts=[...document.querySelectorAll('.invoice-strip,.invoice-command-bar')].map(x=>x.getBoundingClientRect().top-8-view.top).filter(top=>top>=low);
  body.scrollBy({top:Math.min(room,...starts),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
 // One short heading and its buttons in the More menu. A group with nothing to offer is left out.
@@ -3327,7 +3349,7 @@ function openInvoice(id){
   '<dl class="invoice-strip">'+[['Issued',fmt(i.issue_date)],['Good Through',isQuote&&i.expires_on?fmt(i.expires_on):''],['Due',isQuote&&!i.due_date?'':fmt(i.due_date)],['Fulfillment',invoiceFulfillmentSummary(i)]].filter(x=>x[1]).map(([k,v])=>'<div'+(k==='Fulfillment'?' class="wide"':'')+'><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'+
   approvalChangedNotice(i,total)+(readOnly?'<p class="view-only-note">View only. An owner or manager can make changes.</p>':'')+
   '<div class="invoice-command-bar">'+(readOnly?'':{share:shareButton,pay:payButton,turn:turnButton,remind:remindButton,extend:extendButton}[nextStep]||'')+(readOnly?'':payUpFront?payButton:editButton)+
-  '<button class="btn alt" id="invoiceActions" type="button" aria-expanded="false" aria-controls="invoiceActionList">More ▾</button></div>'+
+  '<button class="btn alt" id="invoiceActions" type="button" aria-expanded="false" aria-controls="invoiceActionList">More <span class="more-arrow" aria-hidden="true">▾</span></button></div>'+
   '<div class="invoice-action-list" id="invoiceActionList" hidden>'+
   menuGroup('Share',[canShare&&stepButton('copyClientLink','Copy Link'),ownerCanEmail&&stepButton('invoiceEmails',emailsFirst?'View Send History':'Send an Email'),ownerCanEmail&&stepButton('invoiceSendPortalEmail','Invite to Client Area'),
    ownerCanEmail&&i.status!=='draft'&&'<button class="btn alt link-switch" type="button" id="invoiceLinkOff">Turn Off Client Link</button>',!readOnly&&nextStep==='share'&&canEmail&&stepButton('publishClientInvoice','Mark Sent'),!readOnly&&canRemind&&nextStep!=='remind'&&remindButton])+
@@ -3350,11 +3372,14 @@ function openInvoice(id){
   '</div>');
  document.querySelector('#modal .dialog')?.classList.add('compact-invoice-dialog','quote-dialog');
  if($('invoiceCustomerProfile'))$('invoiceCustomerProfile').onclick=()=>editCustomer(i.customer_id);
+ let moreFrom=0;
  $('invoiceActions').onclick=e=>{
    const list=$('invoiceActionList');
    list.hidden=!list.hidden;
    e.currentTarget.setAttribute('aria-expanded',String(!list.hidden));
-   if(!list.hidden){checkLinkSwitch(id);revealMoreMenu()}
+   // Closing goes back to where the page was before the menu opened.
+   if(list.hidden)$('modalBody').scrollTo({top:moreFrom,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+   else{moreFrom=$('modalBody').scrollTop;checkLinkSwitch(id);revealMoreMenu()}
  };
  if($('editInvoice'))$('editInvoice').onclick=()=>editInvoice(id);
  if($('duplicateInvoice'))$('duplicateInvoice').onclick=()=>duplicateDocument(id);
