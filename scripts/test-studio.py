@@ -771,14 +771,38 @@ with sync_playwright() as playwright:
             page.screenshot(path=str(shots / f"home-{args.browser}-{viewport['width']}.png"), full_page=True)
             # The Event Sheet lists the order's food without prices or fees, and says what isn't approved.
             page.evaluate("""() => {window.keep=state;state=structuredClone(state);const e=state.events[0];
-              state.customers[0].dietary_notes='Fictional nut allergy';state.garnished_inquiries[0].dietary_notes='Vegetarian plate';
+              Object.assign(state.customers[0],{dietary_notes:'Fictional nut allergy. 6 vegetarian plates, two vegan meals',phone:'1-901-555-0111'});e.setup_time='Arrive <3 PM>';state.garnished_inquiries[0].dietary_notes='Vegetarian plate';
               Object.assign(state.invoices.find(x=>x.id==='invoice'),{fulfillment_method:'pickup'});
               state.invoice_items.push({invoice_id:'invoice',quantity:1,unit_price:77,description:'Two <b>servers</b>',item_category:'Staffing'},{invoice_id:'invoice',quantity:1,unit_price:88,description:'Hidden fee',item_category:'Service fee'});
               openEventCommandSheet(e.id)}""")
             sheet = page.locator("#eventCommandSheetPreview")
             for words in ("Sample dinner", "Two <b>servers</b>", "Payment Received", "Fictional nut allergy", "Vegetarian plate", "Pickup"):
                 expect(sheet).to_contain_text(words)
-            for words in ("Hidden fee", "$", "50", "listed twice"):
+            # Changing the setup time saves only that.
+            page.evaluate("window.keepUpdate=update;window.saved=[];update=async(...a)=>{window.saved.push(a);Object.assign(state.events[0],a[2])};true")
+            page.get_by_text("Change Setup / Arrival Time").click()
+            page.locator("#setupTime").fill("Arrive <3 PM> sharp")
+            page.locator("#setupTimeForm button").click()
+            expect(sheet).to_contain_text("Arrive <3 PM> sharp")
+            assert page.evaluate("window.saved.map(x=>x[2])") == [{"setup_time": "Arrive <3 PM> sharp"}], page.evaluate("window.saved")
+            page.evaluate("update=window.keepUpdate;true")
+            # Allergies sit in their own box right above the food, with plate counts marked. Short bar, readable phone.
+            expect(page.locator("#modalTitle")).to_have_text("Event Sheet")
+            expect(sheet.get_by_text("Dinner", exact=True)).to_have_count(1)
+            expect(sheet).to_contain_text("(901) 555-0111")
+            assert page.evaluate("document.querySelector('.sheet-dietary').nextElementSibling.textContent.startsWith('Food & Services')")
+            expect(sheet.locator(".sheet-dietary mark")).to_have_text(["6 vegetarian plates", "two vegan meals"])
+            assert int(sheet.locator(".sheet-dietary p").evaluate("e=>getComputedStyle(e).fontWeight")) >= 700
+            expect(sheet).to_contain_text("Arrive <3 PM>")
+            page.evaluate("window.print=()=>{};document.getElementById('printEventCommandSheet').click()")
+            page.emulate_media(media="print")
+            paper = page.locator("#invoicePrint")
+            expect(paper.get_by_text("Not Entered").first).to_be_hidden()
+            expect(paper.get_by_text("No linked tasks")).to_be_hidden()
+            assert paper.locator(".sheet-blanks div:visible").count() == 8
+            expect(paper.locator(".sheet-dietary")).to_be_visible()
+            page.emulate_media(media="screen")
+            for words in ("Hidden fee", "$", "50.00", "listed twice"):
                 expect(sheet).not_to_contain_text(words)
             expect(sheet).not_to_contain_text("menu")
             assert page.evaluate("document.querySelector('#modalBody').scrollWidth <= document.querySelector('#modalBody').clientWidth"), "Event Sheet scrolls sideways"
@@ -786,8 +810,9 @@ with sync_playwright() as playwright:
             page.evaluate("state.invoices.find(x=>x.id==='quote').event_id=state.events[0].id;openEventCommandSheet(state.events[0].id)")
             expect(sheet).to_contain_text("2 orders are linked")
             expect(sheet).to_contain_text("Private Draft")
-            page.evaluate("state.invoices.forEach(x=>{x.event_id=null});openEventCommandSheet(state.events[0].id)")
+            page.evaluate("state.customers[0].dietary_notes='';state.garnished_inquiries[0].dietary_notes='';state.invoices.forEach(x=>{x.event_id=null});openEventCommandSheet(state.events[0].id)")
             expect(sheet).to_contain_text("Link a quote or invoice")
+            expect(sheet.locator(".sheet-dietary")).to_contain_text("Nothing written down. Ask the client")
             page.evaluate("closeModal();state=window.keep;render()")
             # An approved quote moves from Quotes to Payments Due, for its deposit.
             page.evaluate("""() => {window.keep=state;state={...state,invoices:[...state.invoices,{id:'yes',invoice_number:'2001',customer_id:'customer',document_type:'quote',status:'sent'}],
