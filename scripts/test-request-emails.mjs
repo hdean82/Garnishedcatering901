@@ -146,7 +146,7 @@ a=await approve({type:'invoice'});assert.equal(a.toClient.length,1);assert(a.toC
 assert.equal((await approve({paid:100})).toClient.length,0);
 assert.equal((await approve({ok:false})).status,200);
 // A saved message emails the other side once, and only for the person who just wrote it.
-const messageEmail=async({role='team',user='u',email='maya@example.invalid',status='sent',age=0,count=1,duplicate=false,link={id:'q',code:'kept'},ok=200}={})=>{
+const messageEmail=async({role='team',user='u',email='maya@garnishedcatering.com',status='sent',age=0,count=1,duplicate=false,link={id:'q',code:'kept'},ok=200}={})=>{
  const sent=[],writes=[],rows={garnished_client_review_messages:{id:'22222222-2222-4222-8222-222222222222',business_id:'b',invoice_id:'i',customer_id:'c',author_user_id:'u',author_role:role,body:'Yes <b>we</b> can {Total}',created_at:new Date(Date.now()-age).toISOString()},
   invoices:{id:'i',invoice_number:1058,document_type:'quote',status},customers:{id:'c',name:'Maya Test',email},businesses:{name:'TEST Garnished (not real)',email:'team@example.invalid'},garnished_email_templates:null,garnished_client_approvals:null,garnished_quote_links:link};
  const from=t=>{let op='read',counting=false;const c={select:(_,o)=>{counting=Boolean(o?.head);return c},insert:row=>{op='insert';writes.push([t,row]);return c},update:()=>{op='update';return c},delete:()=>{op='delete';writes.push([t,'delete']);return c},eq:()=>c,is:()=>c,gte:()=>c,maybeSingle:()=>c,single:()=>c,
@@ -155,10 +155,12 @@ const messageEmail=async({role='team',user='u',email='maya@example.invalid',stat
  const res=await h(new Request('https://f.invalid',{method:'POST',headers:{origin:'https://garnishedcatering.com',authorization:'Bearer t'},body:JSON.stringify({message_id:'22222222-2222-4222-8222-222222222222'})}));
  return {...await res.json(),status:res.status,sent,writes};
 };
-let w=await messageEmail();assert.equal(w.status,200);assert.deepEqual(w.sent[0].to,['maya@example.invalid']);assert(w.sent[0].text.includes('Yes <b>we</b> can {Total}')&&w.sent[0].html.includes('&lt;b&gt;we')&&w.sent[0].text.includes('quote=kept')&&!w.sent[0].text.includes('Approval Code'));
+let w=await messageEmail();assert.equal(w.status,200);assert.deepEqual(w.sent[0].to,['maya@garnishedcatering.com']);assert(w.sent[0].text.includes('Yes <b>we</b> can {Total}')&&w.sent[0].html.includes('&lt;b&gt;we')&&w.sent[0].text.includes('quote=kept')&&!w.sent[0].text.includes('Approval Code'));
 assert.equal(w.writes.find(x=>x[0]==='garnished_email_log')[1].request_id,'22222222-2222-4222-8222-222222222222');
 w=await messageEmail({link:null});assert(w.sent[0].text.includes('quote=fresh')&&w.sent[0].text.includes('Your Approval Code: 482915'));
-w=await messageEmail({role:'client'});assert.deepEqual(w.sent[0].to,['team@example.invalid']);assert.equal(w.sent[0].subject,'New Message from Maya Test About Quote 1058');assert(w.sent[0].text.includes('?team=1&reply=i')&&!w.sent[0].html.includes('<b>we'));
+for(const [a,b] of [['x@example.invalid',1],['x@example.com',1],['x@a.example.org',1],['x@site.test',1],['delivered+x@resend.dev',0],['x@gmail.com',0],['x@bestexample.com',0],['x@contest.com',0]])assert.equal(shared.garnishedTestEmail(a),Boolean(b),a);
+w=await messageEmail({email:'maya@example.invalid'});assert.equal(w.sent.length,0);
+w=await messageEmail({role:'client'});assert(w.sent[0].html.includes('garnished-circle-transparent.png'));assert.deepEqual(w.sent[0].to,['team@example.invalid']);assert.equal(w.sent[0].subject,'New Message from Maya Test About Quote 1058');assert(w.sent[0].text.includes('?team=1&reply=i')&&!w.sent[0].html.includes('<b>we'));
 for(const [o,status] of [[{user:'someone-else'},404],[{user:null},401],[{age:700000},400],[{email:''},200],[{status:'draft'},200],[{duplicate:true,link:null},409],[{count:100},429],[{role:'client',count:11},200]]){w=await messageEmail(o);assert.equal(w.status,status,JSON.stringify(o));assert.equal(w.sent.length,0,JSON.stringify(o));assert(!w.sent.length&&w.sent!==true)}
 w=await messageEmail({ok:422,link:null});assert.equal(w.status,502);assert(w.writes.some(x=>x[1]==='delete'));
 // A question from a private link is saved, then Garnished is told once. A failed alert still saves it.

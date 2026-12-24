@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
-import { alertGarnishedMessage, garnishedEmail, garnishedEmailValues, loadGarnishedEmail } from "../_shared/garnished-email.js";
+import { alertGarnishedMessage, garnishedEmail, garnishedEmailValues, garnishedTestEmail, loadGarnishedEmail } from "../_shared/garnished-email.js";
 // Emails the other side about one saved message. The caller must be the person who just wrote it, and each message is emailed once.
 const ORIGINS=new Set(["https://garnishedcatering.com","https://www.garnishedcatering.com","https://garnishedcatering901.garnishedcatering.workers.dev"]);
 const SITE="https://garnishedcatering.com",UUID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -41,6 +41,7 @@ Deno.serve(async (req:Request)=>{
  if(!["sent","partial","paid","overdue"].includes(inv.data.status))return reply({sent:false,reason:"This order isn’t shared yet"});
  const to=String(c.data.email||"").trim().toLowerCase();
  if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to))return reply({sent:false,reason:"No email on file"});
+ if(garnishedTestEmail(to))return reply({sent:false,reason:"That’s a test address"});
  const {count,error:countError}=await db.from("garnished_email_log").select("id",{count:"exact",head:true}).eq("business_id",biz).gte("created_at",day);
  if(countError)return reply({error:"Couldn’t check sent emails. Nothing was sent."},503);
  if((count||0)>=100)return reply({error:"Daily email limit reached"},429);
