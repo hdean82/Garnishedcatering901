@@ -137,6 +137,19 @@ input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(
 .garnished-special .garnished-inquiry-panel{max-width:760px;margin:clamp(44px,5vw,64px) auto 0;scroll-margin-top:100px}
 .garnished-special .garnished-inquiry-formgrid{text-align:left}
 .garnished-special .garnished-inquiry-panel h2{outline:none}
+#nyePopup{width:min(400px,calc(100vw - 36px));max-height:calc(100dvh - 28px);padding:0;overflow:auto;border:0;border-radius:28px;background:var(--ivory);color:#4b584c;text-align:center;box-shadow:0 30px 80px -20px #2c3b2f99}
+#nyePopup::backdrop{background:#233026a6}
+.nye-pop{position:relative;padding:26px 24px 24px;background:url(/assets/public/greens-right-s.webp) calc(100% + 60px) -46px/230px auto no-repeat}
+.nye-pop>img{display:block;width:148px;height:auto;aspect-ratio:4/5;object-fit:cover;margin:12px auto 26px;border-radius:var(--arch);outline:1px solid var(--gold);outline-offset:9px}
+.garnished-public .nye-pop h2{margin-top:4px;font-size:44px}
+.nye-pop-sub{margin:0;font:italic 400 23px/1.2 var(--display);color:var(--gold-text)}
+.nye-pop :is(p,h2){text-wrap:balance;outline:none}
+.nye-pop-text{margin:12px 0 0;font-size:15px;line-height:1.55}
+.nye-pop-by{margin:10px 0 18px;font-size:15px;font-weight:600;color:var(--pine)}
+.garnished-public .nye-pop .garnished-primary-link{width:100%;min-height:52px;font-size:15px;cursor:pointer}
+.nye-pop-later{display:block;min-height:44px;margin:6px auto -8px;padding:8px 14px;border:0;background:none;color:var(--pine);font:500 14px/1.3 var(--sans);text-decoration:underline;text-decoration-color:var(--gold);cursor:pointer}
+@media(max-height:660px){.nye-pop{padding-top:20px}.nye-pop>img{width:104px;margin-bottom:20px}}
+.nye-pop-x{position:absolute;right:12px;top:12px;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--ivory);color:var(--pine);font-size:24px;line-height:1;cursor:pointer}
 .nye-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);text-align:left}
 .nye-row>span:first-child{font:400 22px/1.2 var(--display);font-variant-numeric:lining-nums;color:var(--pine)}
 .nye-row em{margin-left:6px;color:var(--gold-text)}
@@ -1191,6 +1204,16 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
    <div id="nyeStatus" class="garnished-inquiry-status" role="status" aria-live="polite" style="margin:16px 0 0"></div>
   </div>
  </div></section>
+ <dialog id="nyePopup" aria-labelledby="nyePopupTitle"><div class="nye-pop">
+  <button type="button" class="nye-pop-x" data-nye-close aria-label="Close">×</button>
+  <img src="/assets/public/smoked-ribs-360.webp" width="360" height="450" loading="lazy" alt="">
+  <p class="nye-pop-sub">Our New Year’s Special</p>
+  <h2 id="nyePopupTitle" tabindex="-1" autofocus>Ring in the Flavor</h2>
+  <p class="nye-pop-text">Oxtails, ribs and Boston butt with black-eyed peas, greens and rolls. Starting at $35.</p>
+  <p class="nye-pop-by">Order by Wednesday, December 30 at 8 PM</p>
+  <button type="button" class="garnished-primary-link" id="nyePopupOrder">Order Now</button>
+  <button type="button" class="nye-pop-later" data-nye-close>Maybe Later</button>
+ </div></dialog>
  <section class="garnished-food" id="food" aria-labelledby="garnishedFoodTitle"><div class="garnished-wrap">
   <h2 id="garnishedFoodTitle">What’s on the Table?</h2>
   <ul>
@@ -4804,6 +4827,14 @@ $('garnishedInquiryForm').onsubmit=submitGarnishedInquiry;
  draw();
  $('nyeOrderOpen').onclick=()=>{$('nyeOrder').hidden=false;form.hidden=false;status.textContent='';status.className='garnished-inquiry-status';$('nyeOrderOpen').setAttribute('aria-expanded','true');$('nyeOrder').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});$('nyeOrderTitle').focus({preventScroll:true})};
  const fail=text=>{status.className='garnished-inquiry-status error';status.textContent=text};
+ // Popup: home page only, once per device, and never on top of an order already started.
+ const popup=$('nyePopup'),seen='garnished_nye_2027_popup';
+ popup.onclick=e=>{if(e.target===popup||e.target.closest('[data-nye-close]'))popup.close()};
+ $('nyePopupOrder').onclick=()=>{popup.close();$('nyeOrderOpen').click()};
+ if(PUBLIC_HOME&&!safeStore.getItem(seen))setTimeout(()=>{
+  if(Date.now()>=closes||!$('nyeOrder').hidden||!popup.showModal||document.querySelector('dialog[open]'))return;
+  safeStore.setItem(seen,'1');popup.showModal();
+ },2500);
  $('nyePhone').oninput=()=>$('nyePhone').setCustomValidity('');
  form.onsubmit=async e=>{
   e.preventDefault();const button=$('nyeSubmit');if(button.disabled)return;
