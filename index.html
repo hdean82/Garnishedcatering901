@@ -131,6 +131,7 @@ input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(
 .garnished-special h3{font-size:30px;font-weight:400;line-height:1.15}
 .garnished-special h3 span{margin-left:10px;font-style:italic;color:var(--gold-text)}
 .garnished-special li p{margin:4px 0 0;font-size:15px}
+.garnished-special-by{margin:0 0 18px;font-weight:600;color:var(--pine)}
 .garnished-special-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 28px}
 .garnished-special-actions .garnished-primary-link{min-height:52px;font-size:15px;cursor:pointer}
 .garnished-special .garnished-inquiry-panel{max-width:760px;margin:clamp(44px,5vw,64px) auto 0;scroll-margin-top:100px}
@@ -1164,7 +1165,7 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
     <li><h3>Rib Slab Family Pack <span>$65</span></h3><p>Full slab with family sides</p></li>
     <li><h3>Boston Butt Family Pack <span>$85</span></h3><p>Whole butt with family sides</p></li>
     <li><h3>The Big New Year’s <span>$135</span></h3><p>Rib slab, Boston butt and bigger sides</p></li>
-   </ul><div class="garnished-special-actions"><button type="button" class="garnished-primary-link" id="nyeOrderOpen" aria-expanded="false" aria-controls="nyeOrder">Order Now</button><a class="garnished-secondary-link" href="tel:+19014823096">Call (901) 482-3096</a></div></div>
+   </ul><p class="garnished-special-by">Order by Wednesday, December 30 at 8 PM</p><div class="garnished-special-actions"><button type="button" class="garnished-primary-link" id="nyeOrderOpen" aria-expanded="false" aria-controls="nyeOrder">Order Now</button><a class="garnished-secondary-link" href="tel:+19014823096">Call (901) 482-3096</a></div></div>
   </div>
   <div class="garnished-inquiry-panel" id="nyeOrder" hidden>
    <form id="nyeForm" novalidate>
@@ -4790,12 +4791,11 @@ async function auth(kind){try{const email=$('email').value.trim(),password=$('pa
 function syncInquiryDate(){const date=$('inqDate'),unknown=$('inqFlexible').checked;date.disabled=unknown;date.setAttribute('aria-required',String(!unknown))}
 $('inqFlexible').onchange=syncInquiryDate;syncInquiryDate();
 $('garnishedInquiryForm').onsubmit=submitGarnishedInquiry;
-// New Year's special: orders use the same saved-request path as quote requests. Hides itself after New Year's Day.
+// New Year's special: orders use the same saved-request path as quote requests. Orders close, and the section hides, Wednesday, December 30, 2026 at 8 PM Central.
 (()=>{
  const foods=[['Oxtail Plate',35],['Rib Slab Family Pack',65],['Boston Butt Family Pack',85],['The Big New Year’s',135]],qty=foods.map(()=>0);
- const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
- const days=[['2026-12-31','Thursday, December 31'],['2027-01-01','Friday, January 1']].filter(([d])=>d>=today);
- if(!days.length){$('new-years').hidden=true;return}
+ const closes=Date.parse('2026-12-31T02:00:00Z'),days=[['2026-12-31','Thursday, December 31'],['2027-01-01','Friday, January 1']];
+ if(Date.now()>=closes){$('new-years').hidden=true;return}
  $('nyeDay').innerHTML='<option value="">Choose a Day</option>'+days.map(([d,n])=>'<option value="'+d+'">'+n+'</option>').join('');
  const total=()=>foods.reduce((sum,f,i)=>sum+f[1]*qty[i],0),status=$('nyeStatus'),form=$('nyeForm');
  $('nyeItems').innerHTML=foods.map(([n,p],i)=>'<div class="nye-row"><span>'+n+' <em>$'+p+'</em></span><span class="nye-step"><button type="button" data-nye="'+i+'" data-by="-1" aria-label="Remove One '+n+'">−</button><output id="nyeQty'+i+'" aria-label="'+n+' Quantity">0</output><button type="button" data-nye="'+i+'" data-by="1" aria-label="Add One '+n+'">+</button></span></div>').join('');
@@ -4807,6 +4807,7 @@ $('garnishedInquiryForm').onsubmit=submitGarnishedInquiry;
  $('nyePhone').oninput=()=>$('nyePhone').setCustomValidity('');
  form.onsubmit=async e=>{
   e.preventDefault();const button=$('nyeSubmit');if(button.disabled)return;
+  if(Date.now()>=closes){fail('Online orders for this special have closed. Please call (901) 482-3096.');return}
   if(!total()){fail('Add at least one item to your order.');return}
   const digits=$('nyePhone').value.replace(/\D/g,'').length;
   $('nyePhone').setCustomValidity($('nyePhone').value&&(digits<10||digits>15)?'Enter a phone number with 10 to 15 digits.':'');
