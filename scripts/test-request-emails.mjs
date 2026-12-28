@@ -38,6 +38,21 @@ r=await submit(mail,inquiryDb(),{},false);assert.equal(r.status,200);
 r=await submit({},inquiryDb());assert.equal(r.status,200);assert.equal(r.sent.length,0);
 r=await submit(mail,inquiryDb({fail:true}));assert.equal(r.status,500);assert.equal(r.sent.length,0);
 r=await submit(mail,inquiryDb(),{website:'bot'});assert.equal(r.sent.length,0);
+// New Year's special: real items and total in both emails, prices never taken from the browser. Clock held before the cutoff.
+{
+ const now=Date.now,order={event_date:'2026-12-31',date_flexible:false,event_type:'Holiday gathering',service_time:'2 PM <i>typed</i>',menu_ideas:'Total: $1',new_years_order:[2,1,0,0]};
+ try{
+  Date.now=()=>Date.parse('2026-12-28T18:00:00Z');
+  r=await submit(mail,inquiryDb(),order);assert.equal(r.status,200);
+  const [a,c]=r.sent;
+  assert.equal(a.subject,'New Year’s Order: Avery Ellis, $135');assert(a.text.includes('2 x Oxtail Plate ($35 each)')&&a.text.includes('Pickup Day: Thursday, December 31, 2026')&&!a.text.includes('Total: $1\n'));
+  assert.equal(c.subject,'We Got Your New Year’s Order');assert(c.text.includes('1 x Rib Slab Family Pack')&&c.text.includes('Total: $135'));assert(!c.html.includes('typed')&&!/[{}]/.test(c.text));
+  for(const bad of [[0,0,0,0],[1,0,0],[-1,2,0,0],[21,0,0,0],['1',0,0,0],'x',null])assert.equal((await submit(mail,inquiryDb(),{...order,new_years_order:bad})).status,400);
+  assert.equal((await submit(mail,inquiryDb(),{...order,event_date:'2027-02-01'})).status,400);
+  Date.now=()=>Date.parse('2026-12-31T02:00:00Z');assert.equal((await submit(mail,inquiryDb(),order)).status,400);
+  if(process.env.SHOW)(await import('node:fs')).writeFileSync(process.env.SHOW,c.html+'<hr>'+a.html);
+ }finally{Date.now=now}
+}
 // Daily reminder: right hours, once a day, signed requests only.
 const hour=Number(new Intl.DateTimeFormat('en-CA',{timeZone:'UTC',hour:'2-digit',hourCycle:'h23'}).format(new Date()));
 const remind=async(digestHour,{reserved=false,secret='s'}={})=>{

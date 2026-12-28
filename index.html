@@ -4814,7 +4814,7 @@ $('garnishedInquiryForm').onsubmit=submitGarnishedInquiry;
   if(!form.reportValidity())return;
   const value=Object.fromEntries(new FormData(form).entries()),amount='$'+total().toLocaleString('en-US');
   const day=$('nyeDay').selectedOptions[0].textContent,time=value.service_time;
-  Object.assign(value,{guest_count:Number(value.guest_count),date_flexible:false,event_type:'Holiday gathering',service_style:'Pickup',preferred_contact:'phone',
+  Object.assign(value,{guest_count:Number(value.guest_count),date_flexible:false,event_type:'Holiday gathering',service_style:'Pickup',preferred_contact:'phone',new_years_order:[...qty],
    menu_ideas:'NEW YEAR’S SPECIAL ORDER\n'+foods.map(([n,p],i)=>qty[i]?qty[i]+' x '+n+' ($'+p+' each)':'').filter(Boolean).join('\n')+'\nTotal: '+amount+'\nSides: black-eyed peas, greens, rolls'});
   button.disabled=true;button.textContent='Sending Order…';status.textContent='';status.className='garnished-inquiry-status';
   try{
