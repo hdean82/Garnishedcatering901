@@ -53,6 +53,8 @@ required = [
     "assets/public/pulled-pork-576.webp",
     "assets/public/seafood-tray-360.webp",
     "assets/public/seafood-tray-576.webp",
+    "assets/public/smoked-ribs-360.webp",
+    "assets/public/smoked-ribs-576.webp",
     "assets/public/smoked-wings-360.webp",
     "assets/public/smoked-wings-576.webp",
     "assets/pay-venmo.png",

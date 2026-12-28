@@ -121,6 +121,29 @@ input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(
 .garnished-hero-photo .hero-main{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:var(--arch)}
 .garnished-hero-photo .hero-round{position:absolute;left:-29%;bottom:-6%;width:52%;height:auto;aspect-ratio:1;object-fit:cover;border:9px solid var(--ivory);border-radius:50%}
 .garnished-food::before{content:"";position:absolute;z-index:-1;left:0;top:-180px;width:min(46vw,640px);aspect-ratio:1000/1300;background:url(/assets/public/greens-left.webp) 0 100%/contain no-repeat;opacity:.9;pointer-events:none;-webkit-mask:linear-gradient(#000 72%,#0000 98%);mask:linear-gradient(#000 72%,#0000 98%)}
+.garnished-special{position:relative;z-index:1;background:var(--stone);text-align:center}
+.garnished-special-sub{margin:12px 0 0;font:italic 400 25px/1.3 var(--display);color:var(--gold-text)}
+.garnished-special-body{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center;gap:clamp(40px,7vw,100px);max-width:1000px;margin:clamp(44px,5vw,64px) auto 0}
+.garnished-special-body>img{display:block;width:calc(100% - 28px);height:auto;aspect-ratio:4/5;object-fit:cover;margin:14px;border-radius:var(--arch);outline:1px solid var(--gold);outline-offset:13px}
+.garnished-special ul{list-style:none;margin:0 0 30px;padding:0}
+.garnished-special li{padding:18px 0;border-bottom:1px solid var(--gold)}
+.garnished-special li:first-child{padding-top:0}
+.garnished-special h3{font-size:30px;font-weight:400;line-height:1.15}
+.garnished-special h3 span{margin-left:10px;font-style:italic;color:var(--gold-text)}
+.garnished-special li p{margin:4px 0 0;font-size:15px}
+.garnished-special-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 28px}
+.garnished-special-actions .garnished-primary-link{min-height:52px;font-size:15px;cursor:pointer}
+.garnished-special .garnished-inquiry-panel{max-width:760px;margin:clamp(44px,5vw,64px) auto 0;scroll-margin-top:100px}
+.garnished-special .garnished-inquiry-formgrid{text-align:left}
+.garnished-special .garnished-inquiry-panel h2{outline:none}
+.nye-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);text-align:left}
+.nye-row>span:first-child{font:400 22px/1.2 var(--display);font-variant-numeric:lining-nums;color:var(--pine)}
+.nye-row em{margin-left:6px;color:var(--gold-text)}
+.nye-step{display:flex;flex:none;align-items:center;gap:4px}
+.nye-step button{width:44px;height:44px;padding:0;border:1px solid var(--field);border-radius:50%;background:var(--paper);color:var(--pine);font-size:20px;line-height:1;cursor:pointer}
+.nye-step button:disabled{opacity:.4;cursor:default}
+.nye-step output{min-width:34px;text-align:center;font-weight:600;color:var(--pine)}
+.nye-total{margin:20px 0 0;font:400 28px/1.2 var(--display);font-variant-numeric:lining-nums;color:var(--pine)}
 .garnished-food h2,.garnished-steps h2,.garnished-reviews h2{text-align:center}
 .garnished-food .garnished-wrap{max-width:1180px}
 .garnished-food ul{list-style:none;margin:clamp(40px,5vw,70px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:56px clamp(18px,3.4vw,48px)}
@@ -193,6 +216,9 @@ input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(
  .garnished-food::before{top:-60px;width:80vw;background-image:url(/assets/public/greens-left-s.webp);opacity:.45}
  .garnished-food ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 16px}
  .garnished-food li:nth-child(n){transform:none}.garnished-food li:nth-child(even){transform:translateY(30px)}
+ .garnished-special-body{grid-template-columns:minmax(0,1fr);gap:44px}
+ .garnished-special-body>img{width:calc(100% - 92px);margin:14px 46px 0}
+ .garnished-special h3{font-size:27px}
  .garnished-menu-card{grid-template-columns:minmax(0,1fr)}
  .garnished-menu-head img{width:calc(100% - 92px);max-width:none;margin:40px 46px 0}
  .garnished-menu-list{gap:38px 16px}
@@ -1128,6 +1154,42 @@ button.compact-invoice-edit{min-height:36px;padding:5px 11px;font-size:13px}
   </div>
   <div class="garnished-hero-photo"><img src="/assets/public/hero-board-524.webp" srcset="/assets/public/hero-board-360.webp 360w, /assets/public/hero-board-524.webp 524w" sizes="(max-width:760px) 66vw, 480px" width="524" height="720" class="hero-main" fetchpriority="high" alt="Meat and cheese board with olives, tomatoes and rosemary"><img class="hero-round" src="/assets/public/hero-sliders-300.webp" width="300" height="300" alt="Pulled pork sandwiches"></div>
  </section>
+ <section class="garnished-special" id="new-years" aria-labelledby="garnishedSpecialTitle"><div class="garnished-wrap">
+  <h2 id="garnishedSpecialTitle">Ring in the Flavor</h2>
+  <p class="garnished-special-sub">Our New Year’s Special, with Black-Eyed Peas, Greens &amp; Rolls</p>
+  <div class="garnished-special-body">
+   <img src="/assets/public/smoked-ribs-576.webp" srcset="/assets/public/smoked-ribs-360.webp 360w, /assets/public/smoked-ribs-576.webp 576w" sizes="(max-width:760px) 72vw, 380px" width="576" height="720" loading="lazy" alt="Slabs of ribs on the smoker">
+   <div><ul>
+    <li><h3>Oxtail Plate <span>$35</span></h3><p>Single serving, 2–3 oxtails</p></li>
+    <li><h3>Rib Slab Family Pack <span>$65</span></h3><p>Full slab with family sides</p></li>
+    <li><h3>Boston Butt Family Pack <span>$85</span></h3><p>Whole butt with family sides</p></li>
+    <li><h3>The Big New Year’s <span>$135</span></h3><p>Rib slab, Boston butt and bigger sides</p></li>
+   </ul><div class="garnished-special-actions"><button type="button" class="garnished-primary-link" id="nyeOrderOpen" aria-expanded="false" aria-controls="nyeOrder">Order Now</button><a class="garnished-secondary-link" href="tel:+19014823096">Call (901) 482-3096</a></div></div>
+  </div>
+  <div class="garnished-inquiry-panel" id="nyeOrder" hidden>
+   <form id="nyeForm" novalidate>
+    <h2 tabindex="-1" id="nyeOrderTitle">Your Order</h2>
+    <div id="nyeItems"></div>
+    <p class="nye-total" aria-live="polite">Total: <span id="nyeTotal">$0</span></p>
+    <h2>Pickup Details</h2>
+    <div class="garnished-inquiry-formgrid">
+     <div><label for="nyeFirst">First Name *</label><input id="nyeFirst" name="first_name" autocomplete="given-name" maxlength="80" required placeholder="First Name"></div>
+     <div><label for="nyeLast">Last Name *</label><input id="nyeLast" name="last_name" autocomplete="family-name" maxlength="80" required placeholder="Last Name"></div>
+     <div><label for="nyePhone">Phone Number *</label><input id="nyePhone" name="phone" type="tel" autocomplete="tel" maxlength="40" required placeholder="(901) 555-0123"></div>
+     <div><label for="nyeEmail">Email Address *</label><input id="nyeEmail" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"></div>
+     <div><label for="nyeDay">Pickup Day *</label><select id="nyeDay" name="event_date" required></select></div>
+     <div><label for="nyeTime">Preferred Pickup Time *</label><input id="nyeTime" name="service_time" maxlength="60" required placeholder="e.g. 2:00 PM"></div>
+     <div class="full"><label for="nyePeople">How Many People Are You Feeding? *</label><input id="nyePeople" name="guest_count" type="number" inputmode="numeric" min="1" max="1000" required placeholder="e.g. 4"></div>
+     <div class="full"><label for="nyeDiet">Food Allergies (Optional)</label><input id="nyeDiet" name="dietary_notes" maxlength="700"></div>
+     <div class="full"><label for="nyeNotes">Anything Else? (Optional)</label><textarea id="nyeNotes" name="special_notes" rows="2" maxlength="1200"></textarea></div>
+    </div>
+    <div class="garnished-inquiry-hidden" aria-hidden="true"><label for="nyeWebsite">Website</label><input id="nyeWebsite" name="website" autocomplete="off" tabindex="-1"></div>
+    <p class="garnished-inquiry-note">No payment is taken here. Justin will contact you to confirm your order, pickup time and payment.</p>
+    <button id="nyeSubmit" type="submit" class="garnished-primary-link garnished-inquiry-submit">Submit Order</button>
+   </form>
+   <div id="nyeStatus" class="garnished-inquiry-status" role="status" aria-live="polite" style="margin:16px 0 0"></div>
+  </div>
+ </div></section>
  <section class="garnished-food" id="food" aria-labelledby="garnishedFoodTitle"><div class="garnished-wrap">
   <h2 id="garnishedFoodTitle">What’s on the Table?</h2>
   <ul>
@@ -4728,6 +4790,44 @@ async function auth(kind){try{const email=$('email').value.trim(),password=$('pa
 function syncInquiryDate(){const date=$('inqDate'),unknown=$('inqFlexible').checked;date.disabled=unknown;date.setAttribute('aria-required',String(!unknown))}
 $('inqFlexible').onchange=syncInquiryDate;syncInquiryDate();
 $('garnishedInquiryForm').onsubmit=submitGarnishedInquiry;
+// New Year's special: orders use the same saved-request path as quote requests. Hides itself after New Year's Day.
+(()=>{
+ const foods=[['Oxtail Plate',35],['Rib Slab Family Pack',65],['Boston Butt Family Pack',85],['The Big New Year’s',135]],qty=foods.map(()=>0);
+ const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const days=[['2026-12-31','Thursday, December 31'],['2027-01-01','Friday, January 1']].filter(([d])=>d>=today);
+ if(!days.length){$('new-years').hidden=true;return}
+ $('nyeDay').innerHTML='<option value="">Choose a Day</option>'+days.map(([d,n])=>'<option value="'+d+'">'+n+'</option>').join('');
+ const total=()=>foods.reduce((sum,f,i)=>sum+f[1]*qty[i],0),status=$('nyeStatus'),form=$('nyeForm');
+ $('nyeItems').innerHTML=foods.map(([n,p],i)=>'<div class="nye-row"><span>'+n+' <em>$'+p+'</em></span><span class="nye-step"><button type="button" data-nye="'+i+'" data-by="-1" aria-label="Remove One '+n+'">−</button><output id="nyeQty'+i+'" aria-label="'+n+' Quantity">0</output><button type="button" data-nye="'+i+'" data-by="1" aria-label="Add One '+n+'">+</button></span></div>').join('');
+ const draw=()=>{qty.forEach((q,i)=>{$('nyeQty'+i).textContent=q;$('nyeItems').querySelector('[data-nye="'+i+'"][data-by="-1"]').disabled=!q});$('nyeTotal').textContent='$'+total().toLocaleString('en-US')};
+ $('nyeItems').onclick=e=>{const b=e.target.closest('[data-nye]');if(!b)return;const i=Number(b.dataset.nye);qty[i]=Math.min(20,Math.max(0,qty[i]+Number(b.dataset.by)));status.textContent='';status.className='garnished-inquiry-status';draw()};
+ draw();
+ $('nyeOrderOpen').onclick=()=>{$('nyeOrder').hidden=false;form.hidden=false;status.textContent='';status.className='garnished-inquiry-status';$('nyeOrderOpen').setAttribute('aria-expanded','true');$('nyeOrder').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});$('nyeOrderTitle').focus({preventScroll:true})};
+ const fail=text=>{status.className='garnished-inquiry-status error';status.textContent=text};
+ $('nyePhone').oninput=()=>$('nyePhone').setCustomValidity('');
+ form.onsubmit=async e=>{
+  e.preventDefault();const button=$('nyeSubmit');if(button.disabled)return;
+  if(!total()){fail('Add at least one item to your order.');return}
+  const digits=$('nyePhone').value.replace(/\D/g,'').length;
+  $('nyePhone').setCustomValidity($('nyePhone').value&&(digits<10||digits>15)?'Enter a phone number with 10 to 15 digits.':'');
+  if(!form.reportValidity())return;
+  const value=Object.fromEntries(new FormData(form).entries()),amount='$'+total().toLocaleString('en-US');
+  const day=$('nyeDay').selectedOptions[0].textContent,time=value.service_time;
+  Object.assign(value,{guest_count:Number(value.guest_count),date_flexible:false,event_type:'Holiday gathering',service_style:'Pickup',preferred_contact:'phone',
+   menu_ideas:'NEW YEAR’S SPECIAL ORDER\n'+foods.map(([n,p],i)=>qty[i]?qty[i]+' x '+n+' ($'+p+' each)':'').filter(Boolean).join('\n')+'\nTotal: '+amount+'\nSides: black-eyed peas, greens, rolls'});
+  button.disabled=true;button.textContent='Sending Order…';status.textContent='';status.className='garnished-inquiry-status';
+  try{
+   const response=await fetch(SUPABASE_API_URL+'/functions/v1/submit-garnished-inquiry',{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify(value)});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok||!result.received)throw Error(result.error||'Unable to send order');
+   form.reset();qty.fill(0);draw();form.hidden=true;
+   status.className='garnished-inquiry-status success';
+   status.textContent='Order received! Your total is '+amount+' for pickup '+day+' around '+time+'. Justin will contact you to confirm your order and payment.';
+   status.scrollIntoView({block:'center'});
+  }catch(err){fail('Your order was not submitted: '+err.message+'. You can also call (901) 482-3096.')}
+  finally{button.disabled=false;button.textContent='Submit Order'}
+ };
+})();
 const inquiryLocationRequired=new Set(['Drop-off delivery','Buffet setup','Plated service','Staffed catering']);
 function syncInquiryRequirements(){
  const location=$('inqLocation'),phone=$('inqPhone');
