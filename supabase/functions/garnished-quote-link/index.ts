@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
-import { alertGarnishedMessage, garnishedEmail, garnishedEmailBlocked, garnishedEmailValues, loadGarnishedEmail } from "../_shared/garnished-email.js";
+import { alertGarnishedMessage, garnishedAlertTo, garnishedEmail, garnishedEmailBlocked, garnishedEmailValues, loadGarnishedEmail } from "../_shared/garnished-email.js";
 // A client's private quote link: no sign-in. The link code shows one quote or invoice; approving also needs the code printed in their quote email.
 // Signed-in clients approve here too (approve_account), so both ways send the same two emails.
 const ORIGINS=new Set(["https://garnishedcatering.com","https://www.garnishedcatering.com","https://garnishedcatering901.garnishedcatering.workers.dev"]);
@@ -21,7 +21,7 @@ async function alertGarnished(db:any,link:any,name:string){
  const total="$"+Math.max(0,sum+Number(inv.data.tax_amount||0)-Number(inv.data.discount_amount||0)).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
  const url=STUDIO+"&invoice="+encodeURIComponent(link.invoice_id),who=name.replace(/\s+/g," ");
  const rows=[["Name",who],[noun,number],["Total",total]];
- const res=await fetch("https://api.resend.com/emails",{method:"POST",signal:AbortSignal.timeout(10000),headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"garnished-approved-"+link.invoice_id+"-"+Date.now()},body:JSON.stringify({from,to:[b.data.email],reply_to:link.recipient_email,
+ const res=await fetch("https://api.resend.com/emails",{method:"POST",signal:AbortSignal.timeout(10000),headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"garnished-approved-"+link.invoice_id+"-"+Date.now()},body:JSON.stringify({from,to:await garnishedAlertTo(db,link.business_id,b.data.email),reply_to:link.recipient_email,
   subject:who+" Approved "+noun+" "+number,
   text:who+" approved "+noun+" "+number+"\n\n"+rows.map(([k,v])=>k+": "+v).join("\n")+"\n\nOpen it: "+url,
   html:'<div style="background:#f5f6f0;padding:24px 12px;font-family:Montserrat,Helvetica,Arial,sans-serif;color:#151712"><div style="max-width:560px;margin:auto;background:#fff;border-top:3px solid #3e552d;padding:28px"><p style="margin:0 0 20px;font-family:Georgia,serif;letter-spacing:2px">GARNISH.ED <span style="font-size:11px">CATERING &bull; 901</span></p><h1 style="margin:0 0 16px;font:400 24px Georgia,serif">'+noun+' Approved</h1><table style="width:100%;border-collapse:collapse;font-size:15px">'+rows.map(([k,v])=>'<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #dcdfd2;color:#5b6052">'+k+'</td><td style="padding:8px 0;border-bottom:1px solid #dcdfd2;text-align:right;font-weight:600">'+esc(v)+'</td></tr>').join("")+'</table><p style="margin:24px 0 0"><a href="'+url+'" style="display:block;background:#3e552d;color:#fff;padding:13px 18px;border-radius:10px;text-align:center;text-decoration:none;font-weight:600">Open '+noun+'</a></p></div></div>'})});

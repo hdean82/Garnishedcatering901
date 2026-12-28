@@ -53,6 +53,13 @@ r=await submit(mail,inquiryDb(),{website:'bot'});assert.equal(r.sent.length,0);
   if(process.env.SHOW)(await import('node:fs')).writeFileSync(process.env.SHOW,c.html+'<hr>'+a.html);
  }finally{Date.now=now}
 }
+// Alert copies: added once, bad addresses ignored, and trouble reading them never loses the owner's alert.
+{
+ const copies=rows=>({from:()=>({select:()=>({eq:()=>({limit:async()=>rows})})})});
+ assert.deepEqual(await shared.garnishedAlertTo(copies({data:[{email:'Copy@example.invalid '},{email:'owner@example.invalid'},{email:'bad'}]}),'b','owner@example.invalid'),['owner@example.invalid','copy@example.invalid']);
+ assert.deepEqual(await shared.garnishedAlertTo(copies({error:{}}),'b','owner@example.invalid'),['owner@example.invalid']);
+ assert.deepEqual(await shared.garnishedAlertTo({from(){throw Error('down')}},'b','owner@example.invalid'),['owner@example.invalid']);
+}
 // Daily reminder: right hours, once a day, signed requests only.
 const hour=Number(new Intl.DateTimeFormat('en-CA',{timeZone:'UTC',hour:'2-digit',hourCycle:'h23'}).format(new Date()));
 const remind=async(digestHour,{reserved=false,secret='s'}={})=>{

@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
-import { garnishedEmail, loadGarnishedEmail } from "../_shared/garnished-email.js";
+import { garnishedAlertTo, garnishedEmail, loadGarnishedEmail } from "../_shared/garnished-email.js";
 const BUSINESS_ID="20ca7762-5613-4bab-a9b4-2bece2ef234e";
 const ALLOWED=new Set(["https://garnishedcatering.com","https://www.garnishedcatering.com","https://garnishedcatering901.garnishedcatering.workers.dev"]);
 const str=(v:unknown,max:number)=>typeof v==="string"?v.trim().slice(0,max):"";
@@ -23,7 +23,7 @@ async function sendRequestEmails(db:any,record:Record<string,any>,id:string,conf
   const res=await fetch("https://api.resend.com/emails",{method:"POST",signal:AbortSignal.timeout(10000),headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"garnished-request-"+kind+"-"+id},body:JSON.stringify({from,...body})});
   if(!res.ok)throw Error(kind+" email: provider HTTP "+res.status);
  };
- const jobs=[post("alert",{to:[OWNER_EMAIL],reply_to:record.email,
+ const jobs=[post("alert",{to:await garnishedAlertTo(db,BUSINESS_ID,OWNER_EMAIL),reply_to:record.email,
   subject:(order?"New Year’s Order: ":"New Quote Request: ")+record.contact_name.replace(/\s+/g," ")+", "+(order?order.total:record.event_type),
   text:(order?"New Year’s order":"New quote request")+"\n\n"+rows.map(([k,v])=>k+": "+v).join("\n")+"\n\nReply to this email to write back to the customer, or open the Studio: "+STUDIO_URL,
   html:layout(order?"New Year’s Order":"New Quote Request",'<table style="width:100%;border-collapse:collapse;font-size:15px">'+rows.map(([k,v])=>'<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #dcdfd2;color:#5b6052;vertical-align:top;white-space:nowrap">'+k+'</td><td style="padding:8px 0;border-bottom:1px solid #dcdfd2;white-space:pre-line">'+esc(v)+'</td></tr>').join("")+'</table><p style="font-size:14px;line-height:1.6;margin:18px 0 0">Reply to this email to write back to the customer.</p>'+button(STUDIO_URL,"Open the Studio"))})];
